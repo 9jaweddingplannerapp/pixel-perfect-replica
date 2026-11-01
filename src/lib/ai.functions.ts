@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { createOpenAI } from "@ai-sdk/openai";
+import { streamText } from "ai";
 
 const SYSTEM = `You are the 9Ja Wedding Planner AI assistant, an expert in Nigerian weddings (traditional rites such as introduction, engagement/igba nkwu/idana, church or court white weddings, receptions, aso ebi, and regional customs across Yoruba, Igbo, Hausa, Edo, Urhobo, Efik and other cultures).
 Rules:
@@ -45,19 +47,29 @@ export const chatWithPlanner = createServerFn({ method: "POST" })
 
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("AI is not available right now.");
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [{ role: "system", content: `${SYSTEM}\n\nWedding details: ${details}` }, ...(history ?? [])],
-      }),
+    const provider = createOpenAI({
+      baseURL: "https://ai.gateway.lovable.dev/v1",
+      apiKey: key,
+      headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     });
-    if (res.status === 429) throw new Error("The AI is busy. Please try again in a minute.");
-    if (res.status === 402) throw new Error("AI usage limit reached for this app.");
-    if (!res.ok) throw new Error("AI is unavailable right now. Please try again.");
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const reply = json.choices?.[0]?.message?.content?.trim();
+    let reply = "";
+    try {
+      const result = streamText({
+        model: provider.responses("openai/gpt-6-astra"),
+        instructions: `${SYSTEM}\n\nWedding details: ${details}`,
+        messages: (history ?? []).map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+        providerOptions: {
+          openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] },
+        },
+      });
+      reply = (await result.text).trim();
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? e);
+      if (msg.includes("429")) throw new Error("The AI is busy. Please try again in a minute.");
+      if (msg.includes("402")) throw new Error("AI usage limit reached for this app.");
+      console.error("AI error", msg);
+      throw new Error("AI is unavailable right now. Please try again.");
+    }
     if (!reply) throw new Error("The AI returned an empty answer. Please try again.");
 
     await supabase.from("ai_messages").insert({ conversation_id: convId, plan_id: plan.id, role: "assistant", content: reply });
