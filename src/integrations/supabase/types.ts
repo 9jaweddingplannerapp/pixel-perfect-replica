@@ -1,0 +1,708 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      ai_conversations: {
+        Row: {
+          created_at: string
+          id: string
+          plan_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          plan_id: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_conversations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          plan_id: string
+          role: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          plan_id: string
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          plan_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_messages_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookings: {
+        Row: {
+          client_id: string
+          couple_names: string | null
+          created_at: string
+          details: string | null
+          guest_count: number | null
+          id: string
+          location: string | null
+          notes: string | null
+          plan_id: string
+          requested_at: string | null
+          service: string
+          service_method: string
+          status: string
+          updated_at: string
+          vendor_id: string
+          vendor_note: string | null
+          wedding_date: string | null
+        }
+        Insert: {
+          client_id: string
+          couple_names?: string | null
+          created_at?: string
+          details?: string | null
+          guest_count?: number | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          plan_id: string
+          requested_at?: string | null
+          service: string
+          service_method: string
+          status?: string
+          updated_at?: string
+          vendor_id: string
+          vendor_note?: string | null
+          wedding_date?: string | null
+        }
+        Update: {
+          client_id?: string
+          couple_names?: string | null
+          created_at?: string
+          details?: string | null
+          guest_count?: number | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          plan_id?: string
+          requested_at?: string | null
+          service?: string
+          service_method?: string
+          status?: string
+          updated_at?: string
+          vendor_id?: string
+          vendor_note?: string | null
+          wedding_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_items: {
+        Row: {
+          actual: number
+          category: string
+          created_at: string
+          description: string | null
+          estimated: number
+          expense_date: string | null
+          id: string
+          notes: string | null
+          paid: number
+          plan_id: string
+        }
+        Insert: {
+          actual?: number
+          category: string
+          created_at?: string
+          description?: string | null
+          estimated?: number
+          expense_date?: string | null
+          id?: string
+          notes?: string | null
+          paid?: number
+          plan_id: string
+        }
+        Update: {
+          actual?: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          estimated?: number
+          expense_date?: string | null
+          id?: string
+          notes?: string | null
+          paid?: number
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guests: {
+        Row: {
+          contact: string | null
+          created_at: string
+          group_name: string | null
+          id: string
+          invitation_status: string
+          name: string
+          notes: string | null
+          party_size: number
+          plan_id: string
+          rsvp_status: string
+        }
+        Insert: {
+          contact?: string | null
+          created_at?: string
+          group_name?: string | null
+          id?: string
+          invitation_status?: string
+          name: string
+          notes?: string | null
+          party_size?: number
+          plan_id: string
+          rsvp_status?: string
+        }
+        Update: {
+          contact?: string | null
+          created_at?: string
+          group_name?: string | null
+          id?: string
+          invitation_status?: string
+          name?: string
+          notes?: string | null
+          party_size?: number
+          plan_id?: string
+          rsvp_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guests_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          city: string | null
+          created_at: string
+          full_name: string
+          id: string
+          phone: string | null
+          state: string | null
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string
+          full_name?: string
+          id: string
+          phone?: string | null
+          state?: string | null
+        }
+        Update: {
+          city?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          state?: string | null
+        }
+        Relationships: []
+      }
+      saved_vendors: {
+        Row: {
+          created_at: string
+          id: string
+          plan_id: string
+          vendor_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          plan_id: string
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_vendors_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          created_at: string
+          description: string | null
+          done: boolean
+          due_date: string | null
+          id: string
+          name: string
+          notes: string | null
+          plan_id: string
+          priority: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          done?: boolean
+          due_date?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          plan_id: string
+          priority?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          done?: boolean
+          due_date?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          plan_id?: string
+          priority?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_members: {
+        Row: {
+          contact: string | null
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          plan_id: string
+          responsibilities: string | null
+          role: string | null
+        }
+        Insert: {
+          contact?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          plan_id: string
+          responsibilities?: string | null
+          role?: string | null
+        }
+        Update: {
+          contact?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          plan_id?: string
+          responsibilities?: string | null
+          role?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vendor_categories: {
+        Row: {
+          active: boolean
+          id: number
+          name: string
+          sort: number
+        }
+        Insert: {
+          active?: boolean
+          id?: number
+          name: string
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          id?: number
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
+      vendors: {
+        Row: {
+          business_name: string
+          categories: string[]
+          city: string | null
+          created_at: string
+          decline_reason: string | null
+          description: string | null
+          id: string
+          phone: string | null
+          price_range: string | null
+          service_areas: string | null
+          social_links: string[]
+          state: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          business_name: string
+          categories?: string[]
+          city?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          description?: string | null
+          id?: string
+          phone?: string | null
+          price_range?: string | null
+          service_areas?: string | null
+          social_links?: string[]
+          state?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          business_name?: string
+          categories?: string[]
+          city?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          description?: string | null
+          id?: string
+          phone?: string | null
+          price_range?: string | null
+          service_areas?: string | null
+          social_links?: string[]
+          state?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wedding_plans: {
+        Row: {
+          amount_paid: number
+          city: string | null
+          couple_names: string
+          created_at: string
+          cultural_requirements: string | null
+          currency: string
+          guest_count: number | null
+          hashtag: string | null
+          id: string
+          notes: string | null
+          priorities: string | null
+          state: string | null
+          status: string
+          total_budget: number
+          user_id: string
+          venue: string | null
+          wedding_date: string | null
+          wedding_type: string
+        }
+        Insert: {
+          amount_paid?: number
+          city?: string | null
+          couple_names: string
+          created_at?: string
+          cultural_requirements?: string | null
+          currency?: string
+          guest_count?: number | null
+          hashtag?: string | null
+          id?: string
+          notes?: string | null
+          priorities?: string | null
+          state?: string | null
+          status?: string
+          total_budget?: number
+          user_id: string
+          venue?: string | null
+          wedding_date?: string | null
+          wedding_type?: string
+        }
+        Update: {
+          amount_paid?: number
+          city?: string | null
+          couple_names?: string
+          created_at?: string
+          cultural_requirements?: string | null
+          currency?: string
+          guest_count?: number | null
+          hashtag?: string | null
+          id?: string
+          notes?: string | null
+          priorities?: string | null
+          state?: string | null
+          status?: string
+          total_budget?: number
+          user_id?: string
+          venue?: string | null
+          wedding_date?: string | null
+          wedding_type?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
+      owns_plan: { Args: { _plan: string }; Returns: boolean }
+    }
+    Enums: {
+      app_role: "client" | "vendor" | "system_admin"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["client", "vendor", "system_admin"],
+    },
+  },
+} as const

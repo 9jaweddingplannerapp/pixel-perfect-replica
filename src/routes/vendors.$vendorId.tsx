@@ -1,0 +1,84 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { MapPin, ExternalLink } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { PublicPage } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { VendorActions } from "@/components/vendor-actions";
+
+export const Route = createFileRoute("/vendors/$vendorId")({
+  head: () => ({
+    meta: [
+      { title: "Vendor profile — 9Ja Wedding Planner" },
+      { name: "description", content: "View this wedding vendor's services, categories and service areas." },
+      { property: "og:title", content: "Wedding vendor on 9Ja Wedding Planner" },
+      { property: "og:description", content: "Services, categories and service areas." },
+    ],
+  }),
+  component: VendorProfile,
+});
+
+function VendorProfile() {
+  const { vendorId } = Route.useParams();
+  const { user, isClient } = useAuth();
+  const { data: v, isLoading } = useQuery({
+    queryKey: ["vendor", vendorId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vendors").select("*").eq("id", vendorId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <PublicPage>
+      <div className="mx-auto max-w-4xl px-4 py-10">
+        {isLoading && <p>Loading…</p>}
+        {!isLoading && !v && <p>This vendor profile isn't available.</p>}
+        {v && (
+          <>
+            <div className="rounded-3xl bg-gradient-emerald p-8 text-primary-foreground">
+              <div className="flex items-center gap-4">
+                <div className="grid h-16 w-16 place-items-center rounded-full bg-gradient-gold font-display text-3xl text-gold-foreground">{v.business_name[0]}</div>
+                <div>
+                  <h1 className="text-4xl font-semibold">{v.business_name}</h1>
+                  <p className="flex items-center gap-1 text-sm opacity-80"><MapPin className="h-4 w-4" />{[v.city, v.state].filter(Boolean).join(", ")}</p>
+                </div>
+              </div>
+              {v.status !== "approved" && <p className="mt-4 rounded-md bg-ivory/15 px-3 py-2 text-sm">Status: {v.status} — not visible to the public yet.</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {v.categories.map((c) => <span key={c} className="rounded-full border border-gold/50 px-3 py-0.5 text-xs">{c}</span>)}
+              </div>
+            </div>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              <div className="space-y-6 md:col-span-2">
+                <section>
+                  <h2 className="text-2xl font-semibold">About</h2>
+                  <p className="mt-2 whitespace-pre-line text-muted-foreground">{v.description || "No description provided yet."}</p>
+                </section>
+                {v.service_areas && <section><h2 className="text-2xl font-semibold">Service areas</h2><p className="mt-2 text-muted-foreground">{v.service_areas}</p></section>}
+                {v.price_range && <section><h2 className="text-2xl font-semibold">Pricing</h2><p className="mt-2 text-muted-foreground">{v.price_range} (provided by vendor)</p></section>}
+              </div>
+              <aside className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                {v.social_links.length > 0 && (
+                  <div>
+                    <p className="text-sm font-semibold">Online</p>
+                    {v.social_links.map((s) => (
+                      <a key={s} href={s} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1 truncate text-sm text-primary underline"><ExternalLink className="h-3 w-3" />{s.replace(/^https?:\/\//, "")}</a>
+                    ))}
+                  </div>
+                )}
+                {user && isClient ? (
+                  <VendorActions vendor={v} />
+                ) : !user ? (
+                  <Button asChild className="w-full"><Link to="/login">Sign in to save or book</Link></Button>
+                ) : null}
+              </aside>
+            </div>
+          </>
+        )}
+      </div>
+    </PublicPage>
+  );
+}
