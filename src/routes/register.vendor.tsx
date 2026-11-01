@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { AuthShell, CheckEmail } from "@/components/auth-shell";
+import { AuthShell, CheckEmail, usePendingEmail, friendlySignupError } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { selectClass, useCategories } from "@/components/vendor-filters";
 import { NG_STATES } from "@/lib/ng";
 import { MAX_VENDOR_CATEGORIES } from "@/lib/booking-rules";
-import { usePendingEmail, friendlySignupError } from "./register.client";
 
 export const Route = createFileRoute("/register/vendor")({
   head: () => ({

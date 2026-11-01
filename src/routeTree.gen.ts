@@ -12,7 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RegisterIndexRouteImport } from './routes/register.index'
+import { Route as RegisterClientRouteImport } from './routes/register.client'
+import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
 import { Route as VendorsIndexRouteImport } from './routes/vendors.index'
 import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
 
@@ -31,9 +37,39 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterIndexRoute = RegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterClientRoute = RegisterClientRouteImport.update({
+  id: '/register/client',
+  path: '/register/client',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterVendorRoute = RegisterVendorRouteImport.update({
+  id: '/register/vendor',
+  path: '/register/vendor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VendorsIndexRoute = VendorsIndexRouteImport.update({
@@ -51,16 +87,28 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/register/client': typeof RegisterClientRoute
+  '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
+  '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/register/client': typeof RegisterClientRoute
+  '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
+  '/register': typeof RegisterIndexRoute
   '/vendors': typeof VendorsIndexRoute
 }
 export interface FileRoutesById {
@@ -68,8 +116,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/register/client': typeof RegisterClientRoute
+  '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
+  '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
 }
 export interface FileRouteTypes {
@@ -78,24 +132,42 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/forgot-password'
     | '/how-it-works'
+    | '/login'
+    | '/reset-password'
+    | '/register/client'
+    | '/register/vendor'
     | '/vendors/$vendorId'
+    | '/register/'
     | '/vendors/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/contact'
+    | '/forgot-password'
     | '/how-it-works'
+    | '/login'
+    | '/reset-password'
+    | '/register/client'
+    | '/register/vendor'
     | '/vendors/$vendorId'
+    | '/register'
     | '/vendors'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/contact'
+    | '/forgot-password'
     | '/how-it-works'
+    | '/login'
+    | '/reset-password'
+    | '/register/client'
+    | '/register/vendor'
     | '/vendors/$vendorId'
+    | '/register/'
     | '/vendors/'
   fileRoutesById: FileRoutesById
 }
@@ -103,8 +175,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  RegisterClientRoute: typeof RegisterClientRoute
+  RegisterVendorRoute: typeof RegisterVendorRoute
   VendorsVendorIdRoute: typeof VendorsVendorIdRoute
+  RegisterIndexRoute: typeof RegisterIndexRoute
   VendorsIndexRoute: typeof VendorsIndexRoute
 }
 
@@ -131,11 +209,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/how-it-works': {
       id: '/how-it-works'
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/': {
+      id: '/register/'
+      path: '/register'
+      fullPath: '/register/'
+      preLoaderRoute: typeof RegisterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/client': {
+      id: '/register/client'
+      path: '/register/client'
+      fullPath: '/register/client'
+      preLoaderRoute: typeof RegisterClientRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/vendor': {
+      id: '/register/vendor'
+      path: '/register/vendor'
+      fullPath: '/register/vendor'
+      preLoaderRoute: typeof RegisterVendorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vendors/': {
@@ -159,8 +279,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   HowItWorksRoute: HowItWorksRoute,
+  LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  RegisterClientRoute: RegisterClientRoute,
+  RegisterVendorRoute: RegisterVendorRoute,
   VendorsVendorIdRoute: VendorsVendorIdRoute,
+  RegisterIndexRoute: RegisterIndexRoute,
   VendorsIndexRoute: VendorsIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Logo } from "./site-header";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,3 +40,20 @@ export function CheckEmail({ email, onReset }: { email: string; onReset: () => v
     </div>
   );
 }
+
+export function usePendingEmail() {
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => setPending(localStorage.getItem(PENDING_KEY)), []);
+  return {
+    pending,
+    set: (e: string) => { localStorage.setItem(PENDING_KEY, e); setPending(e); },
+    clear: () => { localStorage.removeItem(PENDING_KEY); setPending(null); },
+  };
+}
+
+export function friendlySignupError(msg: string) {
+  if (msg.toLowerCase().includes("already")) return "An account with this email already exists. Try signing in instead.";
+  if (msg.toLowerCase().includes("password")) return msg;
+  return msg;
+}
+

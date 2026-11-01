@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { AuthShell, CheckEmail, PENDING_KEY } from "@/components/auth-shell";
+import { AuthShell, CheckEmail, usePendingEmail, friendlySignupError } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,22 +20,6 @@ export const Route = createFileRoute("/register/client")({
   }),
   component: ClientRegister,
 });
-
-export function usePendingEmail() {
-  const [pending, setPending] = useState<string | null>(null);
-  useEffect(() => setPending(localStorage.getItem(PENDING_KEY)), []);
-  return {
-    pending,
-    set: (e: string) => { localStorage.setItem(PENDING_KEY, e); setPending(e); },
-    clear: () => { localStorage.removeItem(PENDING_KEY); setPending(null); },
-  };
-}
-
-export function friendlySignupError(msg: string) {
-  if (msg.toLowerCase().includes("already")) return "An account with this email already exists. Try signing in instead.";
-  if (msg.toLowerCase().includes("password")) return msg;
-  return msg;
-}
 
 function ClientRegister() {
   const p = usePendingEmail();
