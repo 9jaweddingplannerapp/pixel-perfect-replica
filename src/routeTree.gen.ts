@@ -23,7 +23,9 @@ import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
 import { Route as VendorsIndexRouteImport } from './routes/vendors.index'
 import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
 import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authenticated/plans.index'
+import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
 import { Route as AuthenticatedPlansNewRouteImport } from './routes/_authenticated/plans.new'
+import { Route as AuthenticatedPlansPlanIdIndexRouteImport } from './routes/_authenticated/plans.$planId.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,11 +96,23 @@ const AuthenticatedPlansIndexRoute = AuthenticatedPlansIndexRouteImport.update({
   path: '/plans/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPlansPlanIdRoute =
+  AuthenticatedPlansPlanIdRouteImport.update({
+    id: '/plans/$planId',
+    path: '/plans/$planId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlansNewRoute = AuthenticatedPlansNewRouteImport.update({
   id: '/plans/new',
   path: '/plans/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPlansPlanIdIndexRoute =
+  AuthenticatedPlansPlanIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -113,8 +127,10 @@ export interface FileRoutesByFullPath {
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
+  '/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
+  '/plans/$planId/': typeof AuthenticatedPlansPlanIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -131,6 +147,7 @@ export interface FileRoutesByTo {
   '/vendors': typeof VendorsIndexRoute
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
+  '/plans/$planId': typeof AuthenticatedPlansPlanIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -147,8 +164,10 @@ export interface FileRoutesById {
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
+  '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/_authenticated/plans/new': typeof AuthenticatedPlansNewRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
+  '/_authenticated/plans/$planId/': typeof AuthenticatedPlansPlanIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -165,8 +184,10 @@ export interface FileRouteTypes {
     | '/vendors/$vendorId'
     | '/register/'
     | '/vendors/'
+    | '/plans/$planId'
     | '/plans/new'
     | '/plans/'
+    | '/plans/$planId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -183,6 +204,7 @@ export interface FileRouteTypes {
     | '/vendors'
     | '/plans/new'
     | '/plans'
+    | '/plans/$planId'
   id:
     | '__root__'
     | '/'
@@ -198,8 +220,10 @@ export interface FileRouteTypes {
     | '/vendors/$vendorId'
     | '/register/'
     | '/vendors/'
+    | '/_authenticated/plans/$planId'
     | '/_authenticated/plans/new'
     | '/_authenticated/plans/'
+    | '/_authenticated/plans/$planId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -318,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/plans/$planId': {
+      id: '/_authenticated/plans/$planId'
+      path: '/plans/$planId'
+      fullPath: '/plans/$planId'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/plans/new': {
       id: '/_authenticated/plans/new'
       path: '/plans/new'
@@ -325,15 +356,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/plans/$planId/': {
+      id: '/_authenticated/plans/$planId/'
+      path: '/'
+      fullPath: '/plans/$planId/'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdIndexRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
   }
 }
 
+interface AuthenticatedPlansPlanIdRouteChildren {
+  AuthenticatedPlansPlanIdIndexRoute: typeof AuthenticatedPlansPlanIdIndexRoute
+}
+
+const AuthenticatedPlansPlanIdRouteChildren: AuthenticatedPlansPlanIdRouteChildren =
+  {
+    AuthenticatedPlansPlanIdIndexRoute: AuthenticatedPlansPlanIdIndexRoute,
+  }
+
+const AuthenticatedPlansPlanIdRouteWithChildren =
+  AuthenticatedPlansPlanIdRoute._addFileChildren(
+    AuthenticatedPlansPlanIdRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRouteWithChildren
   AuthenticatedPlansNewRoute: typeof AuthenticatedPlansNewRoute
   AuthenticatedPlansIndexRoute: typeof AuthenticatedPlansIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRouteWithChildren,
   AuthenticatedPlansNewRoute: AuthenticatedPlansNewRoute,
   AuthenticatedPlansIndexRoute: AuthenticatedPlansIndexRoute,
 }
