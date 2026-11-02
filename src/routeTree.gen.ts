@@ -26,6 +26,14 @@ import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
 import { Route as AuthenticatedPlansNewRouteImport } from './routes/_authenticated/plans.new'
 import { Route as AuthenticatedPlansPlanIdIndexRouteImport } from './routes/_authenticated/plans.$planId.index'
+import { Route as AuthenticatedPlansPlanIdAiRouteImport } from './routes/_authenticated/plans.$planId.ai'
+import { Route as AuthenticatedPlansPlanIdBookingsRouteImport } from './routes/_authenticated/plans.$planId.bookings'
+import { Route as AuthenticatedPlansPlanIdBudgetRouteImport } from './routes/_authenticated/plans.$planId.budget'
+import { Route as AuthenticatedPlansPlanIdChecklistRouteImport } from './routes/_authenticated/plans.$planId.checklist'
+import { Route as AuthenticatedPlansPlanIdEditRouteImport } from './routes/_authenticated/plans.$planId.edit'
+import { Route as AuthenticatedPlansPlanIdGuestsRouteImport } from './routes/_authenticated/plans.$planId.guests'
+import { Route as AuthenticatedPlansPlanIdTeamRouteImport } from './routes/_authenticated/plans.$planId.team'
+import { Route as AuthenticatedPlansPlanIdVendorsRouteImport } from './routes/_authenticated/plans.$planId.vendors'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -113,6 +121,54 @@ const AuthenticatedPlansPlanIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedPlansPlanIdRoute,
   } as any)
+const AuthenticatedPlansPlanIdAiRoute =
+  AuthenticatedPlansPlanIdAiRouteImport.update({
+    id: '/ai',
+    path: '/ai',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdBookingsRoute =
+  AuthenticatedPlansPlanIdBookingsRouteImport.update({
+    id: '/bookings',
+    path: '/bookings',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdBudgetRoute =
+  AuthenticatedPlansPlanIdBudgetRouteImport.update({
+    id: '/budget',
+    path: '/budget',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdChecklistRoute =
+  AuthenticatedPlansPlanIdChecklistRouteImport.update({
+    id: '/checklist',
+    path: '/checklist',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdEditRoute =
+  AuthenticatedPlansPlanIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdGuestsRoute =
+  AuthenticatedPlansPlanIdGuestsRouteImport.update({
+    id: '/guests',
+    path: '/guests',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdTeamRoute =
+  AuthenticatedPlansPlanIdTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdVendorsRoute =
+  AuthenticatedPlansPlanIdVendorsRouteImport.update({
+    id: '/vendors',
+    path: '/vendors',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -130,6 +186,14 @@ export interface FileRoutesByFullPath {
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
+  '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
+  '/plans/$planId/bookings': typeof AuthenticatedPlansPlanIdBookingsRoute
+  '/plans/$planId/budget': typeof AuthenticatedPlansPlanIdBudgetRoute
+  '/plans/$planId/checklist': typeof AuthenticatedPlansPlanIdChecklistRoute
+  '/plans/$planId/edit': typeof AuthenticatedPlansPlanIdEditRoute
+  '/plans/$planId/guests': typeof AuthenticatedPlansPlanIdGuestsRoute
+  '/plans/$planId/team': typeof AuthenticatedPlansPlanIdTeamRoute
+  '/plans/$planId/vendors': typeof AuthenticatedPlansPlanIdVendorsRoute
   '/plans/$planId/': typeof AuthenticatedPlansPlanIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -147,6 +211,14 @@ export interface FileRoutesByTo {
   '/vendors': typeof VendorsIndexRoute
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
+  '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
+  '/plans/$planId/bookings': typeof AuthenticatedPlansPlanIdBookingsRoute
+  '/plans/$planId/budget': typeof AuthenticatedPlansPlanIdBudgetRoute
+  '/plans/$planId/checklist': typeof AuthenticatedPlansPlanIdChecklistRoute
+  '/plans/$planId/edit': typeof AuthenticatedPlansPlanIdEditRoute
+  '/plans/$planId/guests': typeof AuthenticatedPlansPlanIdGuestsRoute
+  '/plans/$planId/team': typeof AuthenticatedPlansPlanIdTeamRoute
+  '/plans/$planId/vendors': typeof AuthenticatedPlansPlanIdVendorsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdIndexRoute
 }
 export interface FileRoutesById {
@@ -167,6 +239,14 @@ export interface FileRoutesById {
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/_authenticated/plans/new': typeof AuthenticatedPlansNewRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
+  '/_authenticated/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
+  '/_authenticated/plans/$planId/bookings': typeof AuthenticatedPlansPlanIdBookingsRoute
+  '/_authenticated/plans/$planId/budget': typeof AuthenticatedPlansPlanIdBudgetRoute
+  '/_authenticated/plans/$planId/checklist': typeof AuthenticatedPlansPlanIdChecklistRoute
+  '/_authenticated/plans/$planId/edit': typeof AuthenticatedPlansPlanIdEditRoute
+  '/_authenticated/plans/$planId/guests': typeof AuthenticatedPlansPlanIdGuestsRoute
+  '/_authenticated/plans/$planId/team': typeof AuthenticatedPlansPlanIdTeamRoute
+  '/_authenticated/plans/$planId/vendors': typeof AuthenticatedPlansPlanIdVendorsRoute
   '/_authenticated/plans/$planId/': typeof AuthenticatedPlansPlanIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -187,6 +267,14 @@ export interface FileRouteTypes {
     | '/plans/$planId'
     | '/plans/new'
     | '/plans/'
+    | '/plans/$planId/ai'
+    | '/plans/$planId/bookings'
+    | '/plans/$planId/budget'
+    | '/plans/$planId/checklist'
+    | '/plans/$planId/edit'
+    | '/plans/$planId/guests'
+    | '/plans/$planId/team'
+    | '/plans/$planId/vendors'
     | '/plans/$planId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -204,6 +292,14 @@ export interface FileRouteTypes {
     | '/vendors'
     | '/plans/new'
     | '/plans'
+    | '/plans/$planId/ai'
+    | '/plans/$planId/bookings'
+    | '/plans/$planId/budget'
+    | '/plans/$planId/checklist'
+    | '/plans/$planId/edit'
+    | '/plans/$planId/guests'
+    | '/plans/$planId/team'
+    | '/plans/$planId/vendors'
     | '/plans/$planId'
   id:
     | '__root__'
@@ -223,6 +319,14 @@ export interface FileRouteTypes {
     | '/_authenticated/plans/$planId'
     | '/_authenticated/plans/new'
     | '/_authenticated/plans/'
+    | '/_authenticated/plans/$planId/ai'
+    | '/_authenticated/plans/$planId/bookings'
+    | '/_authenticated/plans/$planId/budget'
+    | '/_authenticated/plans/$planId/checklist'
+    | '/_authenticated/plans/$planId/edit'
+    | '/_authenticated/plans/$planId/guests'
+    | '/_authenticated/plans/$planId/team'
+    | '/_authenticated/plans/$planId/vendors'
     | '/_authenticated/plans/$planId/'
   fileRoutesById: FileRoutesById
 }
@@ -363,15 +467,89 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansPlanIdIndexRouteImport
       parentRoute: typeof AuthenticatedPlansPlanIdRoute
     }
+    '/_authenticated/plans/$planId/ai': {
+      id: '/_authenticated/plans/$planId/ai'
+      path: '/ai'
+      fullPath: '/plans/$planId/ai'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdAiRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/bookings': {
+      id: '/_authenticated/plans/$planId/bookings'
+      path: '/bookings'
+      fullPath: '/plans/$planId/bookings'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdBookingsRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/budget': {
+      id: '/_authenticated/plans/$planId/budget'
+      path: '/budget'
+      fullPath: '/plans/$planId/budget'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdBudgetRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/checklist': {
+      id: '/_authenticated/plans/$planId/checklist'
+      path: '/checklist'
+      fullPath: '/plans/$planId/checklist'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdChecklistRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/edit': {
+      id: '/_authenticated/plans/$planId/edit'
+      path: '/edit'
+      fullPath: '/plans/$planId/edit'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdEditRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/guests': {
+      id: '/_authenticated/plans/$planId/guests'
+      path: '/guests'
+      fullPath: '/plans/$planId/guests'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdGuestsRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/team': {
+      id: '/_authenticated/plans/$planId/team'
+      path: '/team'
+      fullPath: '/plans/$planId/team'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdTeamRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/vendors': {
+      id: '/_authenticated/plans/$planId/vendors'
+      path: '/vendors'
+      fullPath: '/plans/$planId/vendors'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdVendorsRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
   }
 }
 
 interface AuthenticatedPlansPlanIdRouteChildren {
+  AuthenticatedPlansPlanIdAiRoute: typeof AuthenticatedPlansPlanIdAiRoute
+  AuthenticatedPlansPlanIdBookingsRoute: typeof AuthenticatedPlansPlanIdBookingsRoute
+  AuthenticatedPlansPlanIdBudgetRoute: typeof AuthenticatedPlansPlanIdBudgetRoute
+  AuthenticatedPlansPlanIdChecklistRoute: typeof AuthenticatedPlansPlanIdChecklistRoute
+  AuthenticatedPlansPlanIdEditRoute: typeof AuthenticatedPlansPlanIdEditRoute
+  AuthenticatedPlansPlanIdGuestsRoute: typeof AuthenticatedPlansPlanIdGuestsRoute
+  AuthenticatedPlansPlanIdTeamRoute: typeof AuthenticatedPlansPlanIdTeamRoute
+  AuthenticatedPlansPlanIdVendorsRoute: typeof AuthenticatedPlansPlanIdVendorsRoute
   AuthenticatedPlansPlanIdIndexRoute: typeof AuthenticatedPlansPlanIdIndexRoute
 }
 
 const AuthenticatedPlansPlanIdRouteChildren: AuthenticatedPlansPlanIdRouteChildren =
   {
+    AuthenticatedPlansPlanIdAiRoute: AuthenticatedPlansPlanIdAiRoute,
+    AuthenticatedPlansPlanIdBookingsRoute:
+      AuthenticatedPlansPlanIdBookingsRoute,
+    AuthenticatedPlansPlanIdBudgetRoute: AuthenticatedPlansPlanIdBudgetRoute,
+    AuthenticatedPlansPlanIdChecklistRoute:
+      AuthenticatedPlansPlanIdChecklistRoute,
+    AuthenticatedPlansPlanIdEditRoute: AuthenticatedPlansPlanIdEditRoute,
+    AuthenticatedPlansPlanIdGuestsRoute: AuthenticatedPlansPlanIdGuestsRoute,
+    AuthenticatedPlansPlanIdTeamRoute: AuthenticatedPlansPlanIdTeamRoute,
+    AuthenticatedPlansPlanIdVendorsRoute: AuthenticatedPlansPlanIdVendorsRoute,
     AuthenticatedPlansPlanIdIndexRoute: AuthenticatedPlansPlanIdIndexRoute,
   }
 
