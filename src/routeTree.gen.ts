@@ -17,6 +17,8 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
 import { Route as RegisterClientRouteImport } from './routes/register.client'
 import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
@@ -73,6 +75,16 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
+  id: '/vendor',
+  path: '/vendor',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
   id: '/register/',
@@ -178,6 +190,8 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/vendor': typeof AuthenticatedVendorRoute
   '/register/client': typeof RegisterClientRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
@@ -204,6 +218,8 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/vendor': typeof AuthenticatedVendorRoute
   '/register/client': typeof RegisterClientRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
@@ -231,6 +247,8 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/register/client': typeof RegisterClientRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
@@ -259,6 +277,8 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/reset-password'
+    | '/admin'
+    | '/vendor'
     | '/register/client'
     | '/register/vendor'
     | '/vendors/$vendorId'
@@ -285,6 +305,8 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/reset-password'
+    | '/admin'
+    | '/vendor'
     | '/register/client'
     | '/register/vendor'
     | '/vendors/$vendorId'
@@ -311,6 +333,8 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/reset-password'
+    | '/_authenticated/admin'
+    | '/_authenticated/vendor'
     | '/register/client'
     | '/register/vendor'
     | '/vendors/$vendorId'
@@ -403,6 +427,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/vendor': {
+      id: '/_authenticated/vendor'
+      path: '/vendor'
+      fullPath: '/vendor'
+      preLoaderRoute: typeof AuthenticatedVendorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/register/': {
       id: '/register/'
@@ -559,12 +597,16 @@ const AuthenticatedPlansPlanIdRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRouteWithChildren
   AuthenticatedPlansNewRoute: typeof AuthenticatedPlansNewRoute
   AuthenticatedPlansIndexRoute: typeof AuthenticatedPlansIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRouteWithChildren,
   AuthenticatedPlansNewRoute: AuthenticatedPlansNewRoute,
   AuthenticatedPlansIndexRoute: AuthenticatedPlansIndexRoute,
