@@ -20,7 +20,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
-import { Route as RegisterClientRouteImport } from './routes/register.client'
+import { Route as RegisterCoupleRouteImport } from './routes/register.couple'
 import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
 import { Route as VendorsIndexRouteImport } from './routes/vendors.index'
 import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
@@ -91,7 +91,7 @@ const RegisterIndexRoute = RegisterIndexRouteImport.update({
   path: '/register/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RegisterClientRoute = RegisterClientRouteImport.update({
+const RegisterCoupleRoute = RegisterCoupleRouteImport.update({
   id: '/register/couple',
   path: '/register/couple',
   getParentRoute: () => rootRouteImport,
@@ -192,7 +192,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/vendor': typeof AuthenticatedVendorRoute
-  '/register/couple': typeof RegisterClientRoute
+  '/register/couple': typeof RegisterCoupleRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
@@ -220,7 +220,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/vendor': typeof AuthenticatedVendorRoute
-  '/register/couple': typeof RegisterClientRoute
+  '/register/couple': typeof RegisterCoupleRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register': typeof RegisterIndexRoute
@@ -249,7 +249,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
-  '/register/couple': typeof RegisterClientRoute
+  '/register/couple': typeof RegisterCoupleRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
@@ -363,7 +363,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  RegisterClientRoute: typeof RegisterClientRoute
+  RegisterCoupleRoute: typeof RegisterCoupleRoute
   RegisterVendorRoute: typeof RegisterVendorRoute
   VendorsVendorIdRoute: typeof VendorsVendorIdRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
@@ -453,7 +453,7 @@ declare module '@tanstack/react-router' {
       id: '/register/couple'
       path: '/register/couple'
       fullPath: '/register/couple'
-      preLoaderRoute: typeof RegisterClientRouteImport
+      preLoaderRoute: typeof RegisterCoupleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/vendor': {
@@ -624,7 +624,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  RegisterClientRoute: RegisterClientRoute,
+  RegisterCoupleRoute: RegisterCoupleRoute,
   RegisterVendorRoute: RegisterVendorRoute,
   VendorsVendorIdRoute: VendorsVendorIdRoute,
   RegisterIndexRoute: RegisterIndexRoute,
