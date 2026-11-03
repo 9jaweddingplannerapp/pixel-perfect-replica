@@ -8,3 +8,10 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Every plan-scoped table carries `plan_id`; RLS uses `owns_plan(plan_id)` so data never mixes between wedding plans.
+- Booking status transitions are enforced by the `bookings_guard` DB trigger; `src/lib/booking-rules.ts` mirrors it for UI only — change both together.
+- Vendor approval status can only be changed by `system_admin` (enforced in `vendors_guard` trigger); roles live in `user_roles`, set by the signup trigger (never admin).
+- Never name route files `*.client.*` or `*.server.*` — TanStack import protection blocks them.
+- AI planner runs in `src/lib/ai.functions.ts` (authenticated server fn) and saves every turn to `ai_messages`.
