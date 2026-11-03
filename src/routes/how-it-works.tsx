@@ -35,7 +35,7 @@ function HowItWorks() {
         ))}
       </ol>
       <div className="mt-10 text-center">
-        <Button asChild size="lg"><Link to="/register/client">PLAN MY WEDDING</Link></Button>
+        <Button asChild size="lg"><Link to="/register/couple">PLAN MY WEDDING</Link></Button>
       </div>
     </PublicPage>
   );

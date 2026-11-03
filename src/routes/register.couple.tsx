@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { selectClass } from "@/components/vendor-filters";
 import { NG_STATES } from "@/lib/ng";
 
-export const Route = createFileRoute("/register/client")({
+export const Route = createFileRoute("/register/couple")({
   head: () => ({
     meta: [
       { title: "Join as a Client — 9Ja Wedding Planner" },

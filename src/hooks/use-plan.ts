@@ -19,12 +19,14 @@ export function usePlan(planId: string) {
 type PlanTable = "budget_items" | "tasks" | "guests" | "team_members";
 
 export function usePlanRows<T extends PlanTable>(table: T, planId: string, order = "created_at") {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sb = supabase as any;
   const qc = useQueryClient();
   const key = [table, planId];
   const q = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from(table).select("*").eq("plan_id", planId).order(order as never);
+      const { data, error } = await sb.from(table).select("*").eq("plan_id", planId).order(order as never);
       if (error) throw error;
       return data as Database["public"]["Tables"][T]["Row"][];
     },
@@ -33,17 +35,17 @@ export function usePlanRows<T extends PlanTable>(table: T, planId: string, order
   return {
     ...q,
     add: async (row: Omit<Database["public"]["Tables"][T]["Insert"], "plan_id">) => {
-      const { error } = await supabase.from(table).insert({ ...row, plan_id: planId } as never);
+      const { error } = await sb.from(table).insert({ ...row, plan_id: planId } as never);
       if (error) { toast.error(error.message); return false; }
       refresh(); return true;
     },
     update: async (id: string, patch: Database["public"]["Tables"][T]["Update"]) => {
-      const { error } = await supabase.from(table).update(patch as never).eq("id", id);
+      const { error } = await sb.from(table).update(patch as never).eq("id", id);
       if (error) { toast.error(error.message); return false; }
       refresh(); return true;
     },
     remove: async (id: string) => {
-      const { error } = await supabase.from(table).delete().eq("id", id);
+      const { error } = await sb.from(table).delete().eq("id", id);
       if (error) { toast.error(error.message); return false; }
       refresh(); return true;
     },

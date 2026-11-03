@@ -14,7 +14,7 @@ export const Route = createFileRoute("/register/")({
   component: () => (
     <AuthShell title="Join 9Ja Wedding Planner" subtitle="How will you use the platform?">
       <div className="grid gap-4">
-        <Link to="/register/client" className="flex items-center gap-4 rounded-2xl border border-border p-5 hover:border-gold">
+        <Link to="/register/couple" className="flex items-center gap-4 rounded-2xl border border-border p-5 hover:border-gold">
           <Heart className="h-8 w-8 text-gold" />
           <div><p className="font-display text-2xl">Join as a Client</p><p className="text-sm text-muted-foreground">I'm planning a wedding</p></div>
         </Link>
