@@ -88,6 +88,44 @@ export type Database = {
           },
         ]
       }
+      booking_messages: {
+        Row: {
+          body: string
+          booking_id: string
+          created_at: string
+          id: string
+          image_path: string | null
+          read_at: string | null
+          sender_id: string
+        }
+        Insert: {
+          body?: string
+          booking_id: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          read_at?: string | null
+          sender_id?: string
+        }
+        Update: {
+          body?: string
+          booking_id?: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           client_id: string
@@ -570,6 +608,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_booking_participant: { Args: { _booking: string }; Returns: boolean }
       is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
       owns_plan: { Args: { _plan: string }; Returns: boolean }
     }
