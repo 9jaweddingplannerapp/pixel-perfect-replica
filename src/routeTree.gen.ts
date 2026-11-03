@@ -92,8 +92,8 @@ const RegisterIndexRoute = RegisterIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterClientRoute = RegisterClientRouteImport.update({
-  id: '/register/client',
-  path: '/register/client',
+  id: '/register/couple',
+  path: '/register/couple',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterVendorRoute = RegisterVendorRouteImport.update({
@@ -192,7 +192,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/vendor': typeof AuthenticatedVendorRoute
-  '/register/client': typeof RegisterClientRoute
+  '/register/couple': typeof RegisterClientRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
@@ -220,7 +220,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/vendor': typeof AuthenticatedVendorRoute
-  '/register/client': typeof RegisterClientRoute
+  '/register/couple': typeof RegisterClientRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register': typeof RegisterIndexRoute
@@ -249,7 +249,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
-  '/register/client': typeof RegisterClientRoute
+  '/register/couple': typeof RegisterClientRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
@@ -279,7 +279,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/vendor'
-    | '/register/client'
+    | '/register/couple'
     | '/register/vendor'
     | '/vendors/$vendorId'
     | '/register/'
@@ -307,7 +307,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/vendor'
-    | '/register/client'
+    | '/register/couple'
     | '/register/vendor'
     | '/vendors/$vendorId'
     | '/register'
@@ -335,7 +335,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/vendor'
-    | '/register/client'
+    | '/register/couple'
     | '/register/vendor'
     | '/vendors/$vendorId'
     | '/register/'
@@ -449,10 +449,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/register/client': {
-      id: '/register/client'
-      path: '/register/client'
-      fullPath: '/register/client'
+    '/register/couple': {
+      id: '/register/couple'
+      path: '/register/couple'
+      fullPath: '/register/couple'
       preLoaderRoute: typeof RegisterClientRouteImport
       parentRoute: typeof rootRouteImport
     }

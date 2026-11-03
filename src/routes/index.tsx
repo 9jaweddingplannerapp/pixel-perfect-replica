@@ -38,7 +38,7 @@ function Home() {
               Plan your wedding, manage your budget, discover the right vendors, and organize your big day from one intelligent platform.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild variant="gold" size="lg"><Link to="/register/client">PLAN MY WEDDING</Link></Button>
+              <Button asChild variant="gold" size="lg"><Link to="/register/couple">PLAN MY WEDDING</Link></Button>
               <Button asChild variant="ivory" size="lg"><Link to="/register/vendor">JOIN AS A VENDOR</Link></Button>
             </div>
           </div>
@@ -67,7 +67,7 @@ function Home() {
           <div className="rounded-2xl bg-secondary p-8">
             <h3 className="text-3xl font-semibold">For couples</h3>
             <p className="mt-2 text-muted-foreground">Create a wedding plan, get AI guidance, track spending and request bookings from vendors.</p>
-            <Button asChild className="mt-6"><Link to="/register/client">Join as a Client</Link></Button>
+            <Button asChild className="mt-6"><Link to="/register/couple">Join as a Client</Link></Button>
           </div>
           <div className="rounded-2xl bg-gradient-emerald p-8 text-primary-foreground">
             <h3 className="text-3xl font-semibold">For vendors</h3>
