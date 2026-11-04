@@ -88,6 +88,76 @@ export type Database = {
           },
         ]
       }
+      appointments: {
+        Row: {
+          booking_id: string
+          client_id: string | null
+          created_at: string
+          created_by: string
+          id: string
+          location: string | null
+          notes: string | null
+          plan_id: string | null
+          starts_at: string
+          status: string
+          type: string
+          updated_at: string
+          vendor_id: string | null
+        }
+        Insert: {
+          booking_id: string
+          client_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          plan_id?: string | null
+          starts_at: string
+          status?: string
+          type?: string
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Update: {
+          booking_id?: string
+          client_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          plan_id?: string | null
+          starts_at?: string
+          status?: string
+          type?: string
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_messages: {
         Row: {
           body: string
