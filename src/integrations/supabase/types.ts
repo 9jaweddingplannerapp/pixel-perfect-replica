@@ -365,6 +365,42 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          kind: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           city: string | null
@@ -680,6 +716,27 @@ export type Database = {
       }
       is_booking_participant: { Args: { _booking: string }; Returns: boolean }
       is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
+      notify: {
+        Args: {
+          _body: string
+          _key: string
+          _kind: string
+          _link: string
+          _title: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      notify_booking_party: {
+        Args: {
+          _body: string
+          _booking: string
+          _key: string
+          _kind: string
+          _title: string
+        }
+        Returns: undefined
+      }
       owns_plan: { Args: { _plan: string }; Returns: boolean }
     }
     Enums: {
