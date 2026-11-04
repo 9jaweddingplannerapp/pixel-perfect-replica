@@ -16,3 +16,4 @@
 - Never name route files `*.client.*` or `*.server.*` — TanStack import protection blocks them.
 - AI planner runs in `src/lib/ai.functions.ts` (authenticated server fn) and saves every turn to `ai_messages`.
 - Messages are per booking (`booking_messages`); access via `is_booking_participant`; images in private `message-images` bucket under `<booking_id>/` and shown with signed URLs.
+- Appointments belong to a booking; `appointments_fill` trigger copies plan/vendor/client from the booking and auto-marks time changes as rescheduled; RLS via `is_booking_participant`.

@@ -10,7 +10,7 @@
 
 ## Next phases
 - [x] Private messaging with image attachments (per booking, live updates, seen receipts)
-- [ ] Appointments & vendor calendar
+- [x] Appointments & vendor calendar
 - [ ] Notification centre
 - [ ] Vendor portfolio uploads & services by category
 - [ ] Reviews & ratings (after completed bookings)
