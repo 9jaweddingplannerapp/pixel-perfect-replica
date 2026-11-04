@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ChatToggle } from "@/components/booking-chat";
+import { AppointmentsToggle } from "@/components/appointments";
 import { BOOKING_STATUS_LABEL } from "@/lib/ng";
 import { clientNextStatuses, type BookingStatus } from "@/lib/booking-rules";
 
@@ -41,6 +42,7 @@ function Bookings() {
             ))}
           </div>
           <ChatToggle bookingId={b.id} />
+          <AppointmentsToggle bookingId={b.id} />
         </div>
       ))}
     </div>
