@@ -9,7 +9,7 @@
 - [x] Vendor dashboard: profile + booking accept/decline/reschedule
 
 ## Next phases
-- [ ] Private messaging with image attachments
+- [x] Private messaging with image attachments (per booking, live updates, seen receipts)
 - [ ] Appointments & vendor calendar
 - [ ] Notification centre
 - [ ] Vendor portfolio uploads & services by category

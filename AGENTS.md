@@ -15,3 +15,4 @@
 - Vendor approval status can only be changed by `system_admin` (enforced in `vendors_guard` trigger); roles live in `user_roles`, set by the signup trigger (never admin).
 - Never name route files `*.client.*` or `*.server.*` — TanStack import protection blocks them.
 - AI planner runs in `src/lib/ai.functions.ts` (authenticated server fn) and saves every turn to `ai_messages`.
+- Messages are per booking (`booking_messages`); access via `is_booking_participant`; images in private `message-images` bucket under `<booking_id>/` and shown with signed URLs.
