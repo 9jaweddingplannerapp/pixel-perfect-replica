@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ChatToggle } from "@/components/booking-chat";
 import { BOOKING_STATUS_LABEL } from "@/lib/ng";
 import { clientNextStatuses, type BookingStatus } from "@/lib/booking-rules";
 
@@ -39,6 +40,7 @@ function Bookings() {
               <Button key={s} size="sm" variant={s === "CANCELLED" ? "outline" : "default"} onClick={() => setStatus(b.id, s)}>{LABEL[s]}</Button>
             ))}
           </div>
+          <ChatToggle bookingId={b.id} />
         </div>
       ))}
     </div>

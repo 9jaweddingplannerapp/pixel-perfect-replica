@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ChatToggle } from "@/components/booking-chat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -87,6 +88,7 @@ function VendorDash() {
               <div className="mt-3 flex flex-wrap gap-2">
                 {vendorNextStatuses(b.status as BookingStatus).map((s) => <Button key={s} size="sm" variant={s === "CONFIRMED" ? "default" : "outline"} onClick={() => act(b.id, s)}>{ACTION[s]}</Button>)}
               </div>
+              <ChatToggle bookingId={b.id} />
             </div>
           ))}
         </TabsContent>
