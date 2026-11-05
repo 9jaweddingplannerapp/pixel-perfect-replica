@@ -11,7 +11,7 @@
 ## Next phases
 - [x] Private messaging with image attachments (per booking, live updates, seen receipts)
 - [x] Appointments & vendor calendar
-- [ ] Notification centre
+- [x] Notification centre
 - [ ] Vendor portfolio uploads & services by category
 - [ ] Reviews & ratings (after completed bookings)
 - [ ] External vendor web search + invitations (needs email sending setup)
