@@ -14,7 +14,7 @@ type Post = { id: string; caption: string; category: string | null; images: stri
 async function signAll(paths: string[]) {
   if (!paths.length) return {} as Record<string, string>;
   const { data } = await supabase.storage.from("portfolio").createSignedUrls(paths, 3600);
-  return Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl]));
+  return Object.fromEntries((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path as string, d.signedUrl as string])) as Record<string, string>;
 }
 
 function usePortfolio(vendorId: string) {
@@ -80,7 +80,7 @@ export function PortfolioGallery({ vendorId, editable = false, categories = [] }
       {data.posts.length === 0 && !editable && <p className="text-muted-foreground">No portfolio posts yet.</p>}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {data.posts.map((p) => {
-          const imgs = p.images.map((x) => data.urls[x]).filter(Boolean);
+          const imgs = p.images.map((x) => data.urls[x]).filter((u): u is string => !!u);
           return (
             <article key={p.id} className="overflow-hidden rounded-2xl border border-border bg-card">
               <div className={`grid gap-0.5 ${imgs.length > 1 ? "grid-cols-2" : ""}`}>
