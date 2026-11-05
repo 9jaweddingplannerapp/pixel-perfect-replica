@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth, homePathFor } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { NotificationBell } from "@/components/notification-bell";
 
 const links = [
   { to: "/", label: "Home" },
@@ -48,6 +49,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 md:flex">
           {user ? (
             <>
+              <NotificationBell />
               {isAdmin && <Button asChild variant="ghost" size="sm"><Link to="/admin">Admin</Link></Button>}
               <Button asChild size="sm"><Link to={homePathFor(roles)}>My dashboard</Link></Button>
               <Button variant="outline" size="sm" onClick={signOut}>Sign out</Button>
@@ -59,9 +61,11 @@ export function SiteHeader() {
             </>
           )}
         </div>
-        <button className="md:hidden" aria-label="Menu" onClick={() => setOpen(!open)}>
+        <div className="flex items-center gap-1 md:hidden">{user && <NotificationBell />}
+        <button aria-label="Menu" onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </button>
+        </div>
       </div>
       {open && (
         <div className="border-t border-border bg-background px-4 py-4 md:hidden">
