@@ -18,3 +18,4 @@
 - Messages are per booking (`booking_messages`); access via `is_booking_participant`; images in private `message-images` bucket under `<booking_id>/` and shown with signed URLs.
 - Appointments belong to a booking; `appointments_fill` trigger copies plan/vendor/client from the booking and auto-marks time changes as rescheduled; RLS via `is_booking_participant`.
 - Notifications are created only by DB triggers via `notify()` (skips the actor, dedupes on `(user_id, dedupe_key)`); clients may only mark them read.
+- Portfolio images live in the private `portfolio` bucket under `<vendor_id>/` (public buckets are blocked); show them with signed URLs. Services are rows in `vendor_services`.
