@@ -401,6 +401,41 @@ export type Database = {
         }
         Relationships: []
       }
+      portfolio_posts: {
+        Row: {
+          caption: string
+          category: string | null
+          created_at: string
+          id: string
+          images: string[]
+          vendor_id: string
+        }
+        Insert: {
+          caption?: string
+          category?: string | null
+          created_at?: string
+          id?: string
+          images?: string[]
+          vendor_id: string
+        }
+        Update: {
+          caption?: string
+          category?: string | null
+          created_at?: string
+          id?: string
+          images?: string[]
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_posts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           city: string | null
@@ -587,6 +622,44 @@ export type Database = {
           sort?: number
         }
         Relationships: []
+      }
+      vendor_services: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          price: string | null
+          vendor_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          price?: string | null
+          vendor_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          price?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_services_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vendors: {
         Row: {
