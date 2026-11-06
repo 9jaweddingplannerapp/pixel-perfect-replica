@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ChatToggle } from "@/components/booking-chat";
+import { ReviewBooking } from "@/components/vendor-reviews";
 import { AppointmentsToggle } from "@/components/appointments";
 import { BOOKING_STATUS_LABEL } from "@/lib/ng";
 import { clientNextStatuses, type BookingStatus } from "@/lib/booking-rules";
@@ -41,6 +42,7 @@ function Bookings() {
               <Button key={s} size="sm" variant={s === "CANCELLED" ? "outline" : "default"} onClick={() => setStatus(b.id, s)}>{LABEL[s]}</Button>
             ))}
           </div>
+          {b.status === "COMPLETED" && <ReviewBooking bookingId={b.id} vendorId={b.vendor_id} />}
           <ChatToggle bookingId={b.id} />
           <AppointmentsToggle bookingId={b.id} />
         </div>
