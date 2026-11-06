@@ -401,6 +401,35 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_edit_log: {
+        Row: {
+          created_at: string
+          id: string
+          plan_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_edit_log_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portfolio_posts: {
         Row: {
           caption: string
@@ -843,6 +872,8 @@ export type Database = {
       }
       is_booking_participant: { Args: { _booking: string }; Returns: boolean }
       is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
+      lagos_day_start: { Args: never; Returns: string }
+      my_usage_today: { Args: { _plan: string }; Returns: Json }
       notify: {
         Args: {
           _body: string
