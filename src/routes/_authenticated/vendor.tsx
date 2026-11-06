@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ChatToggle } from "@/components/booking-chat";
 import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
+import { ReviewsList } from "@/components/vendor-reviews";
 import { AppointmentsToggle, VendorCalendar } from "@/components/appointments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,7 +79,7 @@ function VendorDash() {
         {v.status === "declined" && `Your application was declined${v.decline_reason ? `: ${v.decline_reason}` : "."}`}
       </div>
       <Tabs defaultValue="bookings" className="mt-6">
-        <TabsList className="h-auto flex-wrap"><TabsTrigger value="bookings">New clients & bookings {pending > 0 && `(${pending})`}</TabsTrigger><TabsTrigger value="calendar">Calendar</TabsTrigger><TabsTrigger value="services">Services</TabsTrigger><TabsTrigger value="portfolio">Portfolio</TabsTrigger><TabsTrigger value="profile">Profile</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap"><TabsTrigger value="bookings">New clients & bookings {pending > 0 && `(${pending})`}</TabsTrigger><TabsTrigger value="calendar">Calendar</TabsTrigger><TabsTrigger value="services">Services</TabsTrigger><TabsTrigger value="portfolio">Portfolio</TabsTrigger><TabsTrigger value="reviews">Reviews</TabsTrigger><TabsTrigger value="profile">Profile</TabsTrigger></TabsList>
         <TabsContent value="bookings" className="space-y-3 pt-4">
           {bookings.data?.length === 0 && <p className="text-muted-foreground">No booking requests yet.</p>}
           {bookings.data?.map((b) => (
@@ -98,6 +99,7 @@ function VendorDash() {
         <TabsContent value="calendar" className="pt-4"><VendorCalendar vendorId={v.id} /></TabsContent>
         <TabsContent value="services" className="pt-4"><ServicesList vendorId={v.id} editable categories={v.categories} /></TabsContent>
         <TabsContent value="portfolio" className="pt-4"><PortfolioGallery vendorId={v.id} editable categories={v.categories} /></TabsContent>
+        <TabsContent value="reviews" className="pt-4"><ReviewsList vendorId={v.id} canReply /></TabsContent>
         <TabsContent value="profile" className="pt-4">
           <form onSubmit={saveProfile} className="grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
             <div className="sm:col-span-2"><Label>Business name</Label><Input value={form.business_name} onChange={set("business_name")} /></div>

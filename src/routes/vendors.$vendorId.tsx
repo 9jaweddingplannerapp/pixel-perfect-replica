@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { VendorActions } from "@/components/vendor-actions";
 import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
+import { ReviewsList } from "@/components/vendor-reviews";
 
 export const Route = createFileRoute("/vendors/$vendorId")({
   head: () => ({
@@ -61,6 +62,7 @@ function VendorProfile() {
                 {v.service_areas && <section><h2 className="text-2xl font-semibold">Service areas</h2><p className="mt-2 text-muted-foreground">{v.service_areas}</p></section>}
                 <section><h2 className="text-2xl font-semibold">Services</h2><div className="mt-2"><ServicesList vendorId={v.id} /></div></section>
                 <section><h2 className="text-2xl font-semibold">Portfolio</h2><PortfolioGallery vendorId={v.id} /></section>
+                <section><h2 className="text-2xl font-semibold">Reviews</h2><div className="mt-2"><ReviewsList vendorId={v.id} /></div></section>
                 {v.price_range && <section><h2 className="text-2xl font-semibold">Pricing</h2><p className="mt-2 text-muted-foreground">{v.price_range} (provided by vendor)</p></section>}
               </div>
               <aside className="space-y-4 rounded-2xl border border-border bg-card p-5">

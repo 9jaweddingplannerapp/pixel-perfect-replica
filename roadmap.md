@@ -13,6 +13,6 @@
 - [x] Appointments & vendor calendar
 - [x] Notification centre
 - [x] Vendor portfolio uploads & services by category
-- [ ] Reviews & ratings (after completed bookings)
+- [x] Reviews & ratings (after completed bookings)
 - [ ] External vendor web search + invitations (needs email sending setup)
 - [ ] Daily edit allowance and AI usage limits
