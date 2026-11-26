@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, Send } from "lucide-react";
+import { CalendarClock, ImagePlus, MessageSquare, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 function MsgImage({ path }: { path: string }) {
   const { data } = useQuery({
@@ -18,11 +19,11 @@ function MsgImage({ path }: { path: string }) {
 }
 
 // Private conversation between the couple and the vendor on one booking.
-export function BookingChat({ bookingId }: { bookingId: string }) {
+export function BookingChat({ bookingId, prefill }: { bookingId: string; prefill?: string }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const key = ["booking-messages", bookingId];
-  const [text, setText] = useState("");
+  const [text, setText] = useState(prefill ?? "");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -100,5 +101,43 @@ export function ChatToggle({ bookingId }: { bookingId: string }) {
       <Button size="sm" variant="ghost" className="mt-2 px-0 text-primary" onClick={() => setOpen(!open)}>{open ? "Hide messages" : "Messages"}</Button>
       {open && <BookingChat bookingId={bookingId} />}
     </div>
+  );
+}
+
+// Direct chat launcher mounted on appointment cards. Opens the slide-out drawer with
+// the appointment context already written into the composer.
+export function AppointmentChat({
+  bookingId,
+  startsAt,
+  location,
+  audience = "client",
+}: {
+  bookingId: string;
+  startsAt: string;
+  location?: string | null;
+  audience?: "client" | "vendor";
+}) {
+  const [open, setOpen] = useState(false);
+  const when = new Date(startsAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const context = `Inquiring about appointment on ${when}${location ? ` at ${location}` : ""}`;
+  const label = audience === "vendor" ? "Chat with client" : "Chat with vendor";
+  return (
+    <>
+      <Button size="sm" variant="outline" className="mt-1 h-7 px-2 text-xs" onClick={() => setOpen(true)}>
+        <MessageSquare className="h-3.5 w-3.5" /> {label}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-gold" /> {label}</SheetTitle>
+            <SheetDescription>{context}</SheetDescription>
+          </SheetHeader>
+          {open && <BookingChat bookingId={bookingId} prefill={context} />}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Messages are private to this booking. Photos are stored in a private bucket and shown with 1-hour signed links.
+          </p>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

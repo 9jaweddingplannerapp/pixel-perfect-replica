@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Download, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ChatToggle } from "@/components/booking-chat";
 import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
 import { ReviewsList } from "@/components/vendor-reviews";
 import { AppointmentsToggle, VendorCalendar } from "@/components/appointments";
+import { PaymentBadge, PaymentTracker } from "@/components/payment-tracker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +17,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BOOKING_STATUS_LABEL, niceDate } from "@/lib/ng";
 import { vendorNextStatuses, type BookingStatus } from "@/lib/booking-rules";
+import { autoApprovalDeadline, countdownProgress, secondsUntil, validateSocialLinks } from "@/lib/vendor-verification";
+import { downloadVendorPackage } from "@/lib/package";
+import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
   head: () => ({ meta: [{ title: "Vendor dashboard — 9Ja Wedding Planner" }, { name: "description", content: "Manage your vendor business." }, { property: "og:title", content: "Vendor dashboard" }, { property: "og:description", content: "Manage your vendor business." }] }),
@@ -22,6 +27,105 @@ export const Route = createFileRoute("/_authenticated/vendor")({
 });
 
 const ACTION: Record<string, string> = { CONFIRMED: "Accept", DECLINED: "Decline", RESCHEDULE_REQUESTED: "Request reschedule", IN_PROGRESS: "Start", COMPLETED: "Mark completed", CANCELLED: "Cancel" };
+
+type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
+
+type BookingRow = {
+  id: string;
+  service: string;
+  couple_names: string | null;
+  status: string;
+  wedding_date: string | null;
+  requested_at: string | null;
+  location: string | null;
+  service_method: string;
+  guest_count: number | null;
+  details: string | null;
+  notes: string | null;
+  agreed_fee: number | null;
+  amount_received: number;
+  vendor_note: string | null;
+};
+
+// 40-second verification countdown with a progress ring. When it finishes the vendor
+// dashboard asks the database to complete the automated approval.
+function VerificationCountdown({ vendorId, deadline, onApproved }: { vendorId: string; deadline: string; onApproved: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const attempted = useRef(false);
+  const remaining = secondsUntil(deadline, now);
+  const progress = countdownProgress(remaining);
+  const circumference = 2 * Math.PI * 20;
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (remaining > 0 || attempted.current) return;
+    attempted.current = true;
+    supabase.rpc("approve_verified_vendor", { _vendor: vendorId }).then(({ error }) => {
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Your profile is approved and now visible to couples.");
+      onApproved();
+    });
+  }, [remaining, vendorId, onApproved]);
+
+  return (
+    <div className="mt-3 flex items-center gap-4 rounded-xl bg-gradient-emerald px-4 py-3 text-primary-foreground">
+      <div className="relative h-16 w-16 shrink-0">
+        <svg viewBox="0 0 48 48" className="h-16 w-16 -rotate-90" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" className="fill-none stroke-primary-foreground/25" strokeWidth="4" />
+          <circle cx="24" cy="24" r="20" className="fill-none stroke-gold transition-all duration-500" strokeWidth="4" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} strokeLinecap="round" />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center font-display text-lg font-semibold text-gold">{remaining}s</span>
+      </div>
+      <div>
+        <p className="font-semibold">Verifying your social profile…</p>
+        <p className="text-sm opacity-85">
+          {remaining > 0
+            ? `Auto-approval completes in ${remaining} second${remaining === 1 ? "" : "s"} — no admin action needed. Keep this tab open.`
+            : "Finishing your verification…"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function PaymentEditor({ booking, onSaved }: { booking: BookingRow; onSaved: () => void }) {
+  const [fee, setFee] = useState(booking.agreed_fee === null ? "" : String(booking.agreed_fee));
+  const [received, setReceived] = useState(String(booking.amount_received ?? 0));
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    const agreed = fee === "" ? null : Number(fee);
+    if (agreed !== null && (!Number.isFinite(agreed) || agreed < 0)) return toast.error("Agreed fee must be zero or more.");
+    if (!Number.isFinite(Number(received)) || Number(received) < 0) return toast.error("Amount received must be zero or more.");
+    setBusy(true);
+    const { error } = await supabase.from("bookings").update({ agreed_fee: agreed, amount_received: Number(received || 0) }).eq("id", booking.id);
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Payment record updated");
+    onSaved();
+  }
+
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-2">
+      <div>
+        <Label className="text-xs">Agreed fee</Label>
+        <Input className="h-8 w-36" type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" />
+      </div>
+      <div>
+        <Label className="text-xs">Amount received</Label>
+        <Input className="h-8 w-36" type="number" min={0} value={received} onChange={(e) => setReceived(e.target.value)} />
+      </div>
+      <Button size="sm" variant="outline" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save payments"}</Button>
+    </div>
+  );
+}
 
 function VendorDash() {
   const { user } = useAuth();
@@ -36,6 +140,12 @@ function VendorDash() {
     enabled: !!vendor.data,
     queryFn: async () => (await supabase.from("bookings").select("*").eq("vendor_id", vendor.data!.id).order("created_at", { ascending: false })).data ?? [],
   });
+  const isPlanner = vendor.data?.categories.includes("Event Planner") ?? false;
+  const clientPlans = useQuery({
+    queryKey: ["planner-plans", vendor.data?.id],
+    enabled: !!vendor.data && isPlanner,
+    queryFn: async () => (await supabase.from("wedding_plans").select("*").eq("planner_id", vendor.data!.id).order("created_at", { ascending: false })).data ?? [],
+  });
   const [form, setForm] = useState({ business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", social: "" });
   useEffect(() => {
     const v = vendor.data;
@@ -46,15 +156,29 @@ function VendorDash() {
   const v = vendor.data;
   if (!v) return <div className="p-8">No vendor profile on this account. <Link to="/register/vendor" className="text-primary underline">Join as a vendor</Link></div>;
 
+  const bookingRows = (bookings.data ?? []) as BookingRow[];
+  const paymentRows = bookingRows.map((b) => ({
+    id: b.id,
+    label: `${b.couple_names ?? "Client"} · ${b.service}`,
+    detail: b.wedding_date ? `Wedding ${niceDate(b.wedding_date)}` : null,
+    agreed: Number(b.agreed_fee ?? 0),
+    received: Number(b.amount_received ?? 0),
+  }));
+
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
+    const { valid, invalid } = validateSocialLinks(form.social);
+    if (valid.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link so we can verify your business.");
+    if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
+    const startVerification = v!.status === "pending" && !v!.social_verified;
     const { error } = await supabase.from("vendors").update({
       business_name: form.business_name, description: form.description, city: form.city, state: form.state,
       service_areas: form.service_areas, price_range: form.price_range || null,
-      social_links: form.social.split(/[\s,]+/).filter(Boolean),
+      social_links: valid,
+      ...(startVerification ? { social_verified: true, auto_approval_at: autoApprovalDeadline() } : {}),
     }).eq("id", v!.id);
     if (error) return toast.error(error.message);
-    toast.success("Profile saved");
+    toast.success(startVerification ? "Profile saved. Your 40-second verification has started." : "Profile saved");
     qc.invalidateQueries({ queryKey: ["my-vendor"] });
   }
 
@@ -67,22 +191,49 @@ function VendorDash() {
   }
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
-  const pending = bookings.data?.filter((b) => b.status === "PENDING_VENDOR_CONFIRMATION").length ?? 0;
+  const pending = bookingRows.filter((b) => b.status === "PENDING_VENDOR_CONFIRMATION").length;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Vendor dashboard</p>
-      <h1 className="text-4xl font-semibold">{v.business_name}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Vendor dashboard</p>
+          <h1 className="text-4xl font-semibold">{v.business_name}</h1>
+        </div>
+        <Button variant="outline" onClick={() => downloadVendorPackage(v.id).catch((e) => toast.error(e.message))}>
+          <Download className="h-4 w-4" /> Download client package
+        </Button>
+      </div>
       <div className={`mt-3 rounded-xl px-4 py-3 text-sm ${v.status === "approved" ? "bg-accent" : "bg-secondary"}`}>
         {v.status === "approved" && "Your profile is approved and visible to couples."}
-        {v.status === "pending" && "Your application is pending review. It will appear in search once approved."}
+        {v.status === "pending" && !v.social_verified && "Your application is pending. Add a valid Instagram, TikTok, Facebook or website link and save your profile to start the 40-second verification."}
+        {v.status === "pending" && v.social_verified && v.auto_approval_at && "Your profile is in the final verification window and will be approved automatically."}
         {v.status === "declined" && `Your application was declined${v.decline_reason ? `: ${v.decline_reason}` : "."}`}
       </div>
+      {v.status === "pending" && v.social_verified && v.auto_approval_at && (
+        <VerificationCountdown
+          key={v.auto_approval_at}
+          vendorId={v.id}
+          deadline={v.auto_approval_at}
+          onApproved={() => qc.invalidateQueries({ queryKey: ["my-vendor"] })}
+        />
+      )}
+
       <Tabs defaultValue="bookings" className="mt-6">
-        <TabsList className="h-auto flex-wrap"><TabsTrigger value="bookings">New clients & bookings {pending > 0 && `(${pending})`}</TabsTrigger><TabsTrigger value="calendar">Calendar</TabsTrigger><TabsTrigger value="services">Services</TabsTrigger><TabsTrigger value="portfolio">Portfolio</TabsTrigger><TabsTrigger value="reviews">Reviews</TabsTrigger><TabsTrigger value="profile">Profile</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap">
+          <TabsTrigger value="bookings">New clients & bookings {pending > 0 && `(${pending})`}</TabsTrigger>
+          <TabsTrigger value="calendar">Calendar</TabsTrigger>
+          {isPlanner && <TabsTrigger value="clients">Client Wedding Plans</TabsTrigger>}
+          <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="services">Services</TabsTrigger>
+          <TabsTrigger value="portfolio">Portfolio</TabsTrigger>
+          <TabsTrigger value="reviews">Reviews</TabsTrigger>
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+        </TabsList>
+
         <TabsContent value="bookings" className="space-y-3 pt-4">
-          {bookings.data?.length === 0 && <p className="text-muted-foreground">No booking requests yet.</p>}
-          {bookings.data?.map((b) => (
+          {bookingRows.length === 0 && <p className="text-muted-foreground">No booking requests yet.</p>}
+          {bookingRows.map((b) => (
             <div key={b.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap justify-between gap-2"><p className="font-display text-xl">{b.couple_names} · {b.service}</p><span className="rounded-full bg-accent px-2 py-0.5 text-xs">{BOOKING_STATUS_LABEL[b.status]}</span></div>
               <p className="text-sm text-muted-foreground">Wedding {niceDate(b.wedding_date)} · Requested {b.requested_at ? new Date(b.requested_at).toLocaleString() : "—"} · {b.service_method} · {b.location} {b.guest_count ? `· ${b.guest_count} guests` : ""}</p>
@@ -92,11 +243,54 @@ function VendorDash() {
                 {vendorNextStatuses(b.status as BookingStatus).map((s) => <Button key={s} size="sm" variant={s === "CONFIRMED" ? "default" : "outline"} onClick={() => act(b.id, s)}>{ACTION[s]}</Button>)}
               </div>
               <ChatToggle bookingId={b.id} />
-          <AppointmentsToggle bookingId={b.id} />
+              <AppointmentsToggle bookingId={b.id} audience="vendor" />
             </div>
           ))}
         </TabsContent>
+
         <TabsContent value="calendar" className="pt-4"><VendorCalendar vendorId={v.id} /></TabsContent>
+
+        {isPlanner && (
+          <TabsContent value="clients" className="space-y-4 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <div className="max-w-xl">
+                <p className="font-semibold">Client wedding plans</p>
+                <p className="text-sm text-muted-foreground">
+                  Create a plan for a couple and you are assigned as their Event Planner. Both of you can manage the budget,
+                  checklist, guests and vendor bookings.
+                </p>
+              </div>
+              <Button asChild><Link to="/plans/new" search={{ client: true }}><Plus /> Create Plan for Client</Link></Button>
+            </div>
+            {clientPlans.data?.length === 0 && <p className="text-sm text-muted-foreground">No client plans yet. Create one to start managing a couple's wedding.</p>}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {clientPlans.data?.map((p) => (
+                <Link key={p.id} to="/plans/$planId" params={{ planId: p.id }} className="rounded-2xl border border-border bg-card p-4 hover:border-gold">
+                  <p className="font-display text-xl font-semibold">{p.couple_names}</p>
+                  <p className="text-sm text-muted-foreground">{niceDate(p.wedding_date)} · {p.wedding_type} · {[p.city, p.state].filter(Boolean).join(", ") || "Location not set"}</p>
+                  <p className="mt-1 text-xs uppercase tracking-wider text-gold">{p.status}</p>
+                </Link>
+              ))}
+            </div>
+          </TabsContent>
+        )}
+
+        <TabsContent value="payments" className="space-y-4 pt-4">
+          <PaymentTracker title="Client payments" rows={paymentRows} empty="No client fees yet. Agree a fee on a booking to start tracking payments." />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {bookingRows.map((b) => (
+              <div key={b.id} className="rounded-2xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-display text-lg">{b.couple_names ?? "Client"} · {b.service}</p>
+                  <PaymentBadge agreed={Number(b.agreed_fee ?? 0)} received={Number(b.amount_received ?? 0)} />
+                </div>
+                <p className="text-xs text-muted-foreground">{niceDate(b.wedding_date)} · {BOOKING_STATUS_LABEL[b.status]}</p>
+                <PaymentEditor booking={b} onSaved={() => qc.invalidateQueries({ queryKey: ["vendor-bookings"] })} />
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
         <TabsContent value="services" className="pt-4"><ServicesList vendorId={v.id} editable categories={v.categories} /></TabsContent>
         <TabsContent value="portfolio" className="pt-4"><PortfolioGallery vendorId={v.id} editable categories={v.categories} /></TabsContent>
         <TabsContent value="reviews" className="pt-4"><ReviewsList vendorId={v.id} canReply /></TabsContent>
@@ -108,7 +302,14 @@ function VendorDash() {
             <div className="sm:col-span-2"><Label>Service areas</Label><Input value={form.service_areas} onChange={set("service_areas")} /></div>
             <div className="sm:col-span-2"><Label>Prices / price range</Label><Input value={form.price_range} onChange={set("price_range")} placeholder="e.g. ₦150,000 – ₦400,000" /></div>
             <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={5} value={form.description} onChange={set("description")} /></div>
-            <div className="sm:col-span-2"><Label>Social links</Label><Input value={form.social} onChange={set("social")} /></div>
+            <div className="sm:col-span-2">
+              <Label>Social links</Label>
+              <Input value={form.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness, https://yourwebsite.com" />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Instagram, TikTok, Facebook or a website. Saving a valid link starts the 40-second automatic verification for
+                pending profiles.
+              </p>
+            </div>
             <p className="text-xs text-muted-foreground sm:col-span-2">Categories: {v.categories.join(", ")}</p>
             <Button type="submit" className="sm:col-span-2">Save profile</Button>
           </form>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth, homePathFor } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
+import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF, SOCIAL_LINKS, SUPPORT_HOURS } from "@/lib/contact";
 
 const links = [
   { to: "/", label: "Home" },
@@ -96,10 +97,17 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-20 bg-gradient-emerald text-primary-foreground">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4">
         <div>
           <p className="font-display text-2xl">9Ja Wedding Planner</p>
           <p className="mt-2 text-sm opacity-80">Plan your Nigerian wedding smarter — budget, vendors and every detail in one place.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {SOCIAL_LINKS.map((s) => (
+              <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-primary-foreground/25 px-3 py-1 text-xs opacity-90 hover:border-gold hover:text-gold">
+                {s.label}
+              </a>
+            ))}
+          </div>
         </div>
         <div className="text-sm">
           <p className="mb-2 font-semibold text-gold">Explore</p>
@@ -111,7 +119,20 @@ export function SiteFooter() {
         </div>
         <div className="text-sm">
           <p className="mb-2 font-semibold text-gold">Contact</p>
-          <Link to="/contact" className="opacity-90">Send us a message</Link>
+          <div className="flex flex-col gap-1 opacity-90">
+            <a href={OFFICIAL_EMAIL_HREF} className="break-all underline">{OFFICIAL_EMAIL}</a>
+            <span>{SUPPORT_HOURS}</span>
+            <span>{HOTLINE_PLACEHOLDER}</span>
+            <Link to="/contact" className="underline">Send us a message</Link>
+          </div>
+        </div>
+        <div className="text-sm">
+          <p className="mb-2 font-semibold text-gold">Official contact</p>
+          <div className="rounded-xl border border-gold/40 bg-primary-foreground/5 p-3">
+            <p className="text-xs uppercase tracking-wider text-gold">9Ja Wedding Planner</p>
+            <p className="mt-1 break-all">{OFFICIAL_EMAIL}</p>
+            <p className="text-xs opacity-80">Lagos, Nigeria · Mon – Sat, 8:00 AM – 6:00 PM WAT</p>
+          </div>
         </div>
       </div>
       <p className="border-t border-primary-foreground/15 py-4 text-center text-xs opacity-70">© {new Date().getFullYear()} 9Ja Wedding Planner</p>

@@ -198,6 +198,8 @@ export type Database = {
       }
       bookings: {
         Row: {
+          agreed_fee: number | null
+          amount_received: number
           client_id: string
           couple_names: string | null
           created_at: string
@@ -217,6 +219,8 @@ export type Database = {
           wedding_date: string | null
         }
         Insert: {
+          agreed_fee?: number | null
+          amount_received?: number
           client_id: string
           couple_names?: string | null
           created_at?: string
@@ -236,6 +240,8 @@ export type Database = {
           wedding_date?: string | null
         }
         Update: {
+          agreed_fee?: number | null
+          amount_received?: number
           client_id?: string
           couple_names?: string | null
           created_at?: string
@@ -273,6 +279,7 @@ export type Database = {
       }
       budget_items: {
         Row: {
+          achieved: boolean
           actual: number
           category: string
           created_at: string
@@ -285,6 +292,7 @@ export type Database = {
           plan_id: string
         }
         Insert: {
+          achieved?: boolean
           actual?: number
           category: string
           created_at?: string
@@ -297,6 +305,7 @@ export type Database = {
           plan_id: string
         }
         Update: {
+          achieved?: boolean
           actual?: number
           category?: string
           created_at?: string
@@ -311,6 +320,68 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "budget_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_vendor_invites: {
+        Row: {
+          budget_allocated: number | null
+          category: string
+          city: string | null
+          client_id: string
+          created_at: string
+          id: string
+          message: string
+          plan_id: string
+          state: string
+          status: string
+          updated_at: string
+          vendor_email: string
+          vendor_name: string
+          vendor_phone: string | null
+          wedding_date: string | null
+        }
+        Insert: {
+          budget_allocated?: number | null
+          category: string
+          city?: string | null
+          client_id?: string
+          created_at?: string
+          id?: string
+          message: string
+          plan_id: string
+          state: string
+          status?: string
+          updated_at?: string
+          vendor_email: string
+          vendor_name: string
+          vendor_phone?: string | null
+          wedding_date?: string | null
+        }
+        Update: {
+          budget_allocated?: number | null
+          category?: string
+          city?: string | null
+          client_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          plan_id?: string
+          state?: string
+          status?: string
+          updated_at?: string
+          vendor_email?: string
+          vendor_name?: string
+          vendor_phone?: string | null
+          wedding_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_vendor_invites_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "wedding_plans"
@@ -746,6 +817,7 @@ export type Database = {
       }
       vendors: {
         Row: {
+          auto_approval_at: string | null
           business_name: string
           categories: string[]
           city: string | null
@@ -757,11 +829,13 @@ export type Database = {
           price_range: string | null
           service_areas: string | null
           social_links: string[]
+          social_verified: boolean
           state: string | null
           status: string
           user_id: string
         }
         Insert: {
+          auto_approval_at?: string | null
           business_name: string
           categories?: string[]
           city?: string | null
@@ -773,11 +847,13 @@ export type Database = {
           price_range?: string | null
           service_areas?: string | null
           social_links?: string[]
+          social_verified?: boolean
           state?: string | null
           status?: string
           user_id: string
         }
         Update: {
+          auto_approval_at?: string | null
           business_name?: string
           categories?: string[]
           city?: string | null
@@ -789,6 +865,7 @@ export type Database = {
           price_range?: string | null
           service_areas?: string | null
           social_links?: string[]
+          social_verified?: boolean
           state?: string | null
           status?: string
           user_id?: string
@@ -807,6 +884,7 @@ export type Database = {
           hashtag: string | null
           id: string
           notes: string | null
+          planner_id: string | null
           priorities: string | null
           state: string | null
           status: string
@@ -827,6 +905,7 @@ export type Database = {
           hashtag?: string | null
           id?: string
           notes?: string | null
+          planner_id?: string | null
           priorities?: string | null
           state?: string | null
           status?: string
@@ -847,6 +926,7 @@ export type Database = {
           hashtag?: string | null
           id?: string
           notes?: string | null
+          planner_id?: string | null
           priorities?: string | null
           state?: string | null
           status?: string
@@ -863,6 +943,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_verified_vendor: {
+        Args: { _vendor: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

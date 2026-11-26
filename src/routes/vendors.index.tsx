@@ -1,8 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PublicPage, PageTitle, Empty } from "@/components/page";
 import { VendorFilters, useCategories, type Filters } from "@/components/vendor-filters";
 import { VendorCard, useVendorSearch } from "@/components/vendor-card";
+import { ExternalVendorCard } from "@/components/external-vendor-mailbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { searchExternalVendors } from "@/lib/external-directory";
 
 export const Route = createFileRoute("/vendors/")({
   head: () => ({
@@ -17,22 +20,54 @@ export const Route = createFileRoute("/vendors/")({
 });
 
 function VendorsPage() {
-  const [f, setF] = useState<Filters>({});
+  const [platformFilters, setPlatformFilters] = useState<Filters>({});
+  const [externalFilters, setExternalFilters] = useState<Filters>({});
   const cats = useCategories();
-  const { data, isLoading, error } = useVendorSearch(f);
+  const { data, isLoading, error } = useVendorSearch(platformFilters);
+  const externalResults = searchExternalVendors(externalFilters);
+
   return (
     <PublicPage>
-      <PageTitle eyebrow="Vendors" title="Find your wedding vendors">Only approved, registered vendors appear here.</PageTitle>
+      <PageTitle eyebrow="Vendors" title="Find your wedding vendors">
+        Approved, registered vendors plus an external directory of Nigerian businesses that are not on the platform yet.
+      </PageTitle>
       <div className="mx-auto max-w-6xl px-4">
-        <VendorFilters value={f} onChange={setF} categories={cats.data ?? []} />
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {isLoading && <p className="text-muted-foreground">Loading vendors…</p>}
-          {error && <p className="text-destructive">Couldn't load vendors. Please try again.</p>}
-        </div>
-        {data && data.length === 0 && <Empty title="No vendors match yet">Try a different category or location. New vendors are joining and being reviewed.</Empty>}
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.map((v) => <VendorCard key={v.id} v={v} />)}
-        </div>
+        <Tabs defaultValue="platform">
+          <TabsList className="h-auto flex-wrap">
+            <TabsTrigger value="platform">Platform Vendors</TabsTrigger>
+            <TabsTrigger value="external">External Directory & Discovery</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="platform" className="space-y-4 pt-4">
+            <p className="text-sm text-muted-foreground">Only approved, registered vendors appear here.</p>
+            <VendorFilters value={platformFilters} onChange={setPlatformFilters} categories={cats.data ?? []} />
+            {isLoading && <p className="text-muted-foreground">Loading vendors…</p>}
+            {error && <p className="text-destructive">Couldn't load vendors. Please try again.</p>}
+            {data && data.length === 0 && <Empty title="No vendors match yet">Try a different category or location. New vendors are joining and being reviewed.</Empty>}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {data?.map((v) => <VendorCard key={v.id} v={v} />)}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="external" className="space-y-4 pt-4">
+            <div className="rounded-2xl border border-dashed border-gold/60 bg-secondary/40 p-4 text-sm text-muted-foreground">
+              External recommendations are <strong>not registered or vetted</strong> on 9Ja Wedding Planner. Sign in, open a
+              wedding plan and use “Contact via Mailbox” to send a tracked inquiry.
+            </div>
+            <VendorFilters value={externalFilters} onChange={setExternalFilters} categories={cats.data ?? []} />
+            <p className="text-sm text-muted-foreground">{externalResults.length} external listing{externalResults.length === 1 ? "" : "s"} match your filters.</p>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {externalResults.map((v) => (
+                <ExternalVendorCard
+                  key={v.id}
+                  vendor={v}
+                  footer={<Link to="/login" className="text-xs text-primary underline">Sign in to contact via mailbox</Link>}
+                />
+              ))}
+            </div>
+            {externalResults.length === 0 && <Empty title="No external listings match">Try Lagos, Abuja or Port Harcourt with a different category.</Empty>}
+          </TabsContent>
+        </Tabs>
       </div>
     </PublicPage>
   );

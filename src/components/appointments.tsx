@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppointmentChat } from "./booking-chat";
 
 export const APPT_TYPES = ["Consultation", "Site visit", "Tasting", "Fitting", "Rehearsal", "Trial session", "Payment meeting", "Other"];
 const STATUS_LABEL: Record<string, string> = { scheduled: "Scheduled", rescheduled: "Rescheduled", cancelled: "Cancelled", completed: "Completed" };
@@ -46,7 +47,7 @@ function ApptForm({ initial, onSave, onCancel }: { initial?: Appt; onSave: (v: {
   );
 }
 
-export function AppointmentsPanel({ bookingId }: { bookingId: string }) {
+export function AppointmentsPanel({ bookingId, audience = "client" }: { bookingId: string; audience?: "client" | "vendor" }) {
   const qc = useQueryClient();
   const key = ["appointments", bookingId];
   const { data } = useQuery({
@@ -101,6 +102,7 @@ export function AppointmentsPanel({ bookingId }: { bookingId: string }) {
               </div>
               {a.location && <p className="text-muted-foreground">{a.location}</p>}
               {a.notes && <p className="text-muted-foreground">{a.notes}</p>}
+              <AppointmentChat audience={audience} bookingId={bookingId} startsAt={a.starts_at} location={a.location} />
               {open && editing !== a.id && (
                 <div className="mt-1 flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEditing(a.id)}>Reschedule</Button>
@@ -118,12 +120,12 @@ export function AppointmentsPanel({ bookingId }: { bookingId: string }) {
   );
 }
 
-export function AppointmentsToggle({ bookingId }: { bookingId: string }) {
+export function AppointmentsToggle({ bookingId, audience = "client" }: { bookingId: string; audience?: "client" | "vendor" }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
       <Button size="sm" variant="ghost" className="mt-2" onClick={() => setOpen(!open)}>{open ? "Hide appointments" : "Appointments"}</Button>
-      {open && <AppointmentsPanel bookingId={bookingId} />}
+      {open && <AppointmentsPanel bookingId={bookingId} audience={audience} />}
     </div>
   );
 }
@@ -154,7 +156,10 @@ export function VendorCalendar({ vendorId }: { vendorId: string }) {
             {items.map((a) => (
               <li key={a.id} className="flex gap-3 rounded-xl border border-border bg-card p-3 text-sm">
                 <span className="w-16 shrink-0 font-semibold">{new Date(a.starts_at).toLocaleTimeString([], { timeStyle: "short" })}</span>
-                <span>{a.type} with {a.bookings?.couple_names ?? "client"} · {a.bookings?.service}{a.location ? ` · ${a.location}` : ""}{a.status === "completed" ? " · done" : ""}</span>
+                <div>
+                  <span>{a.type} with {a.bookings?.couple_names ?? "client"} · {a.bookings?.service}{a.location ? ` · ${a.location}` : ""}{a.status === "completed" ? " · done" : ""}</span>
+                  <div><AppointmentChat audience="vendor" bookingId={a.booking_id} startsAt={a.starts_at} location={a.location} /></div>
+                </div>
               </li>
             ))}
           </ul>

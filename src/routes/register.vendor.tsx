@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { selectClass, useCategories } from "@/components/vendor-filters";
 import { NG_STATES } from "@/lib/ng";
 import { MAX_VENDOR_CATEGORIES } from "@/lib/booking-rules";
+import { validateSocialLinks } from "@/lib/vendor-verification";
 
 export const Route = createFileRoute("/register/vendor")({
   head: () => ({
@@ -42,8 +43,9 @@ function VendorRegister() {
     if (!f.primary) return toast.error("Choose your primary category.");
     if (f.password.length < 8) return toast.error("Password must be at least 8 characters.");
     if (f.password !== f.confirm) return toast.error("Passwords do not match.");
-    const links = f.social.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
-    if (links.length === 0 || links.some((l) => !/^https?:\/\/\S+\.\S+/.test(l))) return toast.error("Add at least one valid social media link starting with https://");
+    const { valid: links, invalid } = validateSocialLinks(f.social);
+    if (links.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link.");
+    if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
     if (f.description.length < 30) return toast.error("Please describe your business (at least 30 characters).");
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
@@ -94,7 +96,11 @@ function VendorRegister() {
         </div>
         <div><Label>Service areas</Label><Input value={f.service_areas} onChange={set("service_areas")} placeholder="e.g. Lekki, Ikeja, Abeokuta" required /></div>
         <div><Label>Business description</Label><Textarea value={f.description} onChange={set("description")} required /></div>
-        <div><Label>Social media link(s)</Label><Input value={f.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness" required /></div>
+        <div>
+          <Label>Social media link(s)</Label>
+          <Input value={f.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness" required />
+          <p className="mt-1 text-xs text-muted-foreground">Instagram, TikTok, Facebook or a website. These links are verified to start your 40-second approval.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Password</Label><Input type="password" value={f.password} onChange={set("password")} required minLength={8} /></div>
           <div><Label>Confirm password</Label><Input type="password" value={f.confirm} onChange={set("confirm")} required /></div>
