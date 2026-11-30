@@ -19,6 +19,16 @@ export function niceDate(d: string | null | undefined) {
   return new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
 }
 
+// Whole days from today to a wedding date; negative once the date has passed.
+export function daysUntil(d: string | null | undefined) {
+  if (!d) return null;
+  const target = new Date(`${d}T00:00:00`).getTime();
+  if (Number.isNaN(target)) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today.getTime()) / 86400000);
+}
+
 export const BOOKING_STATUS_LABEL: Record<string, string> = {
   PENDING_VENDOR_CONFIRMATION: "Awaiting vendor",
   CONFIRMED: "Confirmed",

@@ -5,10 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { PlanForm, emptyPlan, toRow } from "@/components/plan-form";
 import { useAuth } from "@/hooks/use-auth";
 import { seedBudgetItems } from "@/lib/budget";
+import { traditionById } from "@/lib/traditions";
 
 export const Route = createFileRoute("/_authenticated/plans/new")({
-  validateSearch: (search: Record<string, unknown>): { client?: boolean } => ({
+  validateSearch: (search: Record<string, unknown>): { client?: boolean; tradition?: string } => ({
     client: search.client === true || search.client === "1",
+    tradition: typeof search.tradition === "string" ? search.tradition : undefined,
   }),
   head: () => ({ meta: [{ title: "New wedding plan — 9Ja Wedding Planner" }, { name: "description", content: "Create a wedding plan." }, { property: "og:title", content: "New wedding plan" }, { property: "og:description", content: "Create a wedding plan." }] }),
   component: NewPlan,
@@ -17,7 +19,11 @@ export const Route = createFileRoute("/_authenticated/plans/new")({
 function NewPlan() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { client } = Route.useSearch();
+  const { client, tradition: traditionId } = Route.useSearch();
+  const tradition = traditionById(traditionId);
+  const initial = tradition
+    ? { ...emptyPlan, wedding_type: tradition.weddingType, cultural_requirements: tradition.requirements }
+    : emptyPlan;
 
   const planner = useQuery({
     queryKey: ["planner-vendor", user?.id],
@@ -38,6 +44,12 @@ function NewPlan() {
           Planner, and the couple can be given access to manage it with you.
         </p>
       )}
+      {tradition && (
+        <p className="mt-2 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
+          <strong>{tradition.label} starter:</strong> {tradition.requirements} Choose your own date and budget below — every
+          detail can be edited later.
+        </p>
+      )}
       {client && !plannerId && !planner.isLoading && (
         <p className="mt-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           Only vendors in the <strong>Event Planner</strong> category can create client plans. This plan will be created under
@@ -46,7 +58,7 @@ function NewPlan() {
       )}
       <div className="mt-6 rounded-2xl border border-border bg-card p-6">
         <PlanForm
-          initial={emptyPlan}
+          initial={initial}
           submitLabel={client ? "Create client plan" : "Create plan"}
           onSubmit={async (f) => {
             if (!user) return;

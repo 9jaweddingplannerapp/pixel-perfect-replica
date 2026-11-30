@@ -16,7 +16,13 @@ export function usePlan(planId: string) {
   });
 }
 
-type PlanTable = "budget_items" | "tasks" | "guests" | "team_members";
+type PlanTable =
+  | "budget_items"
+  | "tasks"
+  | "guests"
+  | "team_members"
+  | "plan_timeline"
+  | "aso_ebi_packages";
 
 export function usePlanRows<T extends PlanTable>(table: T, planId: string, order = "created_at") {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

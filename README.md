@@ -23,6 +23,12 @@ npm i
 npm run dev
 ```
 
+## Workspace navigation
+
+The signed-in area uses a dedicated workspace shell (header, hamburger drawer, plan
+sidebar) rather than the marketing header. See [docs/dashboard-shell.md](docs/dashboard-shell.md)
+for the navigation map, the new pages and the timeline/aso-ebi database tables.
+
 ## Supabase Auth
 
 Sign-up, password reset and Google sign-in depend on Auth settings that only exist in

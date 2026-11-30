@@ -196,6 +196,56 @@ export type Database = {
           },
         ]
       }
+      aso_ebi_packages: {
+        Row: {
+          amount_paid: number
+          created_at: string
+          distribution_status: string
+          fabric: string | null
+          family_group: string
+          id: string
+          name: string
+          notes: string | null
+          plan_id: string
+          price: number
+          quantity: number
+        }
+        Insert: {
+          amount_paid?: number
+          created_at?: string
+          distribution_status?: string
+          fabric?: string | null
+          family_group?: string
+          id?: string
+          name: string
+          notes?: string | null
+          plan_id: string
+          price?: number
+          quantity?: number
+        }
+        Update: {
+          amount_paid?: number
+          created_at?: string
+          distribution_status?: string
+          fabric?: string | null
+          family_group?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          plan_id?: string
+          price?: number
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aso_ebi_packages_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           agreed_fee: number | null
@@ -494,6 +544,56 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "plan_edit_log_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_timeline: {
+        Row: {
+          ceremony: string
+          created_at: string
+          done: boolean
+          duration_minutes: number | null
+          id: string
+          notes: string | null
+          owner: string | null
+          plan_id: string
+          sort_order: number
+          start_time: string | null
+          title: string
+        }
+        Insert: {
+          ceremony?: string
+          created_at?: string
+          done?: boolean
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          owner?: string | null
+          plan_id: string
+          sort_order?: number
+          start_time?: string | null
+          title: string
+        }
+        Update: {
+          ceremony?: string
+          created_at?: string
+          done?: boolean
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          owner?: string | null
+          plan_id?: string
+          sort_order?: number
+          start_time?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_timeline_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "wedding_plans"

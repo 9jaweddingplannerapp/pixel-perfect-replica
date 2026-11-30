@@ -18,6 +18,7 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as ClaimCodeRouteImport } from './routes/claim.$code'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
@@ -30,12 +31,16 @@ import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPlansNewRouteImport } from './routes/_authenticated/plans.new'
 import { Route as AuthenticatedPlansPlanIdIndexRouteImport } from './routes/_authenticated/plans.$planId.index'
 import { Route as AuthenticatedPlansPlanIdAiRouteImport } from './routes/_authenticated/plans.$planId.ai'
+import { Route as AuthenticatedPlansPlanIdAsoEbiRouteImport } from './routes/_authenticated/plans.$planId.aso-ebi'
 import { Route as AuthenticatedPlansPlanIdBookingsRouteImport } from './routes/_authenticated/plans.$planId.bookings'
 import { Route as AuthenticatedPlansPlanIdBudgetRouteImport } from './routes/_authenticated/plans.$planId.budget'
+import { Route as AuthenticatedPlansPlanIdCalendarRouteImport } from './routes/_authenticated/plans.$planId.calendar'
 import { Route as AuthenticatedPlansPlanIdChecklistRouteImport } from './routes/_authenticated/plans.$planId.checklist'
 import { Route as AuthenticatedPlansPlanIdEditRouteImport } from './routes/_authenticated/plans.$planId.edit'
 import { Route as AuthenticatedPlansPlanIdGuestsRouteImport } from './routes/_authenticated/plans.$planId.guests'
+import { Route as AuthenticatedPlansPlanIdMessagesRouteImport } from './routes/_authenticated/plans.$planId.messages'
 import { Route as AuthenticatedPlansPlanIdTeamRouteImport } from './routes/_authenticated/plans.$planId.team'
+import { Route as AuthenticatedPlansPlanIdTimelineRouteImport } from './routes/_authenticated/plans.$planId.timeline'
 import { Route as AuthenticatedPlansPlanIdVendorsRouteImport } from './routes/_authenticated/plans.$planId.vendors'
 
 const IndexRoute = IndexRouteImport.update({
@@ -80,6 +85,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
@@ -145,6 +155,12 @@ const AuthenticatedPlansPlanIdAiRoute =
     path: '/ai',
     getParentRoute: () => AuthenticatedPlansPlanIdRoute,
   } as any)
+const AuthenticatedPlansPlanIdAsoEbiRoute =
+  AuthenticatedPlansPlanIdAsoEbiRouteImport.update({
+    id: '/aso-ebi',
+    path: '/aso-ebi',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
 const AuthenticatedPlansPlanIdBookingsRoute =
   AuthenticatedPlansPlanIdBookingsRouteImport.update({
     id: '/bookings',
@@ -155,6 +171,12 @@ const AuthenticatedPlansPlanIdBudgetRoute =
   AuthenticatedPlansPlanIdBudgetRouteImport.update({
     id: '/budget',
     path: '/budget',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdCalendarRoute =
+  AuthenticatedPlansPlanIdCalendarRouteImport.update({
+    id: '/calendar',
+    path: '/calendar',
     getParentRoute: () => AuthenticatedPlansPlanIdRoute,
   } as any)
 const AuthenticatedPlansPlanIdChecklistRoute =
@@ -175,10 +197,22 @@ const AuthenticatedPlansPlanIdGuestsRoute =
     path: '/guests',
     getParentRoute: () => AuthenticatedPlansPlanIdRoute,
   } as any)
+const AuthenticatedPlansPlanIdMessagesRoute =
+  AuthenticatedPlansPlanIdMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
 const AuthenticatedPlansPlanIdTeamRoute =
   AuthenticatedPlansPlanIdTeamRouteImport.update({
     id: '/team',
     path: '/team',
+    getParentRoute: () => AuthenticatedPlansPlanIdRoute,
+  } as any)
+const AuthenticatedPlansPlanIdTimelineRoute =
+  AuthenticatedPlansPlanIdTimelineRouteImport.update({
+    id: '/timeline',
+    path: '/timeline',
     getParentRoute: () => AuthenticatedPlansPlanIdRoute,
   } as any)
 const AuthenticatedPlansPlanIdVendorsRoute =
@@ -197,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
@@ -208,12 +243,16 @@ export interface FileRoutesByFullPath {
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
   '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
+  '/plans/$planId/aso-ebi': typeof AuthenticatedPlansPlanIdAsoEbiRoute
   '/plans/$planId/bookings': typeof AuthenticatedPlansPlanIdBookingsRoute
   '/plans/$planId/budget': typeof AuthenticatedPlansPlanIdBudgetRoute
+  '/plans/$planId/calendar': typeof AuthenticatedPlansPlanIdCalendarRoute
   '/plans/$planId/checklist': typeof AuthenticatedPlansPlanIdChecklistRoute
   '/plans/$planId/edit': typeof AuthenticatedPlansPlanIdEditRoute
   '/plans/$planId/guests': typeof AuthenticatedPlansPlanIdGuestsRoute
+  '/plans/$planId/messages': typeof AuthenticatedPlansPlanIdMessagesRoute
   '/plans/$planId/team': typeof AuthenticatedPlansPlanIdTeamRoute
+  '/plans/$planId/timeline': typeof AuthenticatedPlansPlanIdTimelineRoute
   '/plans/$planId/vendors': typeof AuthenticatedPlansPlanIdVendorsRoute
   '/plans/$planId/': typeof AuthenticatedPlansPlanIdIndexRoute
 }
@@ -226,6 +265,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
@@ -236,12 +276,16 @@ export interface FileRoutesByTo {
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
   '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
+  '/plans/$planId/aso-ebi': typeof AuthenticatedPlansPlanIdAsoEbiRoute
   '/plans/$planId/bookings': typeof AuthenticatedPlansPlanIdBookingsRoute
   '/plans/$planId/budget': typeof AuthenticatedPlansPlanIdBudgetRoute
+  '/plans/$planId/calendar': typeof AuthenticatedPlansPlanIdCalendarRoute
   '/plans/$planId/checklist': typeof AuthenticatedPlansPlanIdChecklistRoute
   '/plans/$planId/edit': typeof AuthenticatedPlansPlanIdEditRoute
   '/plans/$planId/guests': typeof AuthenticatedPlansPlanIdGuestsRoute
+  '/plans/$planId/messages': typeof AuthenticatedPlansPlanIdMessagesRoute
   '/plans/$planId/team': typeof AuthenticatedPlansPlanIdTeamRoute
+  '/plans/$planId/timeline': typeof AuthenticatedPlansPlanIdTimelineRoute
   '/plans/$planId/vendors': typeof AuthenticatedPlansPlanIdVendorsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdIndexRoute
 }
@@ -256,6 +300,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
@@ -267,12 +312,16 @@ export interface FileRoutesById {
   '/_authenticated/plans/new': typeof AuthenticatedPlansNewRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
   '/_authenticated/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
+  '/_authenticated/plans/$planId/aso-ebi': typeof AuthenticatedPlansPlanIdAsoEbiRoute
   '/_authenticated/plans/$planId/bookings': typeof AuthenticatedPlansPlanIdBookingsRoute
   '/_authenticated/plans/$planId/budget': typeof AuthenticatedPlansPlanIdBudgetRoute
+  '/_authenticated/plans/$planId/calendar': typeof AuthenticatedPlansPlanIdCalendarRoute
   '/_authenticated/plans/$planId/checklist': typeof AuthenticatedPlansPlanIdChecklistRoute
   '/_authenticated/plans/$planId/edit': typeof AuthenticatedPlansPlanIdEditRoute
   '/_authenticated/plans/$planId/guests': typeof AuthenticatedPlansPlanIdGuestsRoute
+  '/_authenticated/plans/$planId/messages': typeof AuthenticatedPlansPlanIdMessagesRoute
   '/_authenticated/plans/$planId/team': typeof AuthenticatedPlansPlanIdTeamRoute
+  '/_authenticated/plans/$planId/timeline': typeof AuthenticatedPlansPlanIdTimelineRoute
   '/_authenticated/plans/$planId/vendors': typeof AuthenticatedPlansPlanIdVendorsRoute
   '/_authenticated/plans/$planId/': typeof AuthenticatedPlansPlanIdIndexRoute
 }
@@ -287,6 +336,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/admin'
+    | '/settings'
     | '/vendor'
     | '/claim/$code'
     | '/register/couple'
@@ -298,12 +348,16 @@ export interface FileRouteTypes {
     | '/plans/new'
     | '/plans/'
     | '/plans/$planId/ai'
+    | '/plans/$planId/aso-ebi'
     | '/plans/$planId/bookings'
     | '/plans/$planId/budget'
+    | '/plans/$planId/calendar'
     | '/plans/$planId/checklist'
     | '/plans/$planId/edit'
     | '/plans/$planId/guests'
+    | '/plans/$planId/messages'
     | '/plans/$planId/team'
+    | '/plans/$planId/timeline'
     | '/plans/$planId/vendors'
     | '/plans/$planId/'
   fileRoutesByTo: FileRoutesByTo
@@ -316,6 +370,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/admin'
+    | '/settings'
     | '/vendor'
     | '/claim/$code'
     | '/register/couple'
@@ -326,12 +381,16 @@ export interface FileRouteTypes {
     | '/plans/new'
     | '/plans'
     | '/plans/$planId/ai'
+    | '/plans/$planId/aso-ebi'
     | '/plans/$planId/bookings'
     | '/plans/$planId/budget'
+    | '/plans/$planId/calendar'
     | '/plans/$planId/checklist'
     | '/plans/$planId/edit'
     | '/plans/$planId/guests'
+    | '/plans/$planId/messages'
     | '/plans/$planId/team'
+    | '/plans/$planId/timeline'
     | '/plans/$planId/vendors'
     | '/plans/$planId'
   id:
@@ -345,6 +404,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/settings'
     | '/_authenticated/vendor'
     | '/claim/$code'
     | '/register/couple'
@@ -356,12 +416,16 @@ export interface FileRouteTypes {
     | '/_authenticated/plans/new'
     | '/_authenticated/plans/'
     | '/_authenticated/plans/$planId/ai'
+    | '/_authenticated/plans/$planId/aso-ebi'
     | '/_authenticated/plans/$planId/bookings'
     | '/_authenticated/plans/$planId/budget'
+    | '/_authenticated/plans/$planId/calendar'
     | '/_authenticated/plans/$planId/checklist'
     | '/_authenticated/plans/$planId/edit'
     | '/_authenticated/plans/$planId/guests'
+    | '/_authenticated/plans/$planId/messages'
     | '/_authenticated/plans/$planId/team'
+    | '/_authenticated/plans/$planId/timeline'
     | '/_authenticated/plans/$planId/vendors'
     | '/_authenticated/plans/$planId/'
   fileRoutesById: FileRoutesById
@@ -448,6 +512,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor': {
       id: '/_authenticated/vendor'
       path: '/vendor'
@@ -532,6 +603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansPlanIdAiRouteImport
       parentRoute: typeof AuthenticatedPlansPlanIdRoute
     }
+    '/_authenticated/plans/$planId/aso-ebi': {
+      id: '/_authenticated/plans/$planId/aso-ebi'
+      path: '/aso-ebi'
+      fullPath: '/plans/$planId/aso-ebi'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdAsoEbiRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
     '/_authenticated/plans/$planId/bookings': {
       id: '/_authenticated/plans/$planId/bookings'
       path: '/bookings'
@@ -544,6 +622,13 @@ declare module '@tanstack/react-router' {
       path: '/budget'
       fullPath: '/plans/$planId/budget'
       preLoaderRoute: typeof AuthenticatedPlansPlanIdBudgetRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/calendar': {
+      id: '/_authenticated/plans/$planId/calendar'
+      path: '/calendar'
+      fullPath: '/plans/$planId/calendar'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdCalendarRouteImport
       parentRoute: typeof AuthenticatedPlansPlanIdRoute
     }
     '/_authenticated/plans/$planId/checklist': {
@@ -567,11 +652,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansPlanIdGuestsRouteImport
       parentRoute: typeof AuthenticatedPlansPlanIdRoute
     }
+    '/_authenticated/plans/$planId/messages': {
+      id: '/_authenticated/plans/$planId/messages'
+      path: '/messages'
+      fullPath: '/plans/$planId/messages'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdMessagesRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
     '/_authenticated/plans/$planId/team': {
       id: '/_authenticated/plans/$planId/team'
       path: '/team'
       fullPath: '/plans/$planId/team'
       preLoaderRoute: typeof AuthenticatedPlansPlanIdTeamRouteImport
+      parentRoute: typeof AuthenticatedPlansPlanIdRoute
+    }
+    '/_authenticated/plans/$planId/timeline': {
+      id: '/_authenticated/plans/$planId/timeline'
+      path: '/timeline'
+      fullPath: '/plans/$planId/timeline'
+      preLoaderRoute: typeof AuthenticatedPlansPlanIdTimelineRouteImport
       parentRoute: typeof AuthenticatedPlansPlanIdRoute
     }
     '/_authenticated/plans/$planId/vendors': {
@@ -586,12 +685,16 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedPlansPlanIdRouteChildren {
   AuthenticatedPlansPlanIdAiRoute: typeof AuthenticatedPlansPlanIdAiRoute
+  AuthenticatedPlansPlanIdAsoEbiRoute: typeof AuthenticatedPlansPlanIdAsoEbiRoute
   AuthenticatedPlansPlanIdBookingsRoute: typeof AuthenticatedPlansPlanIdBookingsRoute
   AuthenticatedPlansPlanIdBudgetRoute: typeof AuthenticatedPlansPlanIdBudgetRoute
+  AuthenticatedPlansPlanIdCalendarRoute: typeof AuthenticatedPlansPlanIdCalendarRoute
   AuthenticatedPlansPlanIdChecklistRoute: typeof AuthenticatedPlansPlanIdChecklistRoute
   AuthenticatedPlansPlanIdEditRoute: typeof AuthenticatedPlansPlanIdEditRoute
   AuthenticatedPlansPlanIdGuestsRoute: typeof AuthenticatedPlansPlanIdGuestsRoute
+  AuthenticatedPlansPlanIdMessagesRoute: typeof AuthenticatedPlansPlanIdMessagesRoute
   AuthenticatedPlansPlanIdTeamRoute: typeof AuthenticatedPlansPlanIdTeamRoute
+  AuthenticatedPlansPlanIdTimelineRoute: typeof AuthenticatedPlansPlanIdTimelineRoute
   AuthenticatedPlansPlanIdVendorsRoute: typeof AuthenticatedPlansPlanIdVendorsRoute
   AuthenticatedPlansPlanIdIndexRoute: typeof AuthenticatedPlansPlanIdIndexRoute
 }
@@ -599,14 +702,21 @@ interface AuthenticatedPlansPlanIdRouteChildren {
 const AuthenticatedPlansPlanIdRouteChildren: AuthenticatedPlansPlanIdRouteChildren =
   {
     AuthenticatedPlansPlanIdAiRoute: AuthenticatedPlansPlanIdAiRoute,
+    AuthenticatedPlansPlanIdAsoEbiRoute: AuthenticatedPlansPlanIdAsoEbiRoute,
     AuthenticatedPlansPlanIdBookingsRoute:
       AuthenticatedPlansPlanIdBookingsRoute,
     AuthenticatedPlansPlanIdBudgetRoute: AuthenticatedPlansPlanIdBudgetRoute,
+    AuthenticatedPlansPlanIdCalendarRoute:
+      AuthenticatedPlansPlanIdCalendarRoute,
     AuthenticatedPlansPlanIdChecklistRoute:
       AuthenticatedPlansPlanIdChecklistRoute,
     AuthenticatedPlansPlanIdEditRoute: AuthenticatedPlansPlanIdEditRoute,
     AuthenticatedPlansPlanIdGuestsRoute: AuthenticatedPlansPlanIdGuestsRoute,
+    AuthenticatedPlansPlanIdMessagesRoute:
+      AuthenticatedPlansPlanIdMessagesRoute,
     AuthenticatedPlansPlanIdTeamRoute: AuthenticatedPlansPlanIdTeamRoute,
+    AuthenticatedPlansPlanIdTimelineRoute:
+      AuthenticatedPlansPlanIdTimelineRoute,
     AuthenticatedPlansPlanIdVendorsRoute: AuthenticatedPlansPlanIdVendorsRoute,
     AuthenticatedPlansPlanIdIndexRoute: AuthenticatedPlansPlanIdIndexRoute,
   }
@@ -618,6 +728,7 @@ const AuthenticatedPlansPlanIdRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRouteWithChildren
   AuthenticatedPlansNewRoute: typeof AuthenticatedPlansNewRoute
@@ -626,6 +737,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRouteWithChildren,
   AuthenticatedPlansNewRoute: AuthenticatedPlansNewRoute,
