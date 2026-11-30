@@ -84,8 +84,9 @@ Two things are required:
 
 Until the provider is enabled, the button redirects to Google's consent screen and
 fails with `provider is not enabled`, which the login page shows as a sign-in error.
-`src/integrations/lovable/index.ts` is now unused; it and the `@lovable.dev/cloud-auth-js`
-dependency can be deleted.
+The generated Lovable auth helper (`src/integrations/lovable/index.ts`) and its
+`@lovable.dev/cloud-auth-js` dependency have been removed, so nothing here depends on
+the Lovable project being connected.
 
 The current project ref is `cgrobpzgtoztiwgjcacy`.
 
