@@ -1,1 +1,33 @@
 project_id = "cgrobpzgtoztiwgjcacy"
+
+# =============================================================================
+# LOCAL DEVELOPMENT ONLY — DO NOT RUN `supabase config push` WITH THIS FILE.
+#
+# The [auth] block below describes the local dev server, not the deployed project.
+# A config push would overwrite the deployed Site URL and redirect allowlist with
+# these localhost values and break confirmation and password-reset links in
+# production. Set the deployed origin in the Supabase dashboard instead, following
+# supabase/AUTH_SETUP.md.
+# =============================================================================
+
+[auth]
+enabled = true
+# DEV ONLY: the local Vite server (npm run dev). Overwrites the deployed Site URL
+# if this file is pushed.
+site_url = "http://localhost:3000"
+# Deployed Site URL goes here instead — in the dashboard, not in this file:
+#   Dashboard → Authentication → URL Configuration → Site URL
+#   REPLACE_ME: https://<your-deployed-origin>   (no trailing slash)
+# additional_redirect_urls is the local equivalent of the dashboard allowlist.
+additional_redirect_urls = [
+  "http://localhost:3000/login",
+  "http://localhost:3000/reset-password",
+  "http://127.0.0.1:3000/login",
+  "http://127.0.0.1:3000/reset-password",
+]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+# Both registration routes show the "Check your email" screen after signUp().
+enable_confirmations = true

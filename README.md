@@ -22,3 +22,9 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Supabase Auth
+
+Sign-up, password reset and Google sign-in depend on Auth settings that only exist in
+the Supabase dashboard. See [supabase/AUTH_SETUP.md](supabase/AUTH_SETUP.md) for the Site
+URL, the redirect allowlist and the email confirmation setting this app expects.
