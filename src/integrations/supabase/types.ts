@@ -877,10 +877,14 @@ export type Database = {
           amount_paid: number
           city: string | null
           couple_names: string
+          couple_user_id: string | null
           created_at: string
           cultural_requirements: string | null
           currency: string
           guest_count: number | null
+          handoff_code: string | null
+          handoff_created_at: string | null
+          handoff_expires_at: string | null
           hashtag: string | null
           id: string
           notes: string | null
@@ -898,10 +902,14 @@ export type Database = {
           amount_paid?: number
           city?: string | null
           couple_names: string
+          couple_user_id?: string | null
           created_at?: string
           cultural_requirements?: string | null
           currency?: string
           guest_count?: number | null
+          handoff_code?: string | null
+          handoff_created_at?: string | null
+          handoff_expires_at?: string | null
           hashtag?: string | null
           id?: string
           notes?: string | null
@@ -919,10 +927,14 @@ export type Database = {
           amount_paid?: number
           city?: string | null
           couple_names?: string
+          couple_user_id?: string | null
           created_at?: string
           cultural_requirements?: string | null
           currency?: string
           guest_count?: number | null
+          handoff_code?: string | null
+          handoff_created_at?: string | null
+          handoff_expires_at?: string | null
           hashtag?: string | null
           id?: string
           notes?: string | null
@@ -946,6 +958,11 @@ export type Database = {
       approve_verified_vendor: {
         Args: { _vendor: string }
         Returns: string
+      }
+      claim_plan: { Args: { _code: string }; Returns: string }
+      create_plan_handoff: {
+        Args: { _plan: string }
+        Returns: Json
       }
       has_role: {
         Args: {
@@ -980,6 +997,7 @@ export type Database = {
         Returns: undefined
       }
       owns_plan: { Args: { _plan: string }; Returns: boolean }
+      plan_handoff_preview: { Args: { _code: string }; Returns: Json }
     }
     Enums: {
       app_role: "client" | "vendor" | "system_admin"

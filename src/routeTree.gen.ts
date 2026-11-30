@@ -19,6 +19,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
+import { Route as ClaimCodeRouteImport } from './routes/claim.$code'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
 import { Route as RegisterCoupleRouteImport } from './routes/register.couple'
 import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
@@ -85,6 +86,11 @@ const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
   id: '/vendor',
   path: '/vendor',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ClaimCodeRoute = ClaimCodeRouteImport.update({
+  id: '/claim/$code',
+  path: '/claim/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
   id: '/register/',
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/vendor': typeof AuthenticatedVendorRoute
+  '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
@@ -220,6 +227,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/vendor': typeof AuthenticatedVendorRoute
+  '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
@@ -249,6 +257,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
+  '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
@@ -279,6 +288,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/vendor'
+    | '/claim/$code'
     | '/register/couple'
     | '/register/vendor'
     | '/vendors/$vendorId'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/vendor'
+    | '/claim/$code'
     | '/register/couple'
     | '/register/vendor'
     | '/vendors/$vendorId'
@@ -335,6 +346,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/vendor'
+    | '/claim/$code'
     | '/register/couple'
     | '/register/vendor'
     | '/vendors/$vendorId'
@@ -363,6 +375,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ClaimCodeRoute: typeof ClaimCodeRoute
   RegisterCoupleRoute: typeof RegisterCoupleRoute
   RegisterVendorRoute: typeof RegisterVendorRoute
   VendorsVendorIdRoute: typeof VendorsVendorIdRoute
@@ -441,6 +454,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/vendor'
       preLoaderRoute: typeof AuthenticatedVendorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/claim/$code': {
+      id: '/claim/$code'
+      path: '/claim/$code'
+      fullPath: '/claim/$code'
+      preLoaderRoute: typeof ClaimCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/register/': {
       id: '/register/'
@@ -624,6 +644,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ClaimCodeRoute: ClaimCodeRoute,
   RegisterCoupleRoute: RegisterCoupleRoute,
   RegisterVendorRoute: RegisterVendorRoute,
   VendorsVendorIdRoute: VendorsVendorIdRoute,

@@ -24,6 +24,7 @@
 - [x] AI planner no longer reproduces budget tables; it points to the Budget tab
 - [x] Vendor social link validation and 40-second automatic approval
 - [x] Event Planner client wedding plans (planner_id + owns_plan access)
+- [x] Handing a planner-created plan to the couple's own account (single-use handover link, both accounts keep full access)
 - [x] Dual vendor search: platform directory vs external Nigerian directory
 - [x] External mailbox drawer saving dispatch rows to external_vendor_invites
 - [x] Direct chat launchers on every appointment card
@@ -35,7 +36,6 @@
 
 ## Known gaps / next
 - [ ] Email delivery for external mailbox dispatches (records are stored and logged, nothing is emailed yet)
-- [ ] Handing a planner-created plan to the couple's own account (planner-created plans are owned by the planner)
 - [ ] Server-side social link verification (links are validated for format, not fetched)
 - [ ] Real hotline / WhatsApp number and office address
 - [ ] Admin review queue for external directory listings

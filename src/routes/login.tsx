@@ -10,6 +10,10 @@ import { Label } from "@/components/ui/label";
 import { useAuth, homePathFor } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const redirect = typeof search.redirect === "string" ? search.redirect : "";
+    return { redirect: redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : undefined };
+  },
   head: () => ({
     meta: [
       { title: "Login — 9Ja Wedding Planner" },
@@ -23,6 +27,7 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const navigate = useNavigate();
+  const { redirect } = Route.useSearch();
   const { user, roles, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,9 +36,11 @@ function Login() {
   useEffect(() => {
     if (!loading && user) {
       localStorage.removeItem(PENDING_KEY);
-      navigate({ to: homePathFor(roles), replace: true });
+      // Handover links send people here first; return them to the plan they were invited to.
+      if (redirect) window.location.replace(redirect);
+      else navigate({ to: homePathFor(roles), replace: true });
     }
-  }, [user, roles, loading, navigate]);
+  }, [user, roles, loading, navigate, redirect]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

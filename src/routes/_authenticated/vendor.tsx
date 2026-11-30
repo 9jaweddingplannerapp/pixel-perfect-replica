@@ -10,6 +10,7 @@ import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
 import { ReviewsList } from "@/components/vendor-reviews";
 import { AppointmentsToggle, VendorCalendar } from "@/components/appointments";
 import { PaymentBadge, PaymentTracker } from "@/components/payment-tracker";
+import { PlanHandoffCard } from "@/components/plan-handoff";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -256,8 +257,8 @@ function VendorDash() {
               <div className="max-w-xl">
                 <p className="font-semibold">Client wedding plans</p>
                 <p className="text-sm text-muted-foreground">
-                  Create a plan for a couple and you are assigned as their Event Planner. Both of you can manage the budget,
-                  checklist, guests and vendor bookings.
+                  Create a plan for a couple and you are assigned as their Event Planner. Hand the plan over to their own
+                  account and both of you can manage the budget, checklist, guests and vendor bookings.
                 </p>
               </div>
               <Button asChild><Link to="/plans/new" search={{ client: true }}><Plus /> Create Plan for Client</Link></Button>
@@ -265,11 +266,20 @@ function VendorDash() {
             {clientPlans.data?.length === 0 && <p className="text-sm text-muted-foreground">No client plans yet. Create one to start managing a couple's wedding.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               {clientPlans.data?.map((p) => (
-                <Link key={p.id} to="/plans/$planId" params={{ planId: p.id }} className="rounded-2xl border border-border bg-card p-4 hover:border-gold">
-                  <p className="font-display text-xl font-semibold">{p.couple_names}</p>
-                  <p className="text-sm text-muted-foreground">{niceDate(p.wedding_date)} · {p.wedding_type} · {[p.city, p.state].filter(Boolean).join(", ") || "Location not set"}</p>
-                  <p className="mt-1 text-xs uppercase tracking-wider text-gold">{p.status}</p>
-                </Link>
+                <div key={p.id} className="rounded-2xl border border-border bg-card p-4">
+                  <Link to="/plans/$planId" params={{ planId: p.id }} className="block hover:text-primary">
+                    <p className="font-display text-xl font-semibold">{p.couple_names}</p>
+                    <p className="text-sm text-muted-foreground">{niceDate(p.wedding_date)} · {p.wedding_type} · {[p.city, p.state].filter(Boolean).join(", ") || "Location not set"}</p>
+                    <p className="mt-1 text-xs uppercase tracking-wider text-gold">{p.status}</p>
+                  </Link>
+                  <PlanHandoffCard
+                    planId={p.id}
+                    coupleUserId={p.couple_user_id}
+                    code={p.handoff_code}
+                    expiresAt={p.handoff_expires_at}
+                    onCreated={() => qc.invalidateQueries({ queryKey: ["planner-plans"] })}
+                  />
+                </div>
               ))}
             </div>
           </TabsContent>
