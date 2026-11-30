@@ -45,6 +45,19 @@ Group order mirrors the planning workflow:
    messages inbox.
 3. **Documents & handover** — wedding team, plan details & handover.
 
+### Mobile bottom tab bar (`MobileTabBar`)
+
+Below `lg` a fixed tab bar sits at the bottom of the viewport (above the home indicator,
+via `env(safe-area-inset-bottom)`) with five primary destinations:
+
+- **Inside a plan:** Overview, Checklist, Budget, Vendors, Messages (unread badge).
+- **Outside a plan:** Plans, Vendors, Account, Help, New plan.
+
+Active items take the primary colour. `<main>` gets matching bottom padding so the page
+footer and last cards are never hidden behind the bar, and the bar disappears at `lg`
+where the sidebar rail takes over. The full menu — including timeline, aso ebi,
+appointments and handover — stays one tap away on the header hamburger.
+
 ### Inside a plan
 
 `plans.$planId.tsx` no longer renders the pill ribbon. It shows a banner with the couple

@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronDown,
   Clock,
+  HelpCircle,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -298,6 +299,64 @@ function ProfileMenu() {
   );
 }
 
+type Tab = { to: string; label: string; icon: LucideIcon; exact?: boolean };
+
+/** Bottom tab bar for phones and small tablets: the five most-used destinations. */
+function MobileTabBar() {
+  const planId = useActivePlanId();
+  const { data: unread = 0 } = useUnreadMessages();
+  const tabs: Tab[] = planId
+    ? [
+        { to: "/plans/$planId", label: "Overview", icon: LayoutDashboard, exact: true },
+        { to: "/plans/$planId/checklist", label: "Checklist", icon: ListChecks },
+        { to: "/plans/$planId/budget", label: "Budget", icon: Wallet },
+        { to: "/plans/$planId/vendors", label: "Vendors", icon: Search },
+        { to: "/plans/$planId/messages", label: "Messages", icon: MessageSquare },
+      ]
+    : [
+        { to: "/plans", label: "Plans", icon: LayoutDashboard, exact: true },
+        { to: "/vendors", label: "Vendors", icon: Search },
+        { to: "/settings", label: "Account", icon: Settings },
+        { to: "/contact", label: "Help", icon: HelpCircle },
+        { to: "/plans/new", label: "New plan", icon: Plus },
+      ];
+
+  return (
+    <nav
+      aria-label="Workspace shortcut navigation"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+    >
+      <ul className="grid grid-cols-5">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const showBadge = tab.label === "Messages" && unread > 0;
+          return (
+            <li key={tab.label}>
+              <Link
+                to={tab.to as never}
+                params={(planId ? { planId } : undefined) as never}
+                activeOptions={{ exact: !!tab.exact }}
+                className="relative flex flex-col items-center gap-0.5 px-1 py-2 text-[10px] leading-tight text-muted-foreground"
+                activeProps={{ className: "text-primary font-semibold" }}
+              >
+                <span className="relative">
+                  <Icon className="h-5 w-5" />
+                  {showBadge && (
+                    <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[9px] font-bold text-gold-foreground">
+                      {unread > 9 ? "9+" : unread}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">{tab.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 function DashboardHeader({ onMenu }: { onMenu: () => void }) {
   const planId = useActivePlanId();
   const { isVendor, isAdmin } = useAuth();
@@ -368,7 +427,8 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
           </SheetHeader>
           <DrawerNav onNavigate={() => setMenu(false)} />
         </SheetContent>
-        <main>{children ?? <Outlet />}</main>
+        <main className="pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0">{children ?? <Outlet />}</main>
+        <MobileTabBar />
       </div>
     </Sheet>
   );
