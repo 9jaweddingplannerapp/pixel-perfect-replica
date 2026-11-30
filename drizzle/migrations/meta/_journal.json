@@ -64,6 +64,20 @@
       "when": 1795084800000,
       "tag": "0008_plan_handover",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795171200000,
+      "tag": "0009_storage_buckets",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795257600000,
+      "tag": "0010_lock_down_grants",
+      "breakpoints": true
     }
   ]
 }
