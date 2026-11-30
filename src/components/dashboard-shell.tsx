@@ -6,7 +6,6 @@ import {
   CalendarDays,
   ChevronDown,
   Clock,
-  HelpCircle,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -299,26 +298,39 @@ function ProfileMenu() {
   );
 }
 
-type Tab = { to: string; label: string; icon: LucideIcon; exact?: boolean };
+type Tab = { to: string; label: string; icon: LucideIcon; exact?: boolean; center?: boolean; params?: { planId: string } };
 
 /** Bottom tab bar for phones and small tablets: the five most-used destinations. */
 function MobileTabBar() {
   const planId = useActivePlanId();
+  const { isVendor } = useAuth();
   const { data: unread = 0 } = useUnreadMessages();
+  const { data: plans } = useShellPlans();
+  const primaryPlan = plans?.[0];
+
+  // The chat tab always lands on a real inbox: the open plan, the primary plan, or the vendor studio.
+  const chatTarget: Tab = planId
+    ? { to: "/plans/$planId/messages", params: { planId }, label: "Messages", icon: MessageSquare }
+    : isVendor
+      ? { to: "/vendor", label: "Messages", icon: MessageSquare }
+      : primaryPlan
+        ? { to: "/plans/$planId/messages", params: { planId: primaryPlan.id }, label: "Messages", icon: MessageSquare }
+        : { to: "/plans", label: "Messages", icon: MessageSquare };
+
   const tabs: Tab[] = planId
     ? [
-        { to: "/plans/$planId", label: "Overview", icon: LayoutDashboard, exact: true },
-        { to: "/plans/$planId/checklist", label: "Checklist", icon: ListChecks },
-        { to: "/plans/$planId/budget", label: "Budget", icon: Wallet },
-        { to: "/plans/$planId/vendors", label: "Vendors", icon: Search },
-        { to: "/plans/$planId/messages", label: "Messages", icon: MessageSquare },
+        { to: "/plans/$planId", params: { planId }, label: "Overview", icon: LayoutDashboard, exact: true },
+        { to: "/plans/$planId/vendors", params: { planId }, label: "Vendors", icon: Search },
+        { to: "/plans/$planId/budget", params: { planId }, label: "Budget", icon: Wallet, center: true },
+        { to: "/plans/$planId/messages", params: { planId }, label: "Messages", icon: MessageSquare },
+        { to: "/settings", label: "Account", icon: Settings },
       ]
     : [
         { to: "/plans", label: "Plans", icon: LayoutDashboard, exact: true },
         { to: "/vendors", label: "Vendors", icon: Search },
+        { to: "/plans/new", label: "New plan", icon: Plus, center: true },
+        chatTarget,
         { to: "/settings", label: "Account", icon: Settings },
-        { to: "/contact", label: "Help", icon: HelpCircle },
-        { to: "/plans/new", label: "New plan", icon: Plus },
       ];
 
   return (
@@ -331,23 +343,25 @@ function MobileTabBar() {
           const Icon = tab.icon;
           const showBadge = tab.label === "Messages" && unread > 0;
           return (
-            <li key={tab.label}>
+            <li key={tab.label} className="flex justify-center">
               <Link
                 to={tab.to as never}
-                params={(planId ? { planId } : undefined) as never}
+                params={tab.params as never}
                 activeOptions={{ exact: !!tab.exact }}
-                className="relative flex flex-col items-center gap-0.5 px-1 py-2 text-[10px] leading-tight text-muted-foreground"
+                className={`relative flex w-full flex-col items-center gap-0.5 px-1 py-2 text-[10px] leading-tight text-muted-foreground ${
+                  tab.center ? "-mt-3" : ""
+                }`}
                 activeProps={{ className: "text-primary font-semibold" }}
               >
-                <span className="relative">
-                  <Icon className="h-5 w-5" />
+                <span className={tab.center ? "relative grid h-12 w-12 place-items-center rounded-full bg-gradient-gold text-gold-foreground shadow-elegant" : "relative"}>
+                  <Icon className={tab.center ? "h-6 w-6" : "h-5 w-5"} />
                   {showBadge && (
-                    <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[9px] font-bold text-gold-foreground">
+                    <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
                       {unread > 9 ? "9+" : unread}
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate">{tab.label}</span>
+                <span className={`max-w-full truncate ${tab.center ? "mt-0.5" : ""}`}>{tab.label}</span>
               </Link>
             </li>
           );
@@ -402,7 +416,7 @@ function DashboardHeader({ onMenu }: { onMenu: () => void }) {
               </span>
             )}
           </Link>
-          <div className="rounded-full text-foreground"><NotificationBell /></div>
+          <NotificationBell className="text-primary-foreground hover:bg-primary-foreground/10" />
           <ProfileMenu />
         </div>
       </div>

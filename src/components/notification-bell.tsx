@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 
-export function NotificationBell() {
+// className lets the bell match whatever surface it sits on (public header, emerald workspace header).
+export function NotificationBell({ className }: { className?: string } = {}) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -50,7 +51,11 @@ export function NotificationBell() {
 
   return (
     <div className="relative" ref={box}>
-      <button aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid h-9 w-9 place-items-center rounded-full hover:bg-accent" onClick={() => setOpen(!open)}>
+      <button
+        aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+        className={`relative grid h-9 w-9 place-items-center rounded-full ${className ?? "hover:bg-accent"}`}
+        onClick={() => setOpen(!open)}
+      >
         <Bell className="h-5 w-5" />
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unread > 99 ? "99+" : unread}</span>}
       </button>

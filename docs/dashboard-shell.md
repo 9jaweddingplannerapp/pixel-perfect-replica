@@ -50,13 +50,28 @@ Group order mirrors the planning workflow:
 Below `lg` a fixed tab bar sits at the bottom of the viewport (above the home indicator,
 via `env(safe-area-inset-bottom)`) with five primary destinations:
 
-- **Inside a plan:** Overview, Checklist, Budget, Vendors, Messages (unread badge).
-- **Outside a plan:** Plans, Vendors, Account, Help, New plan.
+- **Inside a plan:** Overview, Vendors, Budget (raised centre action), Messages (unread
+  badge), Account.
+- **Outside a plan:** Plans, Vendors, New plan (raised centre action), Messages (unread
+  badge), Account.
+
+The centre slot is a raised gold circle (`-mt-3`, 48px) so the primary action reads first.
+The Messages tab is always a real inbox: the open plan's messages, otherwise the primary
+then first plan's, otherwise the vendor studio for vendors, otherwise `/plans`. It shows a
+red unread count from `useUnreadMessages()`.
 
 Active items take the primary colour. `<main>` gets matching bottom padding so the page
 footer and last cards are never hidden behind the bar, and the bar disappears at `lg`
 where the sidebar rail takes over. The full menu — including timeline, aso ebi,
 appointments and handover — stays one tap away on the header hamburger.
+
+### Notification bell on the dark header
+
+`NotificationBell` accepts a `className` and the workspace header passes
+`text-primary-foreground hover:bg-primary-foreground/10`, so the bell is white on the
+emerald gradient with the same soft translucent hover as the messages icon. The popup
+stays `bg-card text-foreground` and the unread badge stays `bg-destructive`; the public
+`SiteHeader` keeps its default light-surface styling.
 
 ### Inside a plan
 
