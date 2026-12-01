@@ -465,6 +465,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "external_vendor_invites_claimed_vendor_id_fkey"
+            columns: ["claimed_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "external_vendor_invites_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
