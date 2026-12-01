@@ -88,7 +88,8 @@ keeps `bookings.client_id` honest: only the account that requested the job creat
 
 The dispatch list above the results shows status, channels used and `Claimed <date> · now
 a platform vendor`, plus a **RFP link** button to re-send a link without recreating the
-request.
+request. Once a request is claimed the row gains **Accept & book**, and after conversion
+it reads `Booked <date> · ₦<amount> synced to the budget`.
 
 ## Vendor side
 
@@ -101,6 +102,46 @@ request.
 
 Out-of-date links, declined requests and already-claimed requests each get their own
 state instead of an error page.
+
+## Accepting the vendor: booking + budget (migration `0018`)
+
+A claim only reserves the job. The planner accepts the vendor from the dispatch list —
+the row shows **Accept & book** once the request is claimed — and
+`convert_external_invite_to_booking()` (authenticated only) does the rest in one
+transaction:
+
+| Field | Value |
+| :--- | :--- |
+| `bookings.client_id` | **the invite's `client_id`** — the account that sent the RFP, never the vendor who claimed it |
+| `bookings.vendor_id` | the claimed vendor (`claimed_vendor_id`) |
+| `bookings.planner_id` / `planner_name` | filled by `bookings_plan_attribution`, like every other booking |
+| `bookings.service` | the service the planner confirms (defaults to the invite category) |
+| `bookings.agreed_fee` | the agreed amount (defaults to the budget offered in the RFP) |
+| `bookings.status` | `PENDING_VENDOR_CONFIRMATION`, so the vendor still confirms the job |
+
+Only the couple or the plan's planner (or an admin) can accept; the claimed vendor
+cannot. The RPC is idempotent — a second call returns the existing booking instead of
+duplicating it — and the existing `bookings_no_dup` index guards the same case at the
+table level.
+
+### Budget sync
+
+The same call writes one `budget_items` row so the package and the budget tab stay
+accurate:
+
+| Field | Value |
+| :--- | :--- |
+| `category` | mapped from the vendor category to the expense form's buckets (Caterer → Catering, Photographer → Photography & Video, …; unknown → Other) |
+| `description` | `<business name> · <service>` |
+| `estimated` / `actual` | the agreed amount |
+| `paid` | 0 — payments are still recorded by hand |
+| `expense_date` | the wedding date |
+| `notes` | the RFP token prefix, so the row is traceable |
+
+The invite stores `booking_id`, `budget_item_id`, `agreed_amount`, `converted_at` and
+`converted_by`; the guard keeps those server-owned, like the token and the claim stamps.
+If the planner later edits `bookings.agreed_fee`, the `sync_invite_booking_budget` trigger
+updates the linked expense and `agreed_amount`, so the two never drift apart.
 
 ## Notification channels
 
@@ -126,9 +167,9 @@ drawer says plainly that delivery happens from the planner's phone.
 - The tracked chat exists as soon as a booking is created, and messages stay on the
   booking record.
 
-Still to build for the full loop: automatic budget/expense sync when a claim becomes a
-booking, the printable day-of call sheet that pulls every booked vendor, and milestone
-payment receipts for external vendors.
+The loop is closed from request to booking and budget. Still to build: the printable
+day-of call sheet that pulls every booked vendor, and milestone payment receipts for
+external vendors.
 
 ## Security notes
 

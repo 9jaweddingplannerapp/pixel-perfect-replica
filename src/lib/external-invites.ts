@@ -119,6 +119,31 @@ export function readClaimResult(raw: unknown): ClaimResult {
   };
 }
 
+export type ConversionResult = {
+  ok: boolean;
+  error?: string;
+  bookingId?: string;
+  budgetItemId?: string;
+  agreedAmount: number | null;
+  alreadyConverted: boolean;
+};
+
+// The result of accepting a claimed vendor: the booking plus the budget row it synced.
+export function readConversionResult(raw: unknown): ConversionResult {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, agreedAmount: null, alreadyConverted: false };
+  }
+  const r = raw as Record<string, unknown>;
+  return {
+    ok: r.ok === true,
+    error: typeof r.error === "string" ? r.error : undefined,
+    bookingId: typeof r.booking_id === "string" ? r.booking_id : undefined,
+    budgetItemId: typeof r.budget_item_id === "string" ? r.budget_item_id : undefined,
+    agreedAmount: nullableNumber(r.agreed_amount),
+    alreadyConverted: r.already_converted === true,
+  };
+}
+
 // A new inquiry starts as "sent"; the vendor can move it to viewed and then accept/decline.
 export function nextInviteStatuses(status: InviteStatus): InviteStatus[] {
   if (status === "sent") return ["viewed", "accepted", "declined"];

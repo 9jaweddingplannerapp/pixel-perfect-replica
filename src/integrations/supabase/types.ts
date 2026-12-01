@@ -392,13 +392,18 @@ export type Database = {
       }
       external_vendor_invites: {
         Row: {
+          agreed_amount: number | null
+          booking_id: string | null
           budget_allocated: number | null
+          budget_item_id: string | null
           category: string
           city: string | null
           claimed_at: string | null
           claimed_by: string | null
           claimed_vendor_id: string | null
           client_id: string
+          converted_at: string | null
+          converted_by: string | null
           created_at: string
           id: string
           invite_token: string
@@ -416,13 +421,18 @@ export type Database = {
           wedding_date: string | null
         }
         Insert: {
+          agreed_amount?: number | null
+          booking_id?: string | null
           budget_allocated?: number | null
+          budget_item_id?: string | null
           category: string
           city?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
           claimed_vendor_id?: string | null
           client_id?: string
+          converted_at?: string | null
+          converted_by?: string | null
           created_at?: string
           id?: string
           invite_token?: string
@@ -440,13 +450,18 @@ export type Database = {
           wedding_date?: string | null
         }
         Update: {
+          agreed_amount?: number | null
+          booking_id?: string | null
           budget_allocated?: number | null
+          budget_item_id?: string | null
           category?: string
           city?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
           claimed_vendor_id?: string | null
           client_id?: string
+          converted_at?: string | null
+          converted_by?: string | null
           created_at?: string
           id?: string
           invite_token?: string
@@ -1211,6 +1226,17 @@ export type Database = {
       booking_plan: { Args: { _booking: string }; Returns: string }
       claim_external_invite: { Args: { _token: string }; Returns: Json }
       claim_plan: { Args: { _code: string }; Returns: string }
+      convert_external_invite_to_booking: {
+        Args: {
+          _invite: string
+          _service?: string | null
+          _agreed_amount?: number | null
+          _requested_at?: string | null
+          _service_method?: string | null
+          _notes?: string | null
+        }
+        Returns: Json
+      }
       create_plan_handoff: { Args: { _plan: string }; Returns: Json }
       decline_external_invite: { Args: { _token: string }; Returns: Json }
       get_external_invite: { Args: { _token: string }; Returns: Json }

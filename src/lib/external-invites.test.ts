@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { INVITE_STATUS_LABEL, nextInviteStatuses, validateInvite } from "./external-invites";
+import { INVITE_STATUS_LABEL, nextInviteStatuses, readConversionResult, validateInvite } from "./external-invites";
 
 const draft = {
   category: "Caterer",
@@ -42,6 +42,36 @@ describe("validateInvite", () => {
 
   it("rejects a negative budget", () => {
     expect(validateInvite({ ...draft, budgetAllocated: -1 }).ok).toBe(false);
+  });
+});
+
+describe("readConversionResult", () => {
+  it("reads a fresh conversion", () => {
+    const r = readConversionResult({
+      ok: true,
+      already_converted: false,
+      booking_id: "b1",
+      budget_item_id: "i1",
+      agreed_amount: 450000,
+    });
+    expect(r).toEqual({ ok: true, error: undefined, bookingId: "b1", budgetItemId: "i1", agreedAmount: 450000, alreadyConverted: false });
+  });
+
+  it("keeps the existing booking on a repeat accept", () => {
+    const r = readConversionResult({ ok: true, already_converted: true, booking_id: "b1", agreed_amount: "450000" });
+    expect(r.alreadyConverted).toBe(true);
+    expect(r.agreedAmount).toBe(450000);
+  });
+
+  it("passes the refusal message through", () => {
+    const r = readConversionResult({ ok: false, error: "The vendor has not claimed this request yet." });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("not claimed");
+  });
+
+  it("treats junk as a failure", () => {
+    expect(readConversionResult(null).ok).toBe(false);
+    expect(readConversionResult("nope").agreedAmount).toBeNull();
   });
 });
 

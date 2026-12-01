@@ -127,6 +127,13 @@
       "when": 1795862400000,
       "tag": "0017_external_invite_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795948800000,
+      "tag": "0018_invite_booking_conversion",
+      "breakpoints": true
     }
   ]
 }

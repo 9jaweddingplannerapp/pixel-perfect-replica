@@ -15,6 +15,8 @@ import { searchExternalVendors, type ExternalVendor } from "@/lib/external-direc
 import { emptySearchHint } from "@/lib/vendor-search";
 import { INVITE_STATUS_LABEL, nextInviteStatuses, type InviteStatus } from "@/lib/external-invites";
 import { inviteUrl } from "@/lib/invite-links";
+import { ConvertInviteDialog } from "@/components/invite-booking-dialog";
+import { money } from "@/lib/ng";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId/vendors")({ component: PlanVendors });
 
@@ -157,11 +159,31 @@ function PlanVendors() {
                             Claimed {new Date(i.claimed_at).toLocaleDateString()} · now a platform vendor
                           </p>
                         )}
+                        {i.booking_id && (
+                          <p className="text-xs font-medium text-primary">
+                            Booked {i.converted_at ? new Date(i.converted_at).toLocaleDateString() : ""} ·{" "}
+                            {money(Number(i.agreed_amount ?? 0), plan?.currency ?? "NGN")} synced to the budget
+                          </p>
+                        )}
                         {i.notified_channels.length > 0 && (
                           <p className="text-xs text-muted-foreground">Reached by {i.notified_channels.join(", ")}</p>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
+                      {status === "accepted" && i.claimed_vendor_id && !i.booking_id && (
+                        <ConvertInviteDialog
+                          invite={{
+                            id: i.id,
+                            vendor_name: i.vendor_name,
+                            category: i.category,
+                            budget_allocated: i.budget_allocated,
+                            wedding_date: i.wedding_date,
+                          }}
+                          planId={planId}
+                          currency={plan?.currency ?? "NGN"}
+                          planDate={plan?.wedding_date ?? null}
+                        />
+                      )}
                       {i.invite_token && status !== "declined" && (
                         <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => copyInviteLink(i.invite_token)}>
                           RFP link

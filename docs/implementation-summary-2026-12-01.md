@@ -14,11 +14,12 @@ The per-feature records live in the linked docs; this page is the index and the
 | Admin portal | `/admin/*` control room with 7 desks, analytics RPC, broadcast | [admin-portal.md](admin-portal.md) |
 | Vendor search | Shared filter bar, keyword/price/location/date, smart plan context | [vendor-search.md](vendor-search.md) |
 | Cards & input behaviour | Stars + Verified badge on cards, debounced keyword box | [vendor-search.md](vendor-search.md) |
-| Deal-token bridge | Claimable RFP links for external vendors, public landing page | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
+| Deal-token bridge | Claimable RFP links, public landing page, accept-to-booking with budget sync | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
 
-Five migrations (`0013`–`0017`) and 16 new source files (3 components, 4 libs,
-9 routes), plus 5 migration snapshots and 4 feature docs — 30 new files in all.
-The six feature commits (`3618498..96f56f0`) touched 54 files: +4,560 / −210 lines.
+Seven migrations (`0013`–`0018`) and 17 new source files (4 components, 4 libs,
+9 routes), plus 6 migration snapshots and 4 feature docs — 33 new files in all.
+The six feature commits (`3618498..96f56f0`) touched 54 files: +4,560 / −210 lines;
+the RFP conversion ships on top of them in `0018`.
 
 ## Commit timeline
 
@@ -142,6 +143,34 @@ platform vendor` and an **RFP link** button to re-send without recreating the re
 than errors. `96f56f0` fixed the couple-sent pitch so it introduces the organiser instead
 of inventing a planner name.
 
+## 6. Accepting a claimed vendor: booking + budget (`0018`)
+
+A claim reserves the job; the planner still has to accept it. The dispatch row gains
+**Accept & book** once the request is claimed, and
+`convert_external_invite_to_booking()` does the rest in one transaction:
+
+| Field | Value |
+| :--- | :--- |
+| `bookings.client_id` | the invite's `client_id` — the account that sent the RFP, never the vendor who claimed it |
+| `bookings.vendor_id` | the claimed vendor |
+| `bookings.planner_id` / `planner_name` | filled by `bookings_plan_attribution`, like every other booking |
+| `bookings.agreed_fee` | the agreed amount, defaulting to the budget offered in the RFP |
+| `bookings.status` | `PENDING_VENDOR_CONFIRMATION`, so the vendor still confirms |
+
+The RPC is authenticated-only and restricted to the couple, the plan's planner or an
+admin — the vendor cannot accept their own claim. It is idempotent through
+`invite.booking_id`, and the existing `bookings_no_dup` index reports a duplicate pending
+request instead of creating a second one.
+
+One `budget_items` row keeps the package and budget tab accurate: the vendor category is
+mapped onto the expense buckets (Caterer → Catering, Photographer → Photography & Video,
+…, else Other), the description is `<business> · <service>`, `estimated` and `actual` both
+carry the agreed amount, `paid` stays 0, the expense date is the wedding date, and the note
+names the RFP. The invite stores `booking_id`, `budget_item_id`, `agreed_amount`,
+`converted_at` and `converted_by`, all server-owned in the guard. If the planner later
+edits `bookings.agreed_fee`, the `sync_invite_booking_budget` trigger updates the linked
+expense and `agreed_amount` so the two never drift apart.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -151,6 +180,7 @@ of inventing a planner name.
 | `0015_admin_platform.sql` | 9 admin read policies, 3 admin functions | applied |
 | `0016_vendor_price_tier.sql` | `vendors.price_tier` + check constraint | applied |
 | `0017_external_invite_tokens.sql` | token/claim columns, guard rewrite, 4 RPCs | applied |
+| `0018_invite_booking_conversion.sql` | conversion RPC, booking → budget sync, fee-follow trigger | applied |
 
 Every migration ships a snapshot in `drizzle/migrations/meta/` and a `_journal.json`
 entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` merged
@@ -160,7 +190,8 @@ function entries on top of the alphabetical reordering.
 ## New files
 
 - **Routes:** `register.planner.tsx`, `invites.$token.tsx`, and the seven `admin.*` desks.
-- **Components:** `admin-shell.tsx`, `admin-charts.tsx`, `vendor-blackouts.tsx`.
+- **Components:** `admin-shell.tsx`, `admin-charts.tsx`, `vendor-blackouts.tsx`,
+  `invite-booking-dialog.tsx`.
 - **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`.
 - **Docs:** `vendor-planner-onboarding.md`, `admin-portal.md`, `vendor-search.md`,
   `vendor-deal-tokens.md`, and this summary.
@@ -169,14 +200,20 @@ function entries on top of the alphabetical reordering.
 
 - `npm run build` → 0; `npx tsc --noEmit` → 0 (build first, it regenerates
   `src/routeTree.gen.ts`).
-- `npx drizzle-kit check` → clean with 18 migrations.
-- `npx vitest run src/lib/external-invites.test.ts` → 11/11.
+- `npx drizzle-kit check` → clean with 19 migrations.
+- `npx vitest run src/lib/external-invites.test.ts` → 15/15 (the four conversion-parser
+  cases were added with `0018`).
 - Live catalog: 7 new invite columns with the token default; ACLs checked (`get` / `mark` /
   `decline` = anon + authenticated, `claim` = authenticated only); `anon` has no privilege
   on `vendor_payout_accounts`; `vendor_busy_dates` granted to anon.
 - Live data probes, rolled back with `raise exception`: a real plan produced a full
   proposal through `get_external_invite`; a claim returned `created_profile: true`, status
   `accepted`, `claimed_by` set, vendor `pending`, `vendor` role granted.
+- Conversion probe (rolled back): booking created with `client_id` = the RFP sender and the
+  claimed vendor, `agreed_fee` 450,000, status `PENDING_VENDOR_CONFIRMATION`; budget row in
+  `Catering` with `estimated`/`actual` 450,000 and `paid` 0; a second call returned
+  `already_converted: true` with one booking for the plan; a fee edit to 500,000 moved both
+  the expense and `agreed_amount`; a stranger's call was refused.
 - Dev server restarted with both preview hosts allow-listed; `/`, `/vendors` and
   `/invites/rfp_…` returned 200.
 
@@ -186,20 +223,18 @@ project has little data).
 
 ## Still open
 
-1. **Claim → booking conversion** with automatic budget/expense sync, so a claimed RFP
-   becomes a scheduled job and the package stays accurate.
-2. **Day-of call sheet** — timeline vendor tagging (`plan_timeline.vendor_id` /
+1. **Day-of call sheet** — timeline vendor tagging (`plan_timeline.vendor_id` /
    `booking_id`) and a printable per-vendor sheet.
-3. **Milestone invoicing** — deposit / milestone / balance schedule with due dates on top
+2. **Milestone invoicing** — deposit / milestone / balance schedule with due dates on top
    of `agreed_fee` / `amount_received`.
-4. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
+3. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
    provider key plus one server function that takes an invite id and reads the token; the
    current deep-link flow needs no shape change. Delivery today happens from the planner's
    own phone, and the UI says so.
-5. **Vendor suspension / blacklisting** — only `pending`, `approved`, `declined` exist, so
+4. **Vendor suspension / blacklisting** — only `pending`, `approved`, `declined` exist, so
    the admin desk offers Reopen instead.
-6. **Configurable budget weights** — starter allocations still live in `src/lib/budget.ts`
+5. **Configurable budget weights** — starter allocations still live in `src/lib/budget.ts`
    and would need a `budget_starter_allocations` table.
-7. **Planner inquiry desk** — one inbox across every client plan for external invites.
-8. **Supabase dashboard settings** (Auth Site URL, redirect allowlist, SMTP, Google
+6. **Planner inquiry desk** — one inbox across every client plan for external invites.
+7. **Supabase dashboard settings** (Auth Site URL, redirect allowlist, SMTP, Google
    provider) are still to be set in the dashboard; they cannot be changed from the repo.
