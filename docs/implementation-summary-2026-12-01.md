@@ -1,0 +1,204 @@
+# Implementation summary — 1 December 2026
+
+One day of work on the post-Supabase-switch build. Everything below is merged on
+`main`, applied to the live project (`cgrobpzgtoztiwgjcacy`) and verified against it.
+The per-feature records live in the linked docs; this page is the index and the
+"What changed today, and what is still missing" view.
+
+## At a glance
+
+| Area | What shipped | Doc |
+| :--- | :--- | :--- |
+| Vendor & planner onboarding | `/register/planner`, CAC/packages, three-way booking attribution | [vendor-planner-onboarding.md](vendor-planner-onboarding.md) |
+| Payout privacy & availability | `vendor_payout_accounts`, `vendor_unavailability`, public busy-dates view | [vendor-planner-onboarding.md](vendor-planner-onboarding.md) |
+| Admin portal | `/admin/*` control room with 7 desks, analytics RPC, broadcast | [admin-portal.md](admin-portal.md) |
+| Vendor search | Shared filter bar, keyword/price/location/date, smart plan context | [vendor-search.md](vendor-search.md) |
+| Cards & input behaviour | Stars + Verified badge on cards, debounced keyword box | [vendor-search.md](vendor-search.md) |
+| Deal-token bridge | Claimable RFP links for external vendors, public landing page | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
+
+Five migrations (`0013`–`0017`), 27 new source files, 54 files touched,
++4,560 / −210 lines.
+
+## Commit timeline
+
+| Commit | Subject |
+| :--- | :--- |
+| `a1e677b` | Give Event Planners their own signup and sync bookings three ways. |
+| `7ce38b8` | Move payouts behind booking-scoped RLS and give admins a real control room. |
+| `30d7fb7` | Give couples a real vendor search: keywords, tiers and plan location. |
+| `34161a0` | Turn external vendor requests into claimable RFP links. |
+| `3e9f472` | Merge Lovable's dependency bump and regenerated Supabase types. |
+| `96f56f0` | Keep the RFP pitch readable when the couple sends the request. |
+
+## 1. Onboarding: three join paths
+
+`/register` now splits into `/register/couple`, `/register/vendor` and
+`/register/planner`. The planner route sends `account_type: "planner"`, and
+`handle_new_user()` guarantees the `vendor` role plus the `Event Planner` category,
+which unlocks the *Client Wedding Plans* tab and `/plans/new?client=true` without an
+admin step. Credentials (`cac_number`, `years_experience`, `planning_packages`) live on
+`vendors`; the package vocabulary is `PLANNER_PACKAGES` in `src/lib/planner.ts`.
+
+Booking attribution became three-way: `bookings.planner_id` / `planner_name` are filled
+by the `bookings_plan_attribution` trigger and frozen in `bookings_guard`, and
+`notify_booking_party()` notifies the couple account, the linked couple, the lead planner
+and the vendor. `bookings.client_id` still records whichever account pressed
+**Request booking** — it is an audit trail, not the couple identity.
+
+## 2. Payout privacy and blackout dates (`0014`)
+
+Payout details moved off the publicly-readable `vendors` table into
+**`vendor_payout_accounts`** (NUBAN-checked account number). Anonymous has no privilege;
+the owner reads and writes; a couple or planner sees the account only once a booking
+exists; admins read. `src/lib/package.ts` fetches them under RLS and prints a **Where to
+pay** table for contracted vendors only. The platform never holds funds.
+
+**`vendor_unavailability`** (owner-only, private `reason`) backs the vendor Calendar tab.
+Public search reads the narrow **`vendor_busy_dates`** view (vendor + date, no reason) and
+drops vendors with a blackout on the selected date.
+
+## 3. Admin portal (`0015`)
+
+`/admin` is a dedicated control room behind `system_admin`, with its own `AdminShell`:
+grouped drawer, global search across vendors/plans/profiles, quick actions, and
+couple/vendor preview links. Seven desks: dashboard KPIs and charts, vendors (approve /
+decline / reopen + payout audit), planners, weddings, bookings ledger, categories and
+system (quota, edit log, broadcast, per-plan edit reset).
+
+Reads rely on new `system_admin` SELECT policies on nine tables plus
+`get_platform_analytics()`; writes stay behind `has_role` checks in
+`admin_broadcast()` and `admin_reset_plan_edits()`. There is deliberately no direct
+table write for plans, bookings or profiles.
+
+## 4. Vendor search that matches the cards (`0016` + `34161a0`)
+
+One `Filters` state now drives both `/vendors` and the in-plan vendor tab: debounced
+keyword over name/description/service areas/city/price, category pills, state/city/area,
+availability date, price tier, minimum rating and verified-only, with active chips, reset,
+a live count and contextual empty states from `emptySearchHint()`.
+
+Price tier is an explicit `vendors.price_tier` (`budget | moderate | luxury`) with an
+`price_range` parsing fallback in `effectiveTier()`; per-plate and percentage prices are
+not inferred because they are not comparable. The plan tab pre-fills the wedding's
+state/city and offers **Show all Nigeria**.
+
+The card work closes the gap between filter and result:
+
+- `useVendorSearch` runs **one** `vendor_reviews` query per page, folds it with
+  `summariseRatings()` and attaches `rating: { average, count }`; `minRating` reads the
+  same numbers the card prints.
+- `VendorCard` shows five stars, the average to one decimal and the count (or
+  "No reviews yet"), plus the **Verified** badge from `social_verified`.
+- Saved vendors on the plan tab use `useVendorRatings(ids)` — one query for the list.
+- External directory listings carry no rating or verification, and the UI says so.
+
+The keyword box keeps a local draft and commits after `KEYWORD_DEBOUNCE_MS` (350 ms), so
+a typed word costs one query instead of one per keystroke.
+
+## 5. Deal-token bridge for external vendors (`0017`)
+
+The problem: Nigerian artisans answer WhatsApp and SMS, Google listings expose phone
+numbers, so a plain "Contact vendor" button leaked the deal off-platform.
+
+The bridge gives every request a public, unguessable token (`rfp_` + 32 hex) and a landing
+page where the money is shown first:
+
+```text
+directory card → brief + budget → external_vendor_invites row + rfp_ token
+   → planner sends WhatsApp / SMS / copied link
+   → /invites/rfp_… (public) → "Accept request" → claim_external_invite()
+   → pending vendor profile + vendor role → planner sees "Claimed"
+```
+
+`0017` adds `invite_token` (unique), `viewed_at`, `claimed_at` / `claimed_by` /
+`claimed_vendor_id`, `notified_channels` and `last_notified_at`. Status keeps the existing
+vocabulary — `sent → viewed → accepted` (displayed as **Claimed**) or `declined` — so old
+rows and the dispatch list keep working. `external_invites_guard()` treats the token,
+`viewed_at` and claim stamps as server-owned; the RPCs raise a transaction-local
+`app.invite_claim` flag to write them.
+
+Four `SECURITY DEFINER` RPCs, all revoking `PUBLIC` first:
+
+| RPC | Caller | Returns |
+| :--- | :--- | :--- |
+| `get_external_invite` | anon + authenticated | proposal (budget, date, location, guests, requirements) |
+| `mark_external_invite_viewed` | anon + authenticated | `{ ok, status, viewed_at }` |
+| `claim_external_invite` | authenticated only | `{ ok, vendor_id, business_name, created_profile, already_claimed }` |
+| `decline_external_invite` | anon + authenticated | `{ ok, status }` |
+
+The proposal payload never carries the invite id, plan id, planner contact details or the
+vendor's own contact details — those open after the claim. Claiming provisions a `pending`
+vendor row and the `vendor` role (an admin still approves it), is idempotent for the same
+account, refused for a different account, and refused on a declined request. It does
+**not** create a booking: the booking request still comes from the plan, which keeps
+`bookings.client_id` honest.
+
+`ExternalVendorMailbox` saves the brief, generates the token, and offers **Copy**,
+**WhatsApp** (pre-filled pitch) and **SMS** (short alert), recording each used channel in
+`notified_channels`. The dispatch list shows status, channels, `Claimed <date> · now a
+platform vendor` and an **RFP link** button to re-send without recreating the request.
+`/invites/$token` handles stale, declined and already-claimed links as real states rather
+than errors. `96f56f0` fixed the couple-sent pitch so it introduces the organiser instead
+of inventing a planner name.
+
+## Migrations and types
+
+| Migration | Purpose | Live |
+| :--- | :--- | :--- |
+| `0013_vendor_planner_onboarding.sql` | planner credentials, booking attribution + notify fan-out | applied |
+| `0014_vendor_payout_privacy_blackouts.sql` | payout table + RLS, blackout table, busy-dates view | applied |
+| `0015_admin_platform.sql` | 9 admin read policies, 3 admin functions | applied |
+| `0016_vendor_price_tier.sql` | `vendors.price_tier` + check constraint | applied |
+| `0017_external_invite_tokens.sql` | token/claim columns, guard rewrite, 4 RPCs | applied |
+
+Every migration ships a snapshot in `drizzle/migrations/meta/` and a `_journal.json`
+entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` merged
+Lovable's dependency bump and regenerated types, then re-applied the `0017` columns and
+function entries on top of the alphabetical reordering.
+
+## New files
+
+- **Routes:** `register.planner.tsx`, `invites.$token.tsx`, and the seven `admin.*` desks.
+- **Components:** `admin-shell.tsx`, `admin-charts.tsx`, `vendor-blackouts.tsx`.
+- **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`.
+- **Docs:** `vendor-planner-onboarding.md`, `admin-portal.md`, `vendor-search.md`,
+  `vendor-deal-tokens.md`, and this summary.
+
+## Verification performed
+
+- `npm run build` → 0; `npx tsc --noEmit` → 0 (build first, it regenerates
+  `src/routeTree.gen.ts`).
+- `npx drizzle-kit check` → clean with 18 migrations.
+- `npx vitest run src/lib/external-invites.test.ts` → 11/11.
+- Live catalog: 7 new invite columns with the token default; ACLs checked (`get` / `mark` /
+  `decline` = anon + authenticated, `claim` = authenticated only); `anon` has no privilege
+  on `vendor_payout_accounts`; `vendor_busy_dates` granted to anon.
+- Live data probes, rolled back with `raise exception`: a real plan produced a full
+  proposal through `get_external_invite`; a claim returned `created_profile: true`, status
+  `accepted`, `claimed_by` set, vendor `pending`, `vendor` role granted.
+- Dev server restarted with both preview hosts allow-listed; `/`, `/vendors` and
+  `/invites/rfp_…` returned 200.
+
+Not checked: a signed-in click-through of the admin desks, the claim flow in a real
+browser, OTP/Google sign-in on the new project, and charts under production volume (the
+project has little data).
+
+## Still open
+
+1. **Claim → booking conversion** with automatic budget/expense sync, so a claimed RFP
+   becomes a scheduled job and the package stays accurate.
+2. **Day-of call sheet** — timeline vendor tagging (`plan_timeline.vendor_id` /
+   `booking_id`) and a printable per-vendor sheet.
+3. **Milestone invoicing** — deposit / milestone / balance schedule with due dates on top
+   of `agreed_fee` / `amount_received`.
+4. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
+   provider key plus one server function that takes an invite id and reads the token; the
+   current deep-link flow needs no shape change. Delivery today happens from the planner's
+   own phone, and the UI says so.
+5. **Vendor suspension / blacklisting** — only `pending`, `approved`, `declined` exist, so
+   the admin desk offers Reopen instead.
+6. **Configurable budget weights** — starter allocations still live in `src/lib/budget.ts`
+   and would need a `budget_starter_allocations` table.
+7. **Planner inquiry desk** — one inbox across every client plan for external invites.
+8. **Supabase dashboard settings** (Auth Site URL, redirect allowlist, SMTP, Google
+   provider) are still to be set in the dashboard; they cannot be changed from the repo.
