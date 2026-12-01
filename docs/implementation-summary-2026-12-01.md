@@ -17,12 +17,13 @@ The per-feature records live in the linked docs; this page is the index and the
 | Deal-token bridge | Claimable RFP links, public landing page, accept-to-booking with budget sync | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
 | Sign-up & workspaces | Shared 3-way role selector, in-app activation, workspace switcher, default landing | [workspace-switching.md](workspace-switching.md) |
 | Payment schedule | Deposit/milestone/balance per booking, derived totals, package & dossier output | [payment-schedule.md](payment-schedule.md) |
+| Day-of call sheet | Printable per-vendor timeline with arrivals, contacts, service notes and running order | [call-sheet.md](call-sheet.md) |
 
-Nine migrations (`0013`–`0021`) and 24 new files under `src/` (7 components, 6 libs,
-2 unit tests, 9 routes), plus 9 migration snapshots and 7 docs (6 feature records and this
-summary) — 49 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
-files: +4,560 / −210 lines; the RFP conversion (`0018`), workspace switching (`0019`) and
-the payment schedule (`0020`–`0021`) ship on top of them.
+Nine migrations (`0013`–`0021`) and 26 new files under `src/` (7 components, 7 libs,
+3 unit tests, 9 routes), plus 9 migration snapshots and 8 docs (7 feature records and this
+summary) — 52 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
+files: +4,560 / −210 lines; the RFP conversion (`0018`), workspace switching (`0019`), the
+payment schedule (`0020`–`0021`) and the call sheet ship on top of them.
 
 ## Commit timeline
 
@@ -218,6 +219,25 @@ Active bookings. `src/lib/package.ts` gained a *Vendor payment schedule* table a
 the same balance line in the vendor's client dossier. Milestone states (`Paid`,
 `Part-paid`, `Overdue`, `Due`) come from `src/lib/payment-schedule.ts`.
 
+## 9. Printable day-of call sheet
+
+`src/lib/call-sheet.ts` turns the two existing records into one page for the wedding
+morning. `buildCallSheet()` is pure and tested: it keeps only `CONFIRMED`, `IN_PROGRESS`
+and `COMPLETED` bookings, takes each vendor's arrival from the earliest non-cancelled
+appointment (falling back to `bookings.requested_at`, never invented), collects contacts
+from the vendor profile and service notes from the booking plus appointments, and sorts
+vendors by arrival with the unscheduled ones last. The plan's `plan_timeline` becomes the
+shared running order, grouped by ceremony.
+
+`downloadCallSheet()` fetches the plan (with the planner's business name and phone), the
+plan's bookings, appointments and timeline, then downloads a self-contained HTML file with
+print CSS: header, **Vendor arrivals** table, a detail card per vendor, and the **Running
+order**. Times print in Africa/Lagos wall-clock time. The **Print call sheet** button on
+Plan → Day-of timeline runs it and toasts the result.
+
+Timeline items are still not vendor-tagged, so the programme prints plan-wide — that stays
+on the follow-up list rather than being faked by matching service names.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -244,8 +264,8 @@ function entries on top of the alphabetical reordering.
   `invite-booking-dialog.tsx`, `register-roles.tsx`, `workspace-activation.tsx`,
   `payment-schedule.tsx`.
 - **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`,
-  `workspaces.ts`, `payment-schedule.ts` (plus `payment-schedule.test.ts` and
-  `workspaces.test.ts`).
+  `workspaces.ts`, `payment-schedule.ts`, `call-sheet.ts` (plus the
+  `payment-schedule`, `workspaces` and `call-sheet` unit tests).
 - **Docs:** `vendor-planner-onboarding.md`, `admin-portal.md`, `vendor-search.md`,
   `vendor-deal-tokens.md`, `workspace-switching.md`, and this summary.
 
@@ -276,6 +296,10 @@ function entries on top of the alphabetical reordering.
   deleting the balance → 300,000/300,000; overpaying a milestone refused; a direct
   `amount_received` write refused once `0021` scoped the bypass; cancelling as the plan
   owner still succeeded with a schedule present.
+- Call sheet: `npx vitest run src/lib/call-sheet.test.ts` → 10/10 (status filtering,
+  earliest live appointment, cancelled appointments ignored, booking-time fallback, missing
+  arrival, note collection, location de-duplication, vendor/programme ordering, Lagos time).
+  The downloaded HTML was not opened in a browser.
 - Dev server restarted with both preview hosts allow-listed; `/`, `/vendors` and
   `/invites/rfp_…` returned 200.
 
@@ -285,8 +309,8 @@ project has little data).
 
 ## Still open
 
-1. **Day-of call sheet** — timeline vendor tagging (`plan_timeline.vendor_id` /
-   `booking_id`) and a printable per-vendor sheet.
+1. **Vendor-tagged timeline** — `plan_timeline.vendor_id` / `booking_id` so the call sheet
+   can group the running order under each vendor instead of printing it plan-wide.
 2. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
    provider key plus one server function that takes an invite id and reads the token; the
    current deep-link flow needs no shape change. Delivery today happens from the planner's

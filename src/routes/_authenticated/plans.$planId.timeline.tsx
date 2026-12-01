@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Trash2, Wand2 } from "lucide-react";
+import { Printer, Trash2, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlan, usePlanRows } from "@/hooks/use-plan";
 import { RowForm } from "@/components/row-form";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { CEREMONIES, formatStart, seedProgram, sortProgram } from "@/lib/wedding-program";
+import { downloadCallSheet } from "@/lib/call-sheet";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId/timeline")({
   head: () => ({ meta: [{ title: "Day-of timeline — 9Ja Wedding Planner" }, { name: "description", content: "Build the traditional and white wedding programme." }] }),
@@ -23,6 +24,7 @@ function Timeline() {
   const rows = usePlanRows("plan_timeline", planId, "start_time");
   const [filter, setFilter] = useState<string>("All");
   const [busy, setBusy] = useState(false);
+  const [sheetBusy, setSheetBusy] = useState(false);
 
   const items = rows.data ?? [];
   const filtered = useMemo(
@@ -36,6 +38,18 @@ function Timeline() {
     for (const item of filtered) map.set(item.ceremony, [...(map.get(item.ceremony) ?? []), item]);
     return [...map];
   }, [filtered]);
+
+  async function printSheet() {
+    setSheetBusy(true);
+    try {
+      await downloadCallSheet(planId);
+      toast.success("Call sheet downloaded — open it and print.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not build the call sheet.");
+    } finally {
+      setSheetBusy(false);
+    }
+  }
 
   async function seed() {
     if (!plan) return;
@@ -57,10 +71,16 @@ function Timeline() {
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Planning suite</p>
           <h2 className="font-display text-2xl font-semibold">Day-of timeline & programme</h2>
           <p className="text-sm text-muted-foreground">Traditional rites and the white wedding programme, hour by hour.</p>
+          <p className="mt-1 text-xs text-muted-foreground">The printable call sheet pulls every confirmed booking into one timeline with arrival times, contacts and service notes.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={seed} disabled={busy}>
-          <Wand2 className="h-4 w-4" /> {busy ? "Adding…" : "Add starter programme"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={printSheet} disabled={sheetBusy}>
+            <Printer className="h-4 w-4" /> {sheetBusy ? "Preparing…" : "Print call sheet"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={seed} disabled={busy}>
+            <Wand2 className="h-4 w-4" /> {busy ? "Adding…" : "Add starter programme"}
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4">
