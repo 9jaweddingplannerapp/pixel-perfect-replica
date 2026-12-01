@@ -158,44 +158,6 @@ export type Database = {
           },
         ]
       }
-      booking_messages: {
-        Row: {
-          body: string
-          booking_id: string
-          created_at: string
-          id: string
-          image_path: string | null
-          read_at: string | null
-          sender_id: string
-        }
-        Insert: {
-          body?: string
-          booking_id: string
-          created_at?: string
-          id?: string
-          image_path?: string | null
-          read_at?: string | null
-          sender_id?: string
-        }
-        Update: {
-          body?: string
-          booking_id?: string
-          created_at?: string
-          id?: string
-          image_path?: string | null
-          read_at?: string | null
-          sender_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "booking_messages_booking_id_fkey"
-            columns: ["booking_id"]
-            isOneToOne: false
-            referencedRelation: "bookings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       aso_ebi_packages: {
         Row: {
           amount_paid: number
@@ -242,6 +204,44 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_messages: {
+        Row: {
+          body: string
+          booking_id: string
+          created_at: string
+          id: string
+          image_path: string | null
+          read_at: string | null
+          sender_id: string
+        }
+        Insert: {
+          body?: string
+          booking_id: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          read_at?: string | null
+          sender_id?: string
+        }
+        Update: {
+          body?: string
+          booking_id?: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
         ]
@@ -1158,31 +1158,53 @@ export type Database = {
           wedding_date?: string | null
           wedding_type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "wedding_plans_planner_id_fkey"
+            columns: ["planner_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       vendor_busy_dates: {
         Row: {
-          date: string
-          vendor_id: string
+          date: string | null
+          vendor_id: string | null
         }
-        Relationships: []
+        Insert: {
+          date?: string | null
+          vendor_id?: string | null
+        }
+        Update: {
+          date?: string | null
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_unavailability_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
-      admin_broadcast: { Args: { _body: string; _title: string }; Returns: number }
-      admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
-      approve_verified_vendor: {
-        Args: { _vendor: string }
-        Returns: string
+      admin_broadcast: {
+        Args: { _body: string; _title: string }
+        Returns: number
       }
+      admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
+      approve_verified_vendor: { Args: { _vendor: string }; Returns: string }
+      booking_plan: { Args: { _booking: string }; Returns: string }
       claim_external_invite: { Args: { _token: string }; Returns: Json }
       claim_plan: { Args: { _code: string }; Returns: string }
-      create_plan_handoff: {
-        Args: { _plan: string }
-        Returns: Json
-      }
+      create_plan_handoff: { Args: { _plan: string }; Returns: Json }
       decline_external_invite: { Args: { _token: string }; Returns: Json }
       get_external_invite: { Args: { _token: string }; Returns: Json }
       get_platform_analytics: { Args: never; Returns: Json }
