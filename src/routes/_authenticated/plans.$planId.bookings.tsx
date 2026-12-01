@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChatToggle } from "@/components/booking-chat";
 import { ReviewBooking } from "@/components/vendor-reviews";
 import { AppointmentsToggle } from "@/components/appointments";
+import { PaymentSchedule } from "@/components/payment-schedule";
 import { BOOKING_STATUS_LABEL } from "@/lib/ng";
 import { clientNextStatuses, type BookingStatus } from "@/lib/booking-rules";
 
@@ -42,6 +43,7 @@ function Bookings() {
               <Button key={s} size="sm" variant={s === "CANCELLED" ? "outline" : "default"} onClick={() => setStatus(b.id, s)}>{LABEL[s]}</Button>
             ))}
           </div>
+          <PaymentSchedule bookingId={b.id} title="Payment schedule" />
           {b.status === "COMPLETED" && <ReviewBooking bookingId={b.id} vendorId={b.vendor_id} />}
           <ChatToggle bookingId={b.id} />
           <AppointmentsToggle bookingId={b.id} />

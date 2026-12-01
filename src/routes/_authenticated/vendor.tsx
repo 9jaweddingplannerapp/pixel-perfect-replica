@@ -10,6 +10,7 @@ import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
 import { ReviewsList } from "@/components/vendor-reviews";
 import { AppointmentsToggle, VendorCalendar } from "@/components/appointments";
 import { PaymentBadge, PaymentTracker } from "@/components/payment-tracker";
+import { PaymentSchedule } from "@/components/payment-schedule";
 import { PlanHandoffCard } from "@/components/plan-handoff";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,38 +106,6 @@ function VerificationCountdown({ vendorId, deadline, onApproved }: { vendorId: s
             : "Finishing your verification…"}
         </p>
       </div>
-    </div>
-  );
-}
-
-function PaymentEditor({ booking, onSaved }: { booking: BookingRow; onSaved: () => void }) {
-  const [fee, setFee] = useState(booking.agreed_fee === null ? "" : String(booking.agreed_fee));
-  const [received, setReceived] = useState(String(booking.amount_received ?? 0));
-  const [busy, setBusy] = useState(false);
-
-  async function save() {
-    const agreed = fee === "" ? null : Number(fee);
-    if (agreed !== null && (!Number.isFinite(agreed) || agreed < 0)) return toast.error("Agreed fee must be zero or more.");
-    if (!Number.isFinite(Number(received)) || Number(received) < 0) return toast.error("Amount received must be zero or more.");
-    setBusy(true);
-    const { error } = await supabase.from("bookings").update({ agreed_fee: agreed, amount_received: Number(received || 0) }).eq("id", booking.id);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Payment record updated");
-    onSaved();
-  }
-
-  return (
-    <div className="mt-3 flex flex-wrap items-end gap-2">
-      <div>
-        <Label className="text-xs">Agreed fee</Label>
-        <Input className="h-8 w-36" type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" />
-      </div>
-      <div>
-        <Label className="text-xs">Amount received</Label>
-        <Input className="h-8 w-36" type="number" min={0} value={received} onChange={(e) => setReceived(e.target.value)} />
-      </div>
-      <Button size="sm" variant="outline" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save payments"}</Button>
     </div>
   );
 }
@@ -385,7 +354,13 @@ function VendorDash() {
                   <PaymentBadge agreed={Number(b.agreed_fee ?? 0)} received={Number(b.amount_received ?? 0)} />
                 </div>
                 <p className="text-xs text-muted-foreground">{niceDate(b.wedding_date)} · {BOOKING_STATUS_LABEL[b.status]}</p>
-                <PaymentEditor booking={b} onSaved={() => qc.invalidateQueries({ queryKey: ["vendor-bookings"] })} />
+                <PaymentSchedule
+                  bookingId={b.id}
+                  editable
+                  agreedFee={b.agreed_fee}
+                  weddingDate={b.wedding_date}
+                  title="Payment schedule"
+                />
               </div>
             ))}
           </div>

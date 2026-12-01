@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { money, niceDate, BOOKING_STATUS_LABEL } from "./ng";
 import { budgetTotals, paymentState } from "./budget";
+import { milestoneState } from "./payment-schedule";
 
 function esc(s: unknown) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -103,6 +104,22 @@ export async function downloadPlanPackage(planId: string) {
   const feesAgreed = bookingRows.reduce((s, b) => s + Number(b.agreed_fee ?? 0), 0);
   const feesReceived = bookingRows.reduce((s, b) => s + Number(b.amount_received ?? 0), 0);
 
+  // Milestone schedule: deposit, milestones and balance per booked vendor.
+  const schedule = bookingRows.length
+    ? ((await supabase.from("booking_payments").select("*").in("booking_id", bookingRows.map((b) => b.id)).order("sort")).data ?? [])
+    : [];
+  const vendorNameByBooking = new Map(bookingRows.map((b) => [b.id, b.vendors?.business_name ?? "Vendor"]));
+  const milestoneBalance = schedule.reduce((s, p) => s + Math.max(0, Number(p.amount) - Number(p.paid)), 0);
+  const milestoneRows = schedule.map((p) => [
+    vendorNameByBooking.get(p.booking_id) ?? "Vendor",
+    p.label,
+    niceDate(p.due_date),
+    money(p.amount, c),
+    money(p.paid, c),
+    money(Math.max(0, Number(p.amount) - Number(p.paid)), c),
+    milestoneState({ amount: p.amount, paid: p.paid, due_date: p.due_date }),
+  ]);
+
   const savedVendors = ((saved.data ?? []) as unknown as { vendors: VendorContact | null }[])
     .map((s) => s.vendors)
     .filter((v): v is VendorContact => !!v);
@@ -158,6 +175,7 @@ ${table(
     ["Vendor fees agreed", money(feesAgreed, c)],
     ["Vendor fees received", money(feesReceived, c)],
     ["Vendor balance outstanding", money(Math.max(0, feesAgreed - feesReceived), c)],
+    ["Milestone balance due", money(milestoneBalance, c)],
     ["Overall payment status", paymentState(Math.max(Number(p.total_budget), feesAgreed), paid + feesReceived)],
   ],
 )}
@@ -184,6 +202,9 @@ ${table(
 
 <h2>Contracted vendors & confirmed services</h2>
 ${table(["Vendor", "Service", "Phone", "Location", "Booking status", "Agreed fee", "Received", "Balance"], contracted)}
+
+<h2>Vendor payment schedule</h2>
+${table(["Vendor", "Milestone", "Due", "Amount", "Received", "Outstanding", "Status"], milestoneRows)}
 
 <h2>Where to pay</h2>
 <p class="meta">Transfer directly to each vendor's Nigerian bank account, then record the payment on the booking.</p>
@@ -236,6 +257,21 @@ export async function downloadVendorPackage(vendorId: string) {
   const agreed = rows.reduce((s, b) => s + Number(b.agreed_fee ?? 0), 0);
   const received = rows.reduce((s, b) => s + Number(b.amount_received ?? 0), 0);
 
+  const clientSchedule = rows.length
+    ? ((await supabase.from("booking_payments").select("*").in("booking_id", rows.map((b) => b.id)).order("sort")).data ?? [])
+    : [];
+  const clientNameByBooking = new Map(rows.map((b) => [b.id, b.wedding_plans?.couple_names ?? "Client"]));
+  const scheduleBalance = clientSchedule.reduce((s, p) => s + Math.max(0, Number(p.amount) - Number(p.paid)), 0);
+  const scheduleRows = clientSchedule.map((p) => [
+    clientNameByBooking.get(p.booking_id) ?? "Client",
+    p.label,
+    niceDate(p.due_date),
+    money(p.amount),
+    money(p.paid),
+    money(Math.max(0, Number(p.amount) - Number(p.paid))),
+    milestoneState({ amount: p.amount, paid: p.paid, due_date: p.due_date }),
+  ]);
+
   const coupleRows = rows.map((b) => [
     b.wedding_plans?.couple_names ?? b.vendors?.business_name ?? "Client",
     niceDate(b.wedding_plans?.wedding_date ?? b.wedding_date),
@@ -283,10 +319,14 @@ ${table(
     ["Agreed fees (all clients)", money(agreed)],
     ["Amount received", money(received)],
     ["Outstanding balance", money(Math.max(0, agreed - received))],
+    ["Milestone balance due", money(scheduleBalance)],
     ["Payment status", paymentState(agreed, received)],
   ],
 )}
 ${table(["Client", "Service", "Agreed fee", "Amount received", "Outstanding", "Status"], auditRows)}
+
+<h2>Payment schedule</h2>
+${table(["Client", "Milestone", "Due", "Amount", "Received", "Outstanding", "Status"], scheduleRows)}
 
 <h2>Booked couples</h2>
 ${table(["Couple", "Wedding date", "Wedding type", "Venue", "Service", "Booking status"], coupleRows)}

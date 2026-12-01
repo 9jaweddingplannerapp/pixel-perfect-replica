@@ -16,12 +16,13 @@ The per-feature records live in the linked docs; this page is the index and the
 | Cards & input behaviour | Stars + Verified badge on cards, debounced keyword box | [vendor-search.md](vendor-search.md) |
 | Deal-token bridge | Claimable RFP links, public landing page, accept-to-booking with budget sync | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
 | Sign-up & workspaces | Shared 3-way role selector, in-app activation, workspace switcher, default landing | [workspace-switching.md](workspace-switching.md) |
+| Payment schedule | Deposit/milestone/balance per booking, derived totals, package & dossier output | [payment-schedule.md](payment-schedule.md) |
 
-Seven migrations (`0013`–`0019`) and 21 new files under `src/` (6 components, 5 libs,
-1 unit test, 9 routes), plus 7 migration snapshots and 6 docs (5 feature records and this
-summary) — 41 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
-files: +4,560 / −210 lines; the RFP conversion (`0018`) and workspace switching (`0019`)
-ship on top of them.
+Nine migrations (`0013`–`0021`) and 24 new files under `src/` (7 components, 6 libs,
+2 unit tests, 9 routes), plus 9 migration snapshots and 7 docs (6 feature records and this
+summary) — 49 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
+files: +4,560 / −210 lines; the RFP conversion (`0018`), workspace switching (`0019`) and
+the payment schedule (`0020`–`0021`) ship on top of them.
 
 ## Commit timeline
 
@@ -196,6 +197,27 @@ lists roles, stores `profiles.default_workspace`, and links payout details and p
 credentials; sign-in lands there through `landingPath()`, which ignores a vendor
 preference on accounts without the role.
 
+## 8. Payment schedules (`0020`–`0021`)
+
+`booking_payments` splits an agreed fee into `deposit`, `milestone` and `balance` rows with
+`amount`, `paid`, `due_date`, `paid_at` and `sort`. RLS is the booking's participants plus
+the plan owner, so the couple, the vendor and the planner all see the same schedule.
+
+When a booking has any milestone, `sync_booking_payment_totals()` owns
+`bookings.agreed_fee` (sum of amounts) and `bookings.amount_received` (sum of paid), and
+`bookings_guard` rejects direct writes to them — so the existing payment summaries, the
+couple's package and the vendor's dossier can never disagree with the schedule. `0021`
+narrowed that bypass after a probe showed a transaction-wide flag let a later direct write
+through: it is now scoped to the exact booking id and cleared immediately.
+
+Existing bookings with a fee were backfilled as a single "Agreed fee" milestone. The
+`PaymentSchedule` component is the vendor's editor (add/edit/remove milestones, record
+received, seed the default 50/50 deposit and balance) and the couple's read-only view on
+Active bookings. `src/lib/package.ts` gained a *Vendor payment schedule* table and a
+*Milestone balance due* line in the couple's package, and a *Payment schedule* table plus
+the same balance line in the vendor's client dossier. Milestone states (`Paid`,
+`Part-paid`, `Overdue`, `Due`) come from `src/lib/payment-schedule.ts`.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -207,6 +229,8 @@ preference on accounts without the role.
 | `0017_external_invite_tokens.sql` | token/claim columns, guard rewrite, 4 RPCs | applied |
 | `0018_invite_booking_conversion.sql` | conversion RPC, booking → budget sync, fee-follow trigger | applied |
 | `0019_workspace_switching.sql` | `profiles.default_workspace`, in-app workspace activation RPC | applied |
+| `0020_booking_payment_schedule.sql` | `booking_payments`, derived booking totals, backfill | applied |
+| `0021_harden_payment_sync.sql` | scoped + cleared bypass for schedule-owned totals | applied |
 
 Every migration ships a snapshot in `drizzle/migrations/meta/` and a `_journal.json`
 entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` merged
@@ -217,9 +241,11 @@ function entries on top of the alphabetical reordering.
 
 - **Routes:** `register.planner.tsx`, `invites.$token.tsx`, and the seven `admin.*` desks.
 - **Components:** `admin-shell.tsx`, `admin-charts.tsx`, `vendor-blackouts.tsx`,
-  `invite-booking-dialog.tsx`, `register-roles.tsx`, `workspace-activation.tsx`.
+  `invite-booking-dialog.tsx`, `register-roles.tsx`, `workspace-activation.tsx`,
+  `payment-schedule.tsx`.
 - **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`,
-  `workspaces.ts`.
+  `workspaces.ts`, `payment-schedule.ts` (plus `payment-schedule.test.ts` and
+  `workspaces.test.ts`).
 - **Docs:** `vendor-planner-onboarding.md`, `admin-portal.md`, `vendor-search.md`,
   `vendor-deal-tokens.md`, `workspace-switching.md`, and this summary.
 
@@ -245,6 +271,11 @@ function entries on top of the alphabetical reordering.
   `pending` vendor in `Caterer`/`Lekki` and one `vendor` role; a second call returned
   `created: false`, kept the original name and left a single vendor row. ACL checked:
   `activate_vendor_workspace` is authenticated-only.
+- Payment-schedule probes (rolled back): deposit 300,000 paid → booking 300,000/300,000;
+  adding a 200,000 balance → 500,000/300,000; a 50,000 part payment → 350,000 received;
+  deleting the balance → 300,000/300,000; overpaying a milestone refused; a direct
+  `amount_received` write refused once `0021` scoped the bypass; cancelling as the plan
+  owner still succeeded with a schedule present.
 - Dev server restarted with both preview hosts allow-listed; `/`, `/vendors` and
   `/invites/rfp_…` returned 200.
 
@@ -256,16 +287,14 @@ project has little data).
 
 1. **Day-of call sheet** — timeline vendor tagging (`plan_timeline.vendor_id` /
    `booking_id`) and a printable per-vendor sheet.
-2. **Milestone invoicing** — deposit / milestone / balance schedule with due dates on top
-   of `agreed_fee` / `amount_received`.
-3. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
+2. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
    provider key plus one server function that takes an invite id and reads the token; the
    current deep-link flow needs no shape change. Delivery today happens from the planner's
    own phone, and the UI says so.
-4. **Vendor suspension / blacklisting** — only `pending`, `approved`, `declined` exist, so
+3. **Vendor suspension / blacklisting** — only `pending`, `approved`, `declined` exist, so
    the admin desk offers Reopen instead.
-5. **Configurable budget weights** — starter allocations still live in `src/lib/budget.ts`
+4. **Configurable budget weights** — starter allocations still live in `src/lib/budget.ts`
    and would need a `budget_starter_allocations` table.
-6. **Planner inquiry desk** — one inbox across every client plan for external invites.
-7. **Supabase dashboard settings** (Auth Site URL, redirect allowlist, SMTP, Google
+5. **Planner inquiry desk** — one inbox across every client plan for external invites.
+6. **Supabase dashboard settings** (Auth Site URL, redirect allowlist, SMTP, Google
    provider) are still to be set in the dashboard; they cannot be changed from the repo.

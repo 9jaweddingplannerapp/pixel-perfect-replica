@@ -141,6 +141,20 @@
       "when": 1796035200000,
       "tag": "0019_workspace_switching",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796121600000,
+      "tag": "0020_booking_payment_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796208000000,
+      "tag": "0021_harden_payment_sync",
+      "breakpoints": true
     }
   ]
 }
