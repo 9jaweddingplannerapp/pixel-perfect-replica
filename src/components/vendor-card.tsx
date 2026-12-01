@@ -1,10 +1,32 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { MapPin } from "lucide-react";
+import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import type { Filters } from "./vendor-filters";
-import { effectiveTier } from "@/lib/vendor-search";
+import { effectiveTier, ratingLabel, summariseRatings, type RatingSummary } from "@/lib/vendor-search";
+
+export type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
+export type RatedVendor = VendorRow & { rating?: RatingSummary | null };
+
+async function fetchRatingSummaries(ids: string[]): Promise<Map<string, RatingSummary>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase.from("vendor_reviews").select("vendor_id, rating").in("vendor_id", ids);
+  if (error) throw error;
+  return summariseRatings(data ?? []);
+}
+
+/** Ratings for cards rendered outside the search (saved vendors), one query per list. */
+export function useVendorRatings(ids: string[]) {
+  const key = [...ids].sort().join(",");
+  return useQuery({
+    queryKey: ["vendor-ratings", key],
+    enabled: ids.length > 0,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => Object.fromEntries(await fetchRatingSummaries(ids)) as Record<string, RatingSummary>,
+  });
+}
 
 export function useVendorSearch(f: Filters) {
   return useQuery({
@@ -30,33 +52,42 @@ export function useVendorSearch(f: Filters) {
       const { data, error } = await q;
       if (error) throw error;
 
-      let rows = data ?? [];
+      // One review query for the whole page keeps every card's stars and the rating
+      // filter on the same numbers.
+      const summaries = await fetchRatingSummaries((data ?? []).map((v) => v.id));
+      let rows: RatedVendor[] = (data ?? []).map((v) => ({ ...v, rating: summaries.get(v.id) ?? null }));
+
       if (f.priceTier) rows = rows.filter((v) => effectiveTier(v) === f.priceTier);
-
-      if (f.minRating) {
-        if (!rows.length) return rows;
-        const { data: reviews, error: reviewError } = await supabase
-          .from("vendor_reviews")
-          .select("vendor_id, rating")
-          .in("vendor_id", rows.map((v) => v.id));
-        if (reviewError) throw reviewError;
-        const totals = new Map<string, { sum: number; count: number }>();
-        for (const review of reviews ?? []) {
-          const current = totals.get(review.vendor_id) ?? { sum: 0, count: 0 };
-          totals.set(review.vendor_id, { sum: current.sum + review.rating, count: current.count + 1 });
-        }
-        rows = rows.filter((v) => {
-          const rating = totals.get(v.id);
-          return !!rating && rating.sum / rating.count >= f.minRating!;
-        });
-      }
-
+      if (f.minRating) rows = rows.filter((v) => (v.rating?.average ?? 0) >= f.minRating!);
       return rows;
     },
   });
 }
 
-export function VendorCard({ v, children }: { v: { id: string; business_name: string; categories: string[]; city: string | null; state: string | null; description: string | null; price_range: string | null }; children?: ReactNode }) {
+function Stars({ average }: { average: number }) {
+  const filled = Math.round(average);
+  return (
+    <span className="flex shrink-0" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          className={`h-3.5 w-3.5 ${n <= filled ? "fill-gold text-gold" : "text-muted-foreground/40"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function VendorCard({
+  v,
+  rating,
+  children,
+}: {
+  v: VendorRow;
+  rating?: RatingSummary | null;
+  children?: ReactNode;
+}) {
+  const summary = rating ?? (v as RatedVendor).rating ?? null;
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-elegant">
       <div className="flex items-center gap-3">
@@ -65,6 +96,22 @@ export function VendorCard({ v, children }: { v: { id: string; business_name: st
           <Link to="/vendors/$vendorId" params={{ vendorId: v.id }} className="block truncate font-display text-xl font-semibold hover:text-primary">{v.business_name}</Link>
           <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{[v.city, v.state].filter(Boolean).join(", ") || "Location not set"}</p>
         </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {v.social_verified && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+            <BadgeCheck className="h-3.5 w-3.5" /> Verified
+          </span>
+        )}
+        {summary?.count ? (
+          <span className="inline-flex items-center gap-1.5" aria-label={ratingLabel(summary)}>
+            <Stars average={summary.average} />
+            <span className="text-xs font-semibold">{summary.average.toFixed(1)}</span>
+            <span className="text-xs text-muted-foreground">({summary.count})</span>
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">No reviews yet</span>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap gap-1">
         {v.categories.map((c) => <span key={c} className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">{c}</span>)}
@@ -75,4 +122,3 @@ export function VendorCard({ v, children }: { v: { id: string; business_name: st
     </div>
   );
 }
-

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Mail, Send } from "lucide-react";
+import { Check, Copy, Mail, MessageCircle, Send, Smartphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { selectClass } from "./vendor-filters";
 import { validateInvite } from "@/lib/external-invites";
-import { NG_STATES } from "@/lib/ng";
+import { inviteUrl, newInviteToken, rfpPitch, smsAlert, smsLink, whatsappLink } from "@/lib/invite-links";
+import { niceDate } from "@/lib/ng";
 import type { ExternalVendor } from "@/lib/external-directory";
 
 type MailboxPlan = {
@@ -23,7 +24,19 @@ type MailboxPlan = {
   currency?: string;
 };
 
+type Dispatch = { token: string; link: string; pitch: string; whatsapp: string; sms: string };
+
+type Channel = "whatsapp" | "sms" | "link";
+
+const CHANNEL_LABEL: Record<Channel, string> = {
+  whatsapp: "WhatsApp",
+  sms: "SMS",
+  link: "Copied link",
+};
+
 // Slide-out mailbox drawer for an external (not registered) vendor recommendation.
+// Saving the request creates a deal token; the planner then sends the RFP link over
+// WhatsApp or SMS because Nigerian artisans rarely read email.
 export function ExternalVendorMailbox({
   vendor,
   plan,
@@ -42,6 +55,8 @@ export function ExternalVendorMailbox({
   const { user } = useAuth();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [dispatch, setDispatch] = useState<Dispatch | null>(null);
+  const [channels, setChannels] = useState<Channel[]>([]);
   const locationText = [plan?.venue, plan?.city, plan?.state].filter(Boolean).join(", ");
   const [form, setForm] = useState({
     couple_names: plan?.couple_names ?? "",
@@ -68,10 +83,26 @@ export function ExternalVendorMailbox({
     });
     if (!check.ok) return toast.error(check.error);
 
+    const token = newInviteToken();
+    const budget = form.budget ? Number(form.budget) : null;
+    const link = inviteUrl(token);
+    const details = {
+      vendorName: vendor.name,
+      category: form.category,
+      plannerName: plan?.couple_names ?? "Your planner",
+      coupleNames: form.couple_names,
+      weddingDate: form.wedding_date ? niceDate(form.wedding_date) : null,
+      location: form.location || [vendor.city, vendor.state].filter(Boolean).join(", "),
+      budget,
+      currency: plan?.currency ?? "NGN",
+      link,
+    };
+
     setBusy(true);
     const { error } = await supabase.from("external_vendor_invites").insert({
       plan_id: planId,
       client_id: user.id,
+      invite_token: token,
       category: form.category,
       vendor_name: vendor.name,
       vendor_email: vendor.email,
@@ -79,14 +110,52 @@ export function ExternalVendorMailbox({
       state: vendor.state,
       city: vendor.city,
       wedding_date: form.wedding_date || null,
-      budget_allocated: form.budget ? Number(form.budget) : null,
+      budget_allocated: budget,
       message: form.message,
     });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success(`Inquiry dispatched to ${vendor.name} and logged in your mailbox.`);
+
+    setDispatch({
+      token,
+      link,
+      pitch: rfpPitch(details),
+      whatsapp: whatsappLink(vendor.phone, rfpPitch(details)),
+      sms: smsLink(vendor.phone, smsAlert(details)),
+    });
+    setChannels([]);
+    toast.success(`Request saved for ${vendor.name}. Send the RFP link now.`);
     qc.invalidateQueries({ queryKey: ["external-invites", planId] });
-    onOpenChange(false);
+  }
+
+  async function record(channel: Channel) {
+    if (!dispatch) return;
+    const next = [...new Set([...channels, channel])];
+    setChannels(next);
+    await supabase
+      .from("external_vendor_invites")
+      .update({ notified_channels: next, last_notified_at: new Date().toISOString() })
+      .eq("invite_token", dispatch.token);
+    qc.invalidateQueries({ queryKey: ["external-invites", planId] });
+  }
+
+  async function sendOn(channel: "whatsapp" | "sms") {
+    if (!dispatch) return;
+    const target = channel === "whatsapp" ? dispatch.whatsapp : dispatch.sms;
+    if (channel === "whatsapp") window.open(target, "_blank", "noopener");
+    else window.location.href = target;
+    await record(channel);
+  }
+
+  async function copyLink() {
+    if (!dispatch) return;
+    try {
+      await navigator.clipboard.writeText(dispatch.link);
+      await record("link");
+      toast.success("RFP link copied");
+    } catch {
+      toast.error("Could not copy the link — select it and copy manually.");
+    }
   }
 
   return (
@@ -94,56 +163,112 @@ export function ExternalVendorMailbox({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-gold" /> Mailbox — {vendor.name}
+            <Mail className="h-4 w-4 text-gold" /> {dispatch ? "Send the RFP" : "Mailbox"} — {vendor.name}
           </SheetTitle>
           <SheetDescription>
-            External recommendation, not registered on 9Ja Wedding Planner. We record the dispatch in your plan mailbox; you
-            still confirm terms and payment directly with the vendor.
+            External recommendation, not registered on 9Ja Wedding Planner. We log the request against your plan and give
+            you a private link the vendor can claim.
           </SheetDescription>
         </SheetHeader>
-        <form onSubmit={submit} className="mt-5 space-y-3">
-          <div>
-            <Label>Couple name</Label>
-            <Input value={form.couple_names} onChange={set("couple_names")} required />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label>Wedding date</Label>
-              <Input type="date" value={form.wedding_date} onChange={set("wedding_date")} />
+
+        {dispatch ? (
+          <div className="mt-5 space-y-4">
+            <div className="rounded-2xl border border-primary/40 bg-primary/5 p-4 text-sm">
+              <p className="font-semibold">Request saved. Now send the link.</p>
+              <p className="mt-1 text-muted-foreground">
+                {vendor.name} sees the date, location and budget, then claims the job in one tap — which creates their
+                vendor profile and opens the conversation on the platform.
+              </p>
             </div>
+
             <div>
-              <Label>Location</Label>
-              <Input value={form.location} onChange={set("location")} placeholder="Venue, city, state" />
+              <Label>Official RFP link</Label>
+              <div className="flex gap-2">
+                <Input readOnly value={dispatch.link} onFocus={(e) => e.currentTarget.select()} />
+                <Button type="button" variant="outline" size="icon" aria-label="Copy RFP link" onClick={copyLink}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label>Service needed</Label>
-              <select className={selectClass} value={form.category} onChange={set("category")}>
-                {[...new Set([vendor.category, ...categories])].map((c) => (
-                  <option key={c}>{c}</option>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button type="button" onClick={() => sendOn("whatsapp")}>
+                <MessageCircle className="h-4 w-4" /> WhatsApp {vendor.name.split(" ")[0]}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => sendOn("sms")}>
+                <Smartphone className="h-4 w-4" /> Send by SMS
+              </Button>
+            </div>
+
+            <div className="rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
+              <p className="font-semibold text-foreground">Message preview</p>
+              <p className="mt-1 whitespace-pre-wrap">{dispatch.pitch}</p>
+            </div>
+
+            {channels.length > 0 && (
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                Recorded:
+                {channels.map((c) => (
+                  <span key={c} className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-accent-foreground">
+                    <Check className="h-3 w-3" /> {CHANNEL_LABEL[c]}
+                  </span>
                 ))}
-              </select>
+              </p>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Email delivery is not connected on this deployment — WhatsApp and SMS reach Nigerian artisans faster. Every
+              open, claim and decline is tracked on the dispatch list.
+            </p>
+            <Button type="button" variant="ghost" className="w-full" onClick={() => setDispatch(null)}>
+              Send another request
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-5 space-y-3">
+            <div>
+              <Label>Couple name</Label>
+              <Input value={form.couple_names} onChange={set("couple_names")} required />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label>Wedding date</Label>
+                <Input type="date" value={form.wedding_date} onChange={set("wedding_date")} />
+              </div>
+              <div>
+                <Label>Location</Label>
+                <Input value={form.location} onChange={set("location")} placeholder="Venue, city, state" />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label>Service needed</Label>
+                <select className={selectClass} value={form.category} onChange={set("category")}>
+                  {[...new Set([vendor.category, ...categories])].map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label>Budget allocated ({plan?.currency ?? "NGN"})</Label>
+                <Input type="number" min={0} value={form.budget} onChange={set("budget")} placeholder="e.g. 1500000" />
+              </div>
             </div>
             <div>
-              <Label>Budget offered ({plan?.currency ?? "NGN"})</Label>
-              <Input type="number" min={0} value={form.budget} onChange={set("budget")} placeholder="e.g. 1500000" />
+              <Label>Requirements</Label>
+              <Textarea rows={7} value={form.message} onChange={set("message")} required />
             </div>
-          </div>
-          <div>
-            <Label>Custom message</Label>
-            <Textarea rows={7} value={form.message} onChange={set("message")} required />
-          </div>
-          <div className="rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
-            Sending to <strong>{vendor.email}</strong> · {vendor.phone} · {vendor.city}, {vendor.state}
-          </div>
-          <Button type="submit" className="w-full" disabled={busy}>
-            <Send className="h-4 w-4" /> {busy ? "Dispatching…" : "Send inquiry & log dispatch"}
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            Mailbox records are saved against this wedding plan. Verify the vendor's identity and bank details before any payment.
-          </p>
-        </form>
+            <div className="rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
+              Listing contact · <strong>{vendor.phone}</strong> · {vendor.email} · {vendor.city}, {vendor.state}
+            </div>
+            <Button type="submit" className="w-full" disabled={busy}>
+              <Send className="h-4 w-4" /> {busy ? "Saving…" : "Save request & get RFP link"}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Mailbox records are saved against this wedding plan. Verify the vendor's identity and bank details before any payment.
+            </p>
+          </form>
+        )}
       </SheetContent>
     </Sheet>
   );

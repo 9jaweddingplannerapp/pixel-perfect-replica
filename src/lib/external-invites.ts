@@ -4,7 +4,7 @@ export type InviteStatus = (typeof INVITE_STATUSES)[number];
 export const INVITE_STATUS_LABEL: Record<InviteStatus, string> = {
   sent: "Sent",
   viewed: "Viewed",
-  accepted: "Accepted",
+  accepted: "Claimed",
   declined: "Declined",
 };
 
@@ -38,6 +38,85 @@ export function validateInvite(draft: InviteDraft): InviteResult {
     if (!Number.isFinite(budget) || budget < 0) return { ok: false, error: "Budget offered must be zero or more." };
   }
   return { ok: true };
+}
+
+/** A deal-token proposal, as returned by the public `get_external_invite` RPC. */
+export type InviteProposal = {
+  status: InviteStatus | "missing";
+  category: string;
+  vendorName: string;
+  budgetAllocated: number | null;
+  weddingDate: string | null;
+  coupleNames: string;
+  plannerName: string;
+  venue: string | null;
+  city: string | null;
+  state: string | null;
+  guestCount: number | null;
+  currency: string;
+  requirements: string;
+  createdAt: string | null;
+  claimed: boolean;
+};
+
+function text(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function nullableText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function nullableNumber(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+// Normalises the jsonb payload so the landing page never renders `undefined`.
+export function readInviteProposal(raw: unknown): InviteProposal | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Record<string, unknown>;
+  if (p.ok !== true) return null;
+  const status = text(p.status, "sent");
+  return {
+    status: (INVITE_STATUSES as readonly string[]).includes(status) ? (status as InviteStatus) : "missing",
+    category: text(p.category, "Service"),
+    vendorName: text(p.vendor_name, "there"),
+    budgetAllocated: nullableNumber(p.budget_allocated),
+    weddingDate: nullableText(p.wedding_date),
+    coupleNames: text(p.couple_names, "A couple"),
+    plannerName: text(p.planner_name, "A couple"),
+    venue: nullableText(p.venue),
+    city: nullableText(p.city),
+    state: nullableText(p.state),
+    guestCount: nullableNumber(p.guest_count),
+    currency: text(p.currency, "NGN"),
+    requirements: text(p.requirements),
+    createdAt: nullableText(p.created_at),
+    claimed: p.claimed === true,
+  };
+}
+
+export type ClaimResult = {
+  ok: boolean;
+  error?: string;
+  vendorId?: string;
+  businessName?: string;
+  createdProfile: boolean;
+  alreadyClaimed: boolean;
+};
+
+export function readClaimResult(raw: unknown): ClaimResult {
+  if (!raw || typeof raw !== "object") return { ok: false, createdProfile: false, alreadyClaimed: false };
+  const r = raw as Record<string, unknown>;
+  return {
+    ok: r.ok === true,
+    error: typeof r.error === "string" ? r.error : undefined,
+    vendorId: typeof r.vendor_id === "string" ? r.vendor_id : undefined,
+    businessName: typeof r.business_name === "string" ? r.business_name : undefined,
+    createdProfile: r.created_profile === true,
+    alreadyClaimed: r.already_claimed === true,
+  };
 }
 
 // A new inquiry starts as "sent"; the vendor can move it to viewed and then accept/decline.

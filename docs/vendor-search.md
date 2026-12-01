@@ -10,7 +10,7 @@ the registered platform vendors and the external directory.
 
 | Filter | Behaviour |
 | :--- | :--- |
-| `q` | Keyword over business name, description, service areas, city and price text (`ilike`). |
+| `q` | Keyword over business name, description, service areas, city and price text (`ilike`). Debounced 350 ms (`KEYWORD_DEBOUNCE_MS`) so a typed word costs one query, not one per keystroke. |
 | `category` | Quick-tap pills for popular categories plus a searchable "All categories" picker driven by `vendor_categories`. |
 | `state`, `city`, `area` | Location, under **More filters**. |
 | `date` | Hides vendors with a blackout on that date (`vendor_busy_dates` view). |
@@ -46,6 +46,22 @@ Opening a plan's vendor tab pre-fills state and city from `wedding_plans.state` 
 with **Show all Nigeria**, and switches back with **Match my wedding location**. The same
 filter state drives the external directory tab, which ignores rating and verification
 (those listings are not vetted).
+
+## Ratings and verification on cards
+
+Every card shows what the filters select on, so a “4★ and up” or “Verified only” result
+cannot look like an unexplained list:
+
+- `useVendorSearch` runs one `vendor_reviews` query for the vendors on the page, folds the
+  rows with `summariseRatings()` and attaches `rating: { average, count }` to each vendor.
+  The `minRating` filter reads the same numbers the card prints.
+- `VendorCard` renders five stars, the average to one decimal and the review count, or
+  “No reviews yet” for a new business.
+- `social_verified` renders the **Verified** badge (`BadgeCheck`) on the card.
+- Saved vendors on the plan tab use `useVendorRatings(ids)` — one query for the list — so
+  saved cards carry the same stars.
+- External directory listings carry neither rating nor verification; the UI says so and the
+  two filters apply to the platform tab only.
 
 ## Data access
 

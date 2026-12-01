@@ -19,6 +19,25 @@ export const POPULAR_CATEGORIES = [
   "DJ",
 ];
 
+export type RatingSummary = { average: number; count: number };
+
+/** Folds visible reviews into one average per vendor for cards and the rating filter. */
+export function summariseRatings(reviews: { vendor_id: string; rating: number }[]): Map<string, RatingSummary> {
+  const totals = new Map<string, { sum: number; count: number }>();
+  for (const review of reviews) {
+    const current = totals.get(review.vendor_id) ?? { sum: 0, count: 0 };
+    totals.set(review.vendor_id, { sum: current.sum + review.rating, count: current.count + 1 });
+  }
+  const summaries = new Map<string, RatingSummary>();
+  for (const [id, total] of totals) summaries.set(id, { average: total.sum / total.count, count: total.count });
+  return summaries;
+}
+
+export function ratingLabel(rating: RatingSummary | null | undefined): string {
+  if (!rating?.count) return "No reviews yet";
+  return `Rated ${rating.average.toFixed(1)} out of 5 from ${rating.count} review${rating.count === 1 ? "" : "s"}`;
+}
+
 export function tierLabel(tier: PriceTier | undefined): string | null {
   return PRICE_TIERS.find((t) => t.id === tier)?.label ?? null;
 }

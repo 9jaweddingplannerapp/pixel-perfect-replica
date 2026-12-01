@@ -120,6 +120,13 @@
       "when": 1795776000000,
       "tag": "0016_vendor_price_tier",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795862400000,
+      "tag": "0017_external_invite_tokens",
+      "breakpoints": true
     }
   ]
 }

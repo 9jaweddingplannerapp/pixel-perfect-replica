@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlan } from "@/hooks/use-plan";
 import { VendorFilters, useCategories, type Filters } from "@/components/vendor-filters";
-import { VendorCard, useVendorSearch } from "@/components/vendor-card";
+import { VendorCard, useVendorRatings, useVendorSearch } from "@/components/vendor-card";
 import { VendorActions } from "@/components/vendor-actions";
 import { ExternalVendorCard, ExternalVendorMailbox } from "@/components/external-vendor-mailbox";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Empty } from "@/components/page";
 import { searchExternalVendors, type ExternalVendor } from "@/lib/external-directory";
 import { emptySearchHint } from "@/lib/vendor-search";
 import { INVITE_STATUS_LABEL, nextInviteStatuses, type InviteStatus } from "@/lib/external-invites";
+import { inviteUrl } from "@/lib/invite-links";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId/vendors")({ component: PlanVendors });
 
@@ -48,6 +49,9 @@ function PlanVendors() {
     queryKey: ["saved", planId],
     queryFn: async () => (await supabase.from("saved_vendors").select("id, vendors(*)").eq("plan_id", planId)).data ?? [],
   });
+  const savedRatings = useVendorRatings(
+    (saved.data ?? []).map((s) => s.vendors?.id).filter((id): id is string => !!id),
+  );
   const invites = useQuery({
     queryKey: ["external-invites", planId],
     queryFn: async () => (await supabase.from("external_vendor_invites").select("*").eq("plan_id", planId).order("created_at", { ascending: false })).data ?? [],
@@ -56,6 +60,15 @@ function PlanVendors() {
   async function unsave(id: string) {
     await supabase.from("saved_vendors").delete().eq("id", id);
     qc.invalidateQueries({ queryKey: ["saved", planId] });
+  }
+
+  async function copyInviteLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(inviteUrl(token));
+      toast.success("RFP link copied — send it on WhatsApp or by SMS");
+    } catch {
+      toast.error("Could not copy the link — open the dispatch to see it.");
+    }
   }
 
   async function setInviteStatus(id: string, status: InviteStatus) {
@@ -92,7 +105,7 @@ function PlanVendors() {
             <h2 className="text-2xl font-semibold">Saved vendors</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {saved.data?.map((s) => s.vendors && (
-                <VendorCard key={s.id} v={s.vendors}>
+                <VendorCard key={s.id} v={s.vendors} rating={savedRatings.data?.[s.vendors.id]}>
                   <VendorActions vendor={s.vendors} planId={planId} />
                   <Button variant="ghost" size="sm" onClick={() => unsave(s.id)}>Remove</Button>
                 </VendorCard>
@@ -127,7 +140,7 @@ function PlanVendors() {
 
           {invites.data && invites.data.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="text-lg font-semibold">Mailbox dispatches</h2>
+              <h2 className="text-lg font-semibold">RFP dispatches</h2>
               <ul className="mt-2 divide-y divide-border text-sm">
                 {invites.data.map((i) => {
                   const status = i.status as InviteStatus;
@@ -139,7 +152,21 @@ function PlanVendors() {
                         <p className="text-xs text-muted-foreground">
                           {i.vendor_email} · {i.city ? `${i.city}, ` : ""}{i.state} · sent {new Date(i.created_at).toLocaleDateString()}
                         </p>
+                        {i.claimed_at && (
+                          <p className="text-xs font-medium text-primary">
+                            Claimed {new Date(i.claimed_at).toLocaleDateString()} · now a platform vendor
+                          </p>
+                        )}
+                        {i.notified_channels.length > 0 && (
+                          <p className="text-xs text-muted-foreground">Reached by {i.notified_channels.join(", ")}</p>
+                        )}
                       </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                      {i.invite_token && status !== "declined" && (
+                        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => copyInviteLink(i.invite_token)}>
+                          RFP link
+                        </Button>
+                      )}
                       {options.length > 0 ? (
                         <select
                           aria-label={`Update ${i.vendor_name} inquiry status`}
@@ -153,6 +180,7 @@ function PlanVendors() {
                       ) : (
                         <span className="rounded-full bg-accent px-2 py-0.5 text-xs">{INVITE_STATUS_LABEL[status]}</span>
                       )}
+                      </div>
                     </li>
                   );
                 })}

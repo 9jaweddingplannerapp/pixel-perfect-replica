@@ -395,10 +395,16 @@ export type Database = {
           budget_allocated: number | null
           category: string
           city: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          claimed_vendor_id: string | null
           client_id: string
           created_at: string
           id: string
+          invite_token: string
+          last_notified_at: string | null
           message: string
+          notified_channels: string[]
           plan_id: string
           state: string
           status: string
@@ -406,16 +412,23 @@ export type Database = {
           vendor_email: string
           vendor_name: string
           vendor_phone: string | null
+          viewed_at: string | null
           wedding_date: string | null
         }
         Insert: {
           budget_allocated?: number | null
           category: string
           city?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          claimed_vendor_id?: string | null
           client_id?: string
           created_at?: string
           id?: string
+          invite_token?: string
+          last_notified_at?: string | null
           message: string
+          notified_channels?: string[]
           plan_id: string
           state: string
           status?: string
@@ -423,16 +436,23 @@ export type Database = {
           vendor_email: string
           vendor_name: string
           vendor_phone?: string | null
+          viewed_at?: string | null
           wedding_date?: string | null
         }
         Update: {
           budget_allocated?: number | null
           category?: string
           city?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          claimed_vendor_id?: string | null
           client_id?: string
           created_at?: string
           id?: string
+          invite_token?: string
+          last_notified_at?: string | null
           message?: string
+          notified_channels?: string[]
           plan_id?: string
           state?: string
           status?: string
@@ -440,6 +460,7 @@ export type Database = {
           vendor_email?: string
           vendor_name?: string
           vendor_phone?: string | null
+          viewed_at?: string | null
           wedding_date?: string | null
         }
         Relationships: [
@@ -1156,11 +1177,14 @@ export type Database = {
         Args: { _vendor: string }
         Returns: string
       }
+      claim_external_invite: { Args: { _token: string }; Returns: Json }
       claim_plan: { Args: { _code: string }; Returns: string }
       create_plan_handoff: {
         Args: { _plan: string }
         Returns: Json
       }
+      decline_external_invite: { Args: { _token: string }; Returns: Json }
+      get_external_invite: { Args: { _token: string }; Returns: Json }
       get_platform_analytics: { Args: never; Returns: Json }
       has_role: {
         Args: {
@@ -1172,6 +1196,7 @@ export type Database = {
       is_booking_participant: { Args: { _booking: string }; Returns: boolean }
       is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
       lagos_day_start: { Args: never; Returns: string }
+      mark_external_invite_viewed: { Args: { _token: string }; Returns: Json }
       my_usage_today: { Args: { _plan: string }; Returns: Json }
       notify: {
         Args: {

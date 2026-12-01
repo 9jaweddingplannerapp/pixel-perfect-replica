@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +33,9 @@ export function useCategories() {
 
 export const selectClass = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
 
+/** Typing updates a local draft; the query only runs once the planner pauses. */
+export const KEYWORD_DEBOUNCE_MS = 350;
+
 const PILL = "rounded-full border px-3 py-1 text-xs transition-colors";
 const PILL_ON = "border-primary bg-primary text-primary-foreground";
 const PILL_OFF = "border-border text-muted-foreground hover:border-gold hover:text-foreground";
@@ -60,6 +63,17 @@ export function VendorFilters({
   const [more, setMore] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch });
 
+  // The search query key follows `value.q`. The input drives this draft so a full word
+  // costs one query instead of one per keystroke; chip resets flow back into the draft.
+  const [keyword, setKeyword] = useState(value.q ?? "");
+  useEffect(() => { setKeyword(value.q ?? ""); }, [value.q]);
+  useEffect(() => {
+    const typed = keyword.trim();
+    if (typed === (value.q ?? "")) return;
+    const timer = setTimeout(() => onChange({ ...value, q: typed || undefined }), KEYWORD_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [keyword, value, onChange]);
+
   const popular = POPULAR_CATEGORIES.filter((c) => categories.length === 0 || categories.includes(c));
   const filteredCategories = useMemo(
     () => categories.filter((c) => c.toLowerCase().includes(categorySearch.trim().toLowerCase())),
@@ -86,6 +100,7 @@ export function VendorFilters({
   }
 
   function reset() {
+    setKeyword("");
     onChange({});
     setCategorySearch("");
     setShowAllCategories(false);
@@ -98,8 +113,8 @@ export function VendorFilters({
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label="Search vendors by name or keyword"
-            value={value.q ?? ""}
-            onChange={(e) => set({ q: e.target.value || undefined })}
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
             placeholder="Search by name, speciality or keyword — small chops, aso oke, halal…"
             className="pl-9"
           />
