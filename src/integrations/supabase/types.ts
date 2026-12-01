@@ -1006,6 +1006,7 @@ export type Database = {
           phone: string | null
           planning_packages: string[]
           price_range: string | null
+          price_tier: string | null
           service_areas: string | null
           social_links: string[]
           social_verified: boolean
@@ -1027,6 +1028,7 @@ export type Database = {
           phone?: string | null
           planning_packages?: string[]
           price_range?: string | null
+          price_tier?: string | null
           service_areas?: string | null
           social_links?: string[]
           social_verified?: boolean
@@ -1048,6 +1050,7 @@ export type Database = {
           phone?: string | null
           planning_packages?: string[]
           price_range?: string | null
+          price_tier?: string | null
           service_areas?: string | null
           social_links?: string[]
           social_verified?: boolean

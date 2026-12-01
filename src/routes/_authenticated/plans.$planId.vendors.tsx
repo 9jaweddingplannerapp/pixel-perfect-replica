@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlan } from "@/hooks/use-plan";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Empty } from "@/components/page";
 import { searchExternalVendors, type ExternalVendor } from "@/lib/external-directory";
+import { emptySearchHint } from "@/lib/vendor-search";
 import { INVITE_STATUS_LABEL, nextInviteStatuses, type InviteStatus } from "@/lib/external-invites";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId/vendors")({ component: PlanVendors });
@@ -20,12 +21,29 @@ function PlanVendors() {
   const { planId } = Route.useParams();
   const qc = useQueryClient();
   const { data: plan } = usePlan(planId);
-  const [platformFilters, setPlatformFilters] = useState<Filters>({});
-  const [externalFilters, setExternalFilters] = useState<Filters>({});
+  const [filters, setFilters] = useState<Filters>({});
+  const [autoLocation, setAutoLocation] = useState(true);
   const [mailboxVendor, setMailboxVendor] = useState<ExternalVendor | null>(null);
   const cats = useCategories();
-  const search = useVendorSearch(platformFilters);
-  const externalResults = searchExternalVendors(externalFilters);
+  const search = useVendorSearch(filters);
+  const externalResults = searchExternalVendors(filters);
+
+  // The plan's own wedding location is the sensible starting point for vendor search.
+  useEffect(() => {
+    if (!plan || !autoLocation) return;
+    if (!plan.state && !plan.city) return;
+    setFilters((current) => (current.state || current.city ? current : { ...current, state: plan.state ?? undefined, city: plan.city ?? undefined }));
+  }, [plan, autoLocation]);
+
+  const planLocation = plan ? [plan.city, plan.state].filter(Boolean).join(", ") : "";
+  function showAllNigeria() {
+    setAutoLocation(false);
+    setFilters((current) => ({ ...current, state: undefined, city: undefined }));
+  }
+  function matchPlanLocation() {
+    setAutoLocation(true);
+    setFilters((current) => ({ ...current, state: plan?.state ?? undefined, city: plan?.city ?? undefined }));
+  }
   const saved = useQuery({
     queryKey: ["saved", planId],
     queryFn: async () => (await supabase.from("saved_vendors").select("id, vendors(*)").eq("plan_id", planId)).data ?? [],
@@ -49,6 +67,20 @@ function PlanVendors() {
 
   return (
     <div className="space-y-6">
+      {planLocation && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-2.5 text-sm">
+          <span>
+            {autoLocation && (filters.state || filters.city)
+              ? <>Showing vendors in your wedding location: <strong>{planLocation}</strong></>
+              : <>Your wedding is in <strong>{planLocation}</strong>.</>}
+          </span>
+          {autoLocation ? (
+            <button type="button" onClick={showAllNigeria} className="text-xs font-semibold text-primary underline">Show all Nigeria</button>
+          ) : (
+            <button type="button" onClick={matchPlanLocation} className="text-xs font-semibold text-primary underline">Match my wedding location</button>
+          )}
+        </div>
+      )}
       <Tabs defaultValue="platform">
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="platform">Platform Vendors</TabsTrigger>
@@ -70,11 +102,19 @@ function PlanVendors() {
           </section>
           <section>
             <h2 className="text-2xl font-semibold">Find registered vendors</h2>
-            <div className="mt-3"><VendorFilters value={platformFilters} onChange={setPlatformFilters} categories={cats.data ?? []} /></div>
+            <div className="mt-3">
+              <VendorFilters
+                value={filters}
+                onChange={setFilters}
+                categories={cats.data ?? []}
+                planLocation={plan}
+                resultCount={search.data?.length}
+              />
+            </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {search.data?.map((v) => <VendorCard key={v.id} v={v}><VendorActions vendor={v} planId={planId} /></VendorCard>)}
             </div>
-            {search.data?.length === 0 && <Empty title="No registered vendors match">Try widening your filters.</Empty>}
+            {search.data?.length === 0 && <Empty title="No registered vendors match">{emptySearchHint(filters)}</Empty>}
           </section>
         </TabsContent>
 
@@ -120,14 +160,27 @@ function PlanVendors() {
             </section>
           )}
 
-          <VendorFilters value={externalFilters} onChange={setExternalFilters} categories={cats.data ?? []} />
-          <p className="text-sm text-muted-foreground">{externalResults.length} external listing{externalResults.length === 1 ? "" : "s"} match your filters.</p>
+          <VendorFilters
+            value={filters}
+            onChange={setFilters}
+            categories={cats.data ?? []}
+            planLocation={plan}
+            resultCount={externalResults.length}
+            resultNoun={`external listing${externalResults.length === 1 ? "" : "s"}`}
+          />
+          <p className="text-sm text-muted-foreground">
+            External listings do not carry platform ratings or verification, so those two filters apply to the platform tab only.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {externalResults.map((v) => (
               <ExternalVendorCard key={v.id} vendor={v} onContact={() => setMailboxVendor(v)} />
             ))}
           </div>
-          {externalResults.length === 0 && <Empty title="No external listings match">Try Lagos, Abuja or Port Harcourt with a different category.</Empty>}
+          {externalResults.length === 0 && (
+            <Empty title="No external listings match">
+              {emptySearchHint({ ...filters, minRating: undefined, verifiedOnly: undefined })}
+            </Empty>
+          )}
         </TabsContent>
       </Tabs>
 

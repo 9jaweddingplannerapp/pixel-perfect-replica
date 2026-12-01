@@ -3,6 +3,8 @@
 // platform: cards carry the EXTERNAL RECOMMENDATION — NOT REGISTERED badge and the UI
 // tells couples to confirm every detail directly before paying. Contact details are
 // community-reported and must be confirmed before use.
+import { effectiveTier, type PriceTier } from "./vendor-search";
+
 export type ExternalVendor = {
   id: string;
   name: string;
@@ -51,17 +53,24 @@ export const EXTERNAL_VENDORS: ExternalVendor[] = [
   { id: "osogbo-sec-1", name: "Osun Event Security", category: "Security", state: "Osun", city: "Osogbo", phone: "+234 803 000 1601", email: "ops@osuneventsecurity.ng", summary: "Vetted event security, crowd control and parking marshals.", priceBand: "₦120,000 – ₦600,000" },
 ];
 
-export type ExternalFilters = { category?: string; state?: string; city?: string };
+export type ExternalFilters = { q?: string; category?: string; state?: string; city?: string; priceTier?: PriceTier };
 
-// Filters strictly by Nigerian category and state/city, like the platform directory.
+// Filters by the same keywords, category, location and price tier as the platform
+// directory, so one filter bar drives both tabs.
 export function searchExternalVendors(f: ExternalFilters): ExternalVendor[] {
   const city = f.city?.trim().toLowerCase();
-  return EXTERNAL_VENDORS.filter(
-    (v) =>
-      (!f.category || v.category === f.category) &&
-      (!f.state || v.state === f.state) &&
-      (!city || v.city.toLowerCase().includes(city)),
-  );
+  const term = f.q?.trim().toLowerCase();
+  return EXTERNAL_VENDORS.filter((v) => {
+    if (f.category && v.category !== f.category) return false;
+    if (f.state && v.state !== f.state) return false;
+    if (city && !v.city.toLowerCase().includes(city)) return false;
+    if (f.priceTier && effectiveTier({ price_range: v.priceBand }) !== f.priceTier) return false;
+    if (term) {
+      const haystack = [v.name, v.category, v.summary, v.city, v.state, v.priceBand].join(" ").toLowerCase();
+      if (!haystack.includes(term)) return false;
+    }
+    return true;
+  });
 }
 
 export function externalCategories(): string[] {

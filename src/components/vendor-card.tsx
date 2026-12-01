@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Filters } from "./vendor-filters";
+import { effectiveTier } from "@/lib/vendor-search";
 
 export function useVendorSearch(f: Filters) {
   return useQuery({
@@ -14,6 +15,11 @@ export function useVendorSearch(f: Filters) {
       if (f.state) q = q.eq("state", f.state);
       if (f.city) q = q.ilike("city", `%${f.city}%`);
       if (f.area) q = q.ilike("service_areas", `%${f.area}%`);
+      if (f.verifiedOnly) q = q.eq("social_verified", true);
+      if (f.q?.trim()) {
+        const term = f.q.trim().replace(/[%,()]/g, " ");
+        q = q.or(`business_name.ilike.%${term}%,description.ilike.%${term}%,service_areas.ilike.%${term}%,price_range.ilike.%${term}%,city.ilike.%${term}%`);
+      }
       if (f.date) {
         // Dates the vendor blocked as booked off-platform are hidden from that day's search.
         const { data: busy, error: busyError } = await supabase.from("vendor_busy_dates").select("vendor_id").eq("date", f.date);
@@ -23,7 +29,29 @@ export function useVendorSearch(f: Filters) {
       }
       const { data, error } = await q;
       if (error) throw error;
-      return data;
+
+      let rows = data ?? [];
+      if (f.priceTier) rows = rows.filter((v) => effectiveTier(v) === f.priceTier);
+
+      if (f.minRating) {
+        if (!rows.length) return rows;
+        const { data: reviews, error: reviewError } = await supabase
+          .from("vendor_reviews")
+          .select("vendor_id, rating")
+          .in("vendor_id", rows.map((v) => v.id));
+        if (reviewError) throw reviewError;
+        const totals = new Map<string, { sum: number; count: number }>();
+        for (const review of reviews ?? []) {
+          const current = totals.get(review.vendor_id) ?? { sum: 0, count: 0 };
+          totals.set(review.vendor_id, { sum: current.sum + review.rating, count: current.count + 1 });
+        }
+        rows = rows.filter((v) => {
+          const rating = totals.get(v.id);
+          return !!rating && rating.sum / rating.count >= f.minRating!;
+        });
+      }
+
+      return rows;
     },
   });
 }

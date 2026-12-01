@@ -22,6 +22,8 @@ import { autoApprovalDeadline, countdownProgress, secondsUntil, validateSocialLi
 import { downloadVendorPackage } from "@/lib/package";
 import { NG_BANKS, PLANNER_PACKAGES, validAccountNumber } from "@/lib/planner";
 import { VendorBlackouts } from "@/components/vendor-blackouts";
+import { selectClass } from "@/components/vendor-filters";
+import { PRICE_TIERS } from "@/lib/vendor-search";
 import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
@@ -156,7 +158,7 @@ function VendorDash() {
     queryFn: async () => (await supabase.from("wedding_plans").select("*").eq("planner_id", vendor.data!.id).order("created_at", { ascending: false })).data ?? [],
   });
   const [form, setForm] = useState({
-    business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", social: "",
+    business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", price_tier: "", social: "",
     cac: "", years: "",
   });
   const [bank, setBankState] = useState({ bank_name: "", account_number: "", account_name: "" });
@@ -166,7 +168,7 @@ function VendorDash() {
     if (v) {
       setForm({
         business_name: v.business_name, description: v.description ?? "", city: v.city ?? "", state: v.state ?? "",
-        service_areas: v.service_areas ?? "", price_range: v.price_range ?? "", social: v.social_links.join(", "),
+        service_areas: v.service_areas ?? "", price_range: v.price_range ?? "", price_tier: v.price_tier ?? "", social: v.social_links.join(", "),
         cac: v.cac_number ?? "", years: v.years_experience == null ? "" : String(v.years_experience),
       });
       setPackages(v.planning_packages ?? []);
@@ -205,7 +207,7 @@ function VendorDash() {
     const startVerification = v!.status === "pending" && !v!.social_verified;
     const { error } = await supabase.from("vendors").update({
       business_name: form.business_name, description: form.description, city: form.city, state: form.state,
-      service_areas: form.service_areas, price_range: form.price_range || null,
+      service_areas: form.service_areas, price_range: form.price_range || null, price_tier: form.price_tier || null,
       social_links: valid,
       ...(isPlanner ? { cac_number: form.cac.trim() || null, years_experience: years, planning_packages: packages } : {}),
       ...(startVerification ? { social_verified: true, auto_approval_at: autoApprovalDeadline() } : {}),
@@ -373,7 +375,15 @@ function VendorDash() {
             <div><Label>City</Label><Input value={form.city} onChange={set("city")} /></div>
             <div><Label>State</Label><Input value={form.state} onChange={set("state")} /></div>
             <div className="sm:col-span-2"><Label>Service areas</Label><Input value={form.service_areas} onChange={set("service_areas")} /></div>
-            <div className="sm:col-span-2"><Label>Prices / price range</Label><Input value={form.price_range} onChange={set("price_range")} placeholder="e.g. ₦150,000 – ₦400,000" /></div>
+            <div><Label>Prices / price range</Label><Input value={form.price_range} onChange={set("price_range")} placeholder="e.g. ₦150,000 – ₦400,000" /></div>
+            <div>
+              <Label>Price tier</Label>
+              <select className={selectClass} value={form.price_tier} onChange={(e) => setForm({ ...form, price_tier: e.target.value })}>
+                <option value="">Not set</option>
+                {PRICE_TIERS.map((t) => <option key={t.id} value={t.id}>{t.symbol} {t.label} — {t.hint}</option>)}
+              </select>
+              <p className="mt-1 text-[11px] text-muted-foreground">Used by the couple's budget filter.</p>
+            </div>
             <div className="sm:col-span-2 rounded-xl border border-border bg-secondary/40 p-3">
               <p className="text-sm font-semibold">Payout account</p>
               <p className="text-xs text-muted-foreground">Where couples and planners transfer deposits and balances. Nigerian bank transfers only.</p>

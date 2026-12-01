@@ -25,3 +25,4 @@
 - Vendor payout details live in `vendor_payout_accounts` (never on `vendors`, which is public): RLS allows the owner, admins, and couples/planners with a booking for that vendor. `src/lib/package.ts` reads them separately. The platform never collects or holds funds.
 - Vendor blackout dates live in `vendor_unavailability` (owner-only RLS); public search reads only the `vendor_busy_dates` view (vendor_id + date) and hides blocked vendors for that date.
 - The admin portal (`/admin/*`) uses `AdminShell`, not `DashboardShell`; metrics come from the `get_platform_analytics()` RPC, and admin reads rely on `system_admin` SELECT policies. Admin writes stay behind `has_role` checks in definer functions.
+- Vendor search filters (`Filters` in `src/components/vendor-filters.tsx`) are shared by `/vendors` and the in-plan vendor tab. Price tier is `vendors.price_tier` with a parsing fallback in `src/lib/vendor-search.ts`; the plan tab pre-fills state/city from the plan.
