@@ -21,23 +21,40 @@ without an admin step. RLS and the daily plan-edit limit are unchanged.
 
 Planner package vocabulary lives in `src/lib/planner.ts` (`PLANNER_PACKAGES`).
 
-## 2. Payout details (migration `0013`)
+## 2. Payout details (migrations `0013`, `0014`)
 
-`vendors` gained:
+`vendors` gained `cac_number`, `years_experience` and `planning_packages` (planner
+credentials). Payout details were first added as columns there, then moved because
+`vendors` is publicly readable for approved profiles.
 
-- `bank_name`, `account_number`, `account_name` — the Nigerian account clients pay into.
-- `cac_number`, `years_experience`, `planning_packages` — planner credentials.
+They now live in **`vendor_payout_accounts`** (`vendor_id` PK, `bank_name`,
+`account_number` with a 10-digit NUBAN check, `account_name`, `updated_at`). RLS:
 
-`account_number` is constrained to 10 digits (NUBAN) or `NULL`. Vendors edit these on
-the **Profile** tab; the **Payments** tab shows the current payout account or asks for
-one. Both printable documents (`src/lib/package.ts`) now carry a payment destination:
+| Who | Access |
+| :--- | :--- |
+| Anonymous | none — `anon` has no privilege on the table |
+| Vendor owner | read and write their own row |
+| Couple or planner with a booking for that vendor | read (`owns_plan(booking.plan_id)` or `booking.client_id`) |
+| `system_admin` | read |
 
-- The couple's package gains a **Where to pay** table (bank, account number, account
-  name, balance per contracted vendor).
+Saving a vendor is not enough to reveal the account; a booking must exist. Vendors edit
+the account on the **Profile** tab and see it on **Payments**. `src/lib/package.ts`
+fetches payouts separately (RLS filters them) and prints them:
+
+- The couple's package gains a **Where to pay** table for contracted vendors only.
 - The vendor's client dossier prints its own payout account in the header.
 
-The platform never collects or holds funds; the transfers stay direct between client
-and vendor.
+The platform never collects or holds funds; transfers stay direct.
+
+## 2b. Blackout dates (migration `0014`)
+
+`vendor_unavailability` (`vendor_id`, `date`, private `reason`, unique per vendor/day)
+is managed from the vendor **Calendar** tab. RLS is owner-only plus admin read.
+
+Search reads the **`vendor_busy_dates`** view (`vendor_id`, `date` only, no reason),
+which is granted to `anon` and `authenticated`. The public vendor search gained an
+**Available on** date filter; vendors with a blocked date are excluded from that day's
+results (`src/components/vendor-card.tsx`).
 
 ## 3. Booking attribution between couple, planner and vendor
 
@@ -67,21 +84,21 @@ audit trail, not the couple identity. The couple is `wedding_plans.couple_user_i
 
 From the audit, in rough priority order:
 
-1. **Vendor blackout dates** — `unavailability_dates` table and date-aware search so
-   off-platform bookings stop showing as available.
-2. **Timeline vendor tagging** — `plan_timeline.vendor_id` / `booking_id` plus a
+1. **Timeline vendor tagging** — `plan_timeline.vendor_id` / `booking_id` plus a
    day-of call sheet export per vendor.
-3. **Milestone invoicing** — deposit / milestone / balance schedule with due dates on
+2. **Milestone invoicing** — deposit / milestone / balance schedule with due dates on
    top of the existing `agreed_fee` / `amount_received` tracker.
-4. **Planner inquiry desk** — one inbox across every client plan for external vendor
+3. **Planner inquiry desk** — one inbox across every client plan for external vendor
    invites.
-5. **Vendor team view per plan** — confirmed, pending and external vendors with budget
+4. **Vendor team view per plan** — confirmed, pending and external vendors with budget
    allocation vs quote in one place.
+5. **Configurable budget weights** — starter allocations still live in
+   `src/lib/budget.ts`; see `docs/admin-portal.md`.
 
 ## 5. Verification notes
 
-- Apply `drizzle/migrations/0013_vendor_planner_onboarding.sql` to the project
-  (`cgrobpzgtoztiwgjcacy`) before deploying; the UI reads the new columns.
-- `npx drizzle-kit check` must list 14 migrations.
+- Apply `0013`, `0014` and `0015` to the project (`cgrobpzgtoztiwgjcacy`) before
+  deploying; the UI reads the new columns, tables and RPCs.
+- `npx drizzle-kit check` must pass with 16 migrations.
 - Build first (it regenerates `src/routeTree.gen.ts` for `/register/planner`), then
   `npx tsc --noEmit`.

@@ -22,4 +22,6 @@
 - Reviews: one per COMPLETED booking in `vendor_reviews`; `vendor_reviews_guard` trigger enforces completion and limits vendors to editing `vendor_reply` only.
 - Event Planners onboard at `/register/planner`; `handle_new_user()` gives them the `vendor` role and guarantees the `Event Planner` category. Never offer `Event Planner` as a plain vendor category.
 - Booking attribution: `bookings.planner_id` and `planner_name` are filled from `wedding_plans.planner_id` by `bookings_plan_attribution` and are immutable in `bookings_guard`. `client_id` stays the account that requested the booking.
-- Vendor payout details (`bank_name`, 10-digit `account_number`, `account_name`) live on `vendors` and are printed by `src/lib/package.ts`. The platform never collects or holds funds.
+- Vendor payout details live in `vendor_payout_accounts` (never on `vendors`, which is public): RLS allows the owner, admins, and couples/planners with a booking for that vendor. `src/lib/package.ts` reads them separately. The platform never collects or holds funds.
+- Vendor blackout dates live in `vendor_unavailability` (owner-only RLS); public search reads only the `vendor_busy_dates` view (vendor_id + date) and hides blocked vendors for that date.
+- The admin portal (`/admin/*`) uses `AdminShell`, not `DashboardShell`; metrics come from the `get_platform_analytics()` RPC, and admin reads rely on `system_admin` SELECT policies. Admin writes stay behind `has_role` checks in definer functions.

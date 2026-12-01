@@ -27,6 +27,13 @@ import { Route as RegisterPlannerRouteImport } from './routes/register.planner'
 import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
 import { Route as VendorsIndexRouteImport } from './routes/vendors.index'
 import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminBookingsRouteImport } from './routes/_authenticated/admin.bookings'
+import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
+import { Route as AuthenticatedAdminPlannersRouteImport } from './routes/_authenticated/admin.planners'
+import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
+import { Route as AuthenticatedAdminVendorsRouteImport } from './routes/_authenticated/admin.vendors'
+import { Route as AuthenticatedAdminWeddingsRouteImport } from './routes/_authenticated/admin.weddings'
 import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authenticated/plans.index'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
 import { Route as AuthenticatedPlansNewRouteImport } from './routes/_authenticated/plans.new'
@@ -133,6 +140,47 @@ const VendorsVendorIdRoute = VendorsVendorIdRouteImport.update({
   path: '/vendors/$vendorId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminBookingsRoute =
+  AuthenticatedAdminBookingsRouteImport.update({
+    id: '/bookings',
+    path: '/bookings',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminCategoriesRoute =
+  AuthenticatedAdminCategoriesRouteImport.update({
+    id: '/categories',
+    path: '/categories',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPlannersRoute =
+  AuthenticatedAdminPlannersRouteImport.update({
+    id: '/planners',
+    path: '/planners',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSystemRoute =
+  AuthenticatedAdminSystemRouteImport.update({
+    id: '/system',
+    path: '/system',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminVendorsRoute =
+  AuthenticatedAdminVendorsRouteImport.update({
+    id: '/vendors',
+    path: '/vendors',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminWeddingsRoute =
+  AuthenticatedAdminWeddingsRouteImport.update({
+    id: '/weddings',
+    path: '/weddings',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedPlansIndexRoute = AuthenticatedPlansIndexRouteImport.update({
   id: '/plans/',
   path: '/plans/',
@@ -236,7 +284,7 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
@@ -246,8 +294,15 @@ export interface FileRoutesByFullPath {
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
+  '/admin/bookings': typeof AuthenticatedAdminBookingsRoute
+  '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/admin/planners': typeof AuthenticatedAdminPlannersRoute
+  '/admin/system': typeof AuthenticatedAdminSystemRoute
+  '/admin/vendors': typeof AuthenticatedAdminVendorsRoute
+  '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/plans/new': typeof AuthenticatedPlansNewRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
   '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
   '/plans/$planId/aso-ebi': typeof AuthenticatedPlansPlanIdAsoEbiRoute
@@ -271,7 +326,6 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/admin': typeof AuthenticatedAdminRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
@@ -281,7 +335,14 @@ export interface FileRoutesByTo {
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register': typeof RegisterIndexRoute
   '/vendors': typeof VendorsIndexRoute
+  '/admin/bookings': typeof AuthenticatedAdminBookingsRoute
+  '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/admin/planners': typeof AuthenticatedAdminPlannersRoute
+  '/admin/system': typeof AuthenticatedAdminSystemRoute
+  '/admin/vendors': typeof AuthenticatedAdminVendorsRoute
+  '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/plans/new': typeof AuthenticatedPlansNewRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
   '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
   '/plans/$planId/aso-ebi': typeof AuthenticatedPlansPlanIdAsoEbiRoute
@@ -307,7 +368,7 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
@@ -317,8 +378,15 @@ export interface FileRoutesById {
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
+  '/_authenticated/admin/bookings': typeof AuthenticatedAdminBookingsRoute
+  '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/_authenticated/admin/planners': typeof AuthenticatedAdminPlannersRoute
+  '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
+  '/_authenticated/admin/vendors': typeof AuthenticatedAdminVendorsRoute
+  '/_authenticated/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/_authenticated/plans/new': typeof AuthenticatedPlansNewRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
   '/_authenticated/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
   '/_authenticated/plans/$planId/aso-ebi': typeof AuthenticatedPlansPlanIdAsoEbiRoute
@@ -354,8 +422,15 @@ export interface FileRouteTypes {
     | '/vendors/$vendorId'
     | '/register/'
     | '/vendors/'
+    | '/admin/bookings'
+    | '/admin/categories'
+    | '/admin/planners'
+    | '/admin/system'
+    | '/admin/vendors'
+    | '/admin/weddings'
     | '/plans/$planId'
     | '/plans/new'
+    | '/admin/'
     | '/plans/'
     | '/plans/$planId/ai'
     | '/plans/$planId/aso-ebi'
@@ -379,7 +454,6 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/reset-password'
-    | '/admin'
     | '/settings'
     | '/vendor'
     | '/claim/$code'
@@ -389,7 +463,14 @@ export interface FileRouteTypes {
     | '/vendors/$vendorId'
     | '/register'
     | '/vendors'
+    | '/admin/bookings'
+    | '/admin/categories'
+    | '/admin/planners'
+    | '/admin/system'
+    | '/admin/vendors'
+    | '/admin/weddings'
     | '/plans/new'
+    | '/admin'
     | '/plans'
     | '/plans/$planId/ai'
     | '/plans/$planId/aso-ebi'
@@ -424,8 +505,15 @@ export interface FileRouteTypes {
     | '/vendors/$vendorId'
     | '/register/'
     | '/vendors/'
+    | '/_authenticated/admin/bookings'
+    | '/_authenticated/admin/categories'
+    | '/_authenticated/admin/planners'
+    | '/_authenticated/admin/system'
+    | '/_authenticated/admin/vendors'
+    | '/_authenticated/admin/weddings'
     | '/_authenticated/plans/$planId'
     | '/_authenticated/plans/new'
+    | '/_authenticated/admin/'
     | '/_authenticated/plans/'
     | '/_authenticated/plans/$planId/ai'
     | '/_authenticated/plans/$planId/aso-ebi'
@@ -588,6 +676,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VendorsVendorIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/bookings': {
+      id: '/_authenticated/admin/bookings'
+      path: '/bookings'
+      fullPath: '/admin/bookings'
+      preLoaderRoute: typeof AuthenticatedAdminBookingsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/categories': {
+      id: '/_authenticated/admin/categories'
+      path: '/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AuthenticatedAdminCategoriesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/planners': {
+      id: '/_authenticated/admin/planners'
+      path: '/planners'
+      fullPath: '/admin/planners'
+      preLoaderRoute: typeof AuthenticatedAdminPlannersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/system': {
+      id: '/_authenticated/admin/system'
+      path: '/system'
+      fullPath: '/admin/system'
+      preLoaderRoute: typeof AuthenticatedAdminSystemRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/vendors': {
+      id: '/_authenticated/admin/vendors'
+      path: '/vendors'
+      fullPath: '/admin/vendors'
+      preLoaderRoute: typeof AuthenticatedAdminVendorsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/weddings': {
+      id: '/_authenticated/admin/weddings'
+      path: '/weddings'
+      fullPath: '/admin/weddings'
+      preLoaderRoute: typeof AuthenticatedAdminWeddingsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/plans/': {
       id: '/_authenticated/plans/'
       path: '/plans'
@@ -703,6 +840,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminBookingsRoute: typeof AuthenticatedAdminBookingsRoute
+  AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
+  AuthenticatedAdminPlannersRoute: typeof AuthenticatedAdminPlannersRoute
+  AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
+  AuthenticatedAdminVendorsRoute: typeof AuthenticatedAdminVendorsRoute
+  AuthenticatedAdminWeddingsRoute: typeof AuthenticatedAdminWeddingsRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminBookingsRoute: AuthenticatedAdminBookingsRoute,
+  AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
+  AuthenticatedAdminPlannersRoute: AuthenticatedAdminPlannersRoute,
+  AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
+  AuthenticatedAdminVendorsRoute: AuthenticatedAdminVendorsRoute,
+  AuthenticatedAdminWeddingsRoute: AuthenticatedAdminWeddingsRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
 interface AuthenticatedPlansPlanIdRouteChildren {
   AuthenticatedPlansPlanIdAiRoute: typeof AuthenticatedPlansPlanIdAiRoute
   AuthenticatedPlansPlanIdAsoEbiRoute: typeof AuthenticatedPlansPlanIdAsoEbiRoute
@@ -747,7 +907,7 @@ const AuthenticatedPlansPlanIdRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRouteWithChildren
@@ -756,7 +916,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRouteWithChildren,

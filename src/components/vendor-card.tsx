@@ -14,6 +14,13 @@ export function useVendorSearch(f: Filters) {
       if (f.state) q = q.eq("state", f.state);
       if (f.city) q = q.ilike("city", `%${f.city}%`);
       if (f.area) q = q.ilike("service_areas", `%${f.area}%`);
+      if (f.date) {
+        // Dates the vendor blocked as booked off-platform are hidden from that day's search.
+        const { data: busy, error: busyError } = await supabase.from("vendor_busy_dates").select("vendor_id").eq("date", f.date);
+        if (busyError) throw busyError;
+        const ids = [...new Set((busy ?? []).map((b) => b.vendor_id))];
+        if (ids.length) q = q.not("id", "in", `(${ids.join(",")})`);
+      }
       const { data, error } = await q;
       if (error) throw error;
       return data;

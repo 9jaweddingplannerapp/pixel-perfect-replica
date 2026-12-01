@@ -55,9 +55,6 @@ type VendorContact = {
   city?: string | null;
   state?: string | null;
   categories?: string[] | null;
-  bank_name?: string | null;
-  account_number?: string | null;
-  account_name?: string | null;
 };
 
 type PlanSummary = {
@@ -71,6 +68,7 @@ type PlanSummary = {
 
 type Booking = {
   id: string;
+  vendor_id: string;
   service: string;
   status: string;
   requested_at: string | null;
@@ -90,8 +88,8 @@ export async function downloadPlanPackage(planId: string) {
     supabase.from("tasks").select("*").eq("plan_id", planId).order("due_date"),
     supabase.from("guests").select("*").eq("plan_id", planId).order("name"),
     supabase.from("team_members").select("*").eq("plan_id", planId).order("name"),
-    supabase.from("bookings").select("*, vendors!bookings_vendor_id_fkey(business_name, phone, city, state, bank_name, account_number, account_name)").eq("plan_id", planId),
-    supabase.from("saved_vendors").select("vendors(business_name, phone, city, state, categories, bank_name, account_number, account_name)").eq("plan_id", planId),
+    supabase.from("bookings").select("*, vendors!bookings_vendor_id_fkey(business_name, phone, city, state)").eq("plan_id", planId),
+    supabase.from("saved_vendors").select("vendors(business_name, phone, city, state, categories)").eq("plan_id", planId),
   ]);
   if (plan.error || !plan.data) throw new Error("Could not load plan");
 
@@ -122,16 +120,26 @@ export async function downloadPlanPackage(planId: string) {
       money(Math.max(0, Number(b.agreed_fee ?? 0) - Number(b.amount_received)), c),
     ]);
 
+  // Payout accounts are readable only for vendors this plan has actually booked.
+  const vendorIds = [...new Set(bookingRows.map((b) => b.vendor_id))];
+  const payouts = vendorIds.length
+    ? (await supabase.from("vendor_payout_accounts").select("*").in("vendor_id", vendorIds)).data ?? []
+    : [];
+  const payoutByVendor = new Map(payouts.map((p) => [p.vendor_id, p]));
+
   const payoutRows = bookingRows
-    .filter((b) => ["CONFIRMED", "IN_PROGRESS", "COMPLETED"].includes(b.status) && !!b.vendors?.account_number)
-    .map((b) => [
-      b.vendors?.business_name ?? "Vendor",
-      b.service,
-      b.vendors?.bank_name ?? "—",
-      b.vendors?.account_number ?? "—",
-      b.vendors?.account_name ?? "—",
-      money(Math.max(0, Number(b.agreed_fee ?? 0) - Number(b.amount_received)), c),
-    ]);
+    .filter((b) => ["CONFIRMED", "IN_PROGRESS", "COMPLETED"].includes(b.status) && payoutByVendor.has(b.vendor_id))
+    .map((b) => {
+      const account = payoutByVendor.get(b.vendor_id)!;
+      return [
+        b.vendors?.business_name ?? "Vendor",
+        b.service,
+        account.bank_name,
+        account.account_number,
+        account.account_name,
+        money(Math.max(0, Number(b.agreed_fee ?? 0) - Number(b.amount_received)), c),
+      ];
+    });
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.couple_names)} — Wedding Package</title>
 <style>${STYLE}</style></head><body>
@@ -210,7 +218,7 @@ ${table(["Name", "Role", "Responsibilities"], (team.data ?? []).map((t) => [t.na
 // Builds the vendor's printable client dossier: booked couples, contracted services,
 // appointments and the payment audit per client.
 export async function downloadVendorPackage(vendorId: string) {
-  const [vendor, bookings, appointments, services] = await Promise.all([
+  const [vendor, bookings, appointments, services, payoutResult] = await Promise.all([
     supabase.from("vendors").select("*").eq("id", vendorId).single(),
     supabase
       .from("bookings")
@@ -219,6 +227,7 @@ export async function downloadVendorPackage(vendorId: string) {
       .order("wedding_date"),
     supabase.from("appointments").select("*, bookings(couple_names)").eq("vendor_id", vendorId).order("starts_at"),
     supabase.from("vendor_services").select("*").eq("vendor_id", vendorId).order("category"),
+    supabase.from("vendor_payout_accounts").select("*").eq("vendor_id", vendorId).maybeSingle(),
   ]);
   if (vendor.error || !vendor.data) throw new Error("Could not load vendor profile");
 
@@ -256,8 +265,9 @@ export async function downloadVendorPackage(vendorId: string) {
     ];
   });
 
-  const payout = v.bank_name && v.account_number && v.account_name
-    ? `${v.bank_name} · ${v.account_number} · ${v.account_name}`
+  const account = payoutResult.data;
+  const payout = account
+    ? `${account.bank_name} · ${account.account_number} · ${account.account_name}`
     : "No payout account on file yet — add one on the Profile tab of your dashboard.";
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(v.business_name)} — Client Package</title>

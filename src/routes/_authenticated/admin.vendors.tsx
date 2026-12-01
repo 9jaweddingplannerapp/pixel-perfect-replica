@@ -1,0 +1,126 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AdminPage } from "@/components/admin-shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { niceDate } from "@/lib/ng";
+
+export const Route = createFileRoute("/_authenticated/admin/vendors")({
+  validateSearch: (search: Record<string, unknown>): { q?: string; status?: string } => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+    status: typeof search.status === "string" ? search.status : undefined,
+  }),
+  component: VendorDesk,
+});
+
+const STATUSES = ["all", "pending", "approved", "declined"] as const;
+
+function VendorDesk() {
+  const { q, status = "all" } = Route.useSearch();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const vendors = useQuery({
+    queryKey: ["admin-vendors", q, status],
+    queryFn: async () => {
+      let query = supabase.from("vendors").select("*").order("created_at", { ascending: false }).limit(200);
+      if (status !== "all") query = query.eq("status", status);
+      if (q) query = query.ilike("business_name", `%${q}%`);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const payouts = useQuery({
+    queryKey: ["admin-payouts"],
+    queryFn: async () => (await supabase.from("vendor_payout_accounts").select("*")).data ?? [],
+  });
+  const payoutFor = (vendorId: string) => payouts.data?.find((p) => p.vendor_id === vendorId);
+
+  async function setStatus(id: string, next: "approved" | "declined" | "pending") {
+    const reason = next === "declined" ? prompt("Reason for declining (the vendor is notified)") : null;
+    if (next === "declined" && !reason) return;
+    const { error } = await supabase.from("vendors").update({ status: next, decline_reason: reason }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(`Vendor set to ${next}`);
+    qc.invalidateQueries({ queryKey: ["admin-vendors"] });
+    qc.invalidateQueries({ queryKey: ["platform-analytics"] });
+  }
+
+  return (
+    <AdminPage
+      title="Vendors & verification"
+      subtitle="Approve, decline or reopen applications. Payout accounts are visible only to admins, the owner, and couples who booked them."
+      actions={
+        <Input
+          defaultValue={q ?? ""}
+          placeholder="Search business name"
+          className="w-56"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") navigate({ to: "/admin/vendors", search: { q: (e.target as HTMLInputElement).value || undefined, status: status === "all" ? undefined : status } });
+          }}
+        />
+      }
+    >
+      <div className="mb-4 flex flex-wrap gap-2">
+        {STATUSES.map((s) => (
+          <Button
+            key={s}
+            size="sm"
+            variant={status === s ? "default" : "outline"}
+            onClick={() => navigate({ to: "/admin/vendors", search: { q, status: s === "all" ? undefined : s } })}
+            className="capitalize"
+          >
+            {s}
+          </Button>
+        ))}
+      </div>
+
+      {vendors.isLoading && <p className="text-muted-foreground">Loading vendors…</p>}
+      {vendors.data?.length === 0 && <p className="text-muted-foreground">No vendors match this filter.</p>}
+
+      <div className="space-y-3">
+        {vendors.data?.map((v) => {
+          const payout = payoutFor(v.id);
+          return (
+            <div key={v.id} className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-display text-xl">{v.business_name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {(v.categories ?? []).join(", ")} · {[v.city, v.state].filter(Boolean).join(", ") || "No location"} · {v.phone ?? "No phone"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {v.status} · joined {niceDate(v.created_at)} · {v.social_verified ? "social verified" : "not verified"}
+                    {v.cac_number && ` · CAC ${v.cac_number}`}
+                    {v.years_experience != null && ` · ${v.years_experience} yrs`}
+                  </p>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-xs ${v.status === "approved" ? "bg-accent" : v.status === "declined" ? "bg-destructive/10 text-destructive" : "bg-secondary"}`}>{v.status}</span>
+              </div>
+              {v.description && <p className="mt-2 line-clamp-2 text-sm">{v.description}</p>}
+              {!!v.social_links?.length && (
+                <div className="mt-1 flex flex-wrap gap-2 text-xs">
+                  {v.social_links.map((s) => <a key={s} href={s} target="_blank" rel="noreferrer" className="text-primary underline">{s}</a>)}
+                </div>
+              )}
+              {payout && (
+                <p className="mt-2 rounded-lg bg-secondary/50 px-3 py-1.5 text-xs">
+                  <span className="font-semibold">Payout:</span> {payout.bank_name} · {payout.account_number} · {payout.account_name}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {v.status !== "approved" && <Button size="sm" onClick={() => setStatus(v.id, "approved")}>Approve</Button>}
+                {v.status !== "declined" && <Button size="sm" variant="outline" onClick={() => setStatus(v.id, "declined")}>Decline</Button>}
+                {v.status !== "pending" && <Button size="sm" variant="ghost" onClick={() => setStatus(v.id, "pending")}>Reopen</Button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </AdminPage>
+  );
+}

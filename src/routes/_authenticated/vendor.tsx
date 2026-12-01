@@ -20,7 +20,8 @@ import { BOOKING_STATUS_LABEL, niceDate } from "@/lib/ng";
 import { vendorNextStatuses, type BookingStatus } from "@/lib/booking-rules";
 import { autoApprovalDeadline, countdownProgress, secondsUntil, validateSocialLinks } from "@/lib/vendor-verification";
 import { downloadVendorPackage } from "@/lib/package";
-import { NG_BANKS, PLANNER_PACKAGES, hasPayoutAccount, validAccountNumber } from "@/lib/planner";
+import { NG_BANKS, PLANNER_PACKAGES, validAccountNumber } from "@/lib/planner";
+import { VendorBlackouts } from "@/components/vendor-blackouts";
 import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
@@ -138,6 +139,11 @@ function VendorDash() {
     enabled: !!user,
     queryFn: async () => (await supabase.from("vendors").select("*").eq("user_id", user!.id).maybeSingle()).data,
   });
+  const payout = useQuery({
+    queryKey: ["my-payout", vendor.data?.id],
+    enabled: !!vendor.data,
+    queryFn: async () => (await supabase.from("vendor_payout_accounts").select("*").eq("vendor_id", vendor.data!.id).maybeSingle()).data,
+  });
   const bookings = useQuery({
     queryKey: ["vendor-bookings", vendor.data?.id],
     enabled: !!vendor.data,
@@ -151,8 +157,9 @@ function VendorDash() {
   });
   const [form, setForm] = useState({
     business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", social: "",
-    bank_name: "", account_number: "", account_name: "", cac: "", years: "",
+    cac: "", years: "",
   });
+  const [bank, setBankState] = useState({ bank_name: "", account_number: "", account_name: "" });
   const [packages, setPackages] = useState<string[]>([]);
   useEffect(() => {
     const v = vendor.data;
@@ -160,12 +167,15 @@ function VendorDash() {
       setForm({
         business_name: v.business_name, description: v.description ?? "", city: v.city ?? "", state: v.state ?? "",
         service_areas: v.service_areas ?? "", price_range: v.price_range ?? "", social: v.social_links.join(", "),
-        bank_name: v.bank_name ?? "", account_number: v.account_number ?? "", account_name: v.account_name ?? "",
         cac: v.cac_number ?? "", years: v.years_experience == null ? "" : String(v.years_experience),
       });
       setPackages(v.planning_packages ?? []);
     }
   }, [vendor.data]);
+  useEffect(() => {
+    const p = payout.data;
+    setBankState({ bank_name: p?.bank_name ?? "", account_number: p?.account_number ?? "", account_name: p?.account_name ?? "" });
+  }, [payout.data]);
 
   if (vendor.isLoading) return <p className="p-8">Loading…</p>;
   const v = vendor.data;
@@ -185,10 +195,10 @@ function VendorDash() {
     const { valid, invalid } = validateSocialLinks(form.social);
     if (valid.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link so we can verify your business.");
     if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
-    const bankStarted = !!(form.bank_name.trim() || form.account_number.trim() || form.account_name.trim());
+    const bankStarted = !!(bank.bank_name.trim() || bank.account_number.trim() || bank.account_name.trim());
     if (bankStarted) {
-      if (!form.bank_name.trim() || !form.account_name.trim()) return toast.error("Add the bank name and account name that match your account number.");
-      if (!validAccountNumber(form.account_number)) return toast.error("Account number must be exactly 10 digits.");
+      if (!bank.bank_name.trim() || !bank.account_name.trim()) return toast.error("Add the bank name and account name that match your account number.");
+      if (!validAccountNumber(bank.account_number)) return toast.error("Account number must be exactly 10 digits.");
     }
     const years = form.years.trim() === "" ? null : Number(form.years);
     if (years !== null && (!Number.isInteger(years) || years < 0 || years > 70)) return toast.error("Years in planning must be a whole number between 0 and 70.");
@@ -197,15 +207,27 @@ function VendorDash() {
       business_name: form.business_name, description: form.description, city: form.city, state: form.state,
       service_areas: form.service_areas, price_range: form.price_range || null,
       social_links: valid,
-      bank_name: form.bank_name.trim() || null,
-      account_number: form.account_number.trim() || null,
-      account_name: form.account_name.trim() || null,
       ...(isPlanner ? { cac_number: form.cac.trim() || null, years_experience: years, planning_packages: packages } : {}),
       ...(startVerification ? { social_verified: true, auto_approval_at: autoApprovalDeadline() } : {}),
     }).eq("id", v!.id);
     if (error) return toast.error(error.message);
+
+    // Payout details live in their own table so they are never public with the profile.
+    if (bankStarted) {
+      const { error: payoutError } = await supabase.from("vendor_payout_accounts").upsert({
+        vendor_id: v!.id,
+        bank_name: bank.bank_name.trim(),
+        account_number: bank.account_number.trim(),
+        account_name: bank.account_name.trim(),
+      }, { onConflict: "vendor_id" });
+      if (payoutError) return toast.error(`Profile saved, but the payout account was not: ${payoutError.message}`);
+    } else if (payout.data) {
+      await supabase.from("vendor_payout_accounts").delete().eq("vendor_id", v!.id);
+    }
+
     toast.success(startVerification ? "Profile saved. Your 40-second verification has started." : "Profile saved");
     qc.invalidateQueries({ queryKey: ["my-vendor"] });
+    qc.invalidateQueries({ queryKey: ["my-payout"] });
   }
 
   async function act(id: string, status: BookingStatus) {
@@ -217,6 +239,7 @@ function VendorDash() {
   }
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+  const setBank = (k: keyof typeof bank) => (e: React.ChangeEvent<HTMLInputElement>) => setBankState({ ...bank, [k]: e.target.value });
   const pending = bookingRows.filter((b) => b.status === "PENDING_VENDOR_CONFIRMATION").length;
 
   return (
@@ -277,7 +300,10 @@ function VendorDash() {
           ))}
         </TabsContent>
 
-        <TabsContent value="calendar" className="pt-4"><VendorCalendar vendorId={v.id} /></TabsContent>
+        <TabsContent value="calendar" className="space-y-4 pt-4">
+          <VendorBlackouts vendorId={v.id} />
+          <VendorCalendar vendorId={v.id} />
+        </TabsContent>
 
         {isPlanner && (
           <TabsContent value="clients" className="space-y-4 pt-4">
@@ -316,8 +342,8 @@ function VendorDash() {
         <TabsContent value="payments" className="space-y-4 pt-4">
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-sm font-semibold">Payout account</p>
-            {hasPayoutAccount(v) ? (
-              <p className="mt-1 text-sm">{v.bank_name} · {v.account_number} · {v.account_name}</p>
+            {payout.data ? (
+              <p className="mt-1 text-sm">{payout.data.bank_name} · {payout.data.account_number} · {payout.data.account_name}</p>
             ) : (
               <p className="mt-1 text-sm text-muted-foreground">No bank account on file yet. Add it on the Profile tab so couples and planners know where to transfer deposits and balances.</p>
             )}
@@ -354,11 +380,11 @@ function VendorDash() {
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Bank name</Label>
-                  <Input list="ng-banks" value={form.bank_name} onChange={set("bank_name")} placeholder="e.g. Guaranty Trust Bank (GTBank)" />
+                  <Input list="ng-banks" value={bank.bank_name} onChange={setBank("bank_name")} placeholder="e.g. Guaranty Trust Bank (GTBank)" />
                   <datalist id="ng-banks">{NG_BANKS.map((b) => <option key={b} value={b} />)}</datalist>
                 </div>
-                <div><Label>Account number</Label><Input inputMode="numeric" maxLength={10} value={form.account_number} onChange={set("account_number")} placeholder="10 digits" /></div>
-                <div className="sm:col-span-2"><Label>Account name</Label><Input value={form.account_name} onChange={set("account_name")} placeholder="Exactly as it appears on the account" /></div>
+                <div><Label>Account number</Label><Input inputMode="numeric" maxLength={10} value={bank.account_number} onChange={setBank("account_number")} placeholder="10 digits" /></div>
+                <div className="sm:col-span-2"><Label>Account name</Label><Input value={bank.account_name} onChange={setBank("account_name")} placeholder="Exactly as it appears on the account" /></div>
               </div>
             </div>
             {isPlanner && (
