@@ -62,7 +62,8 @@ export function budgetLabel(details: Pick<RfpDetails, "budget" | "currency">): s
 export function smsAlert(d: RfpDetails): string {
   const where = d.location ? ` in ${d.location}` : "";
   const when = d.weddingDate ? ` on ${d.weddingDate}` : "";
-  return `${d.plannerName}: ${budgetLabel(d)} ${d.category} request${where}${when}. See the brief and accept here: ${d.link}`;
+  const who = d.plannerName ? `${d.plannerName}: ` : "";
+  return `${who}${budgetLabel(d)} ${d.category} request${where}${when}. See the brief and accept here: ${d.link}`;
 }
 
 /**
@@ -72,10 +73,15 @@ export function smsAlert(d: RfpDetails): string {
 export function rfpPitch(d: RfpDetails): string {
   const where = d.location ? ` at ${d.location}` : "";
   const when = d.weddingDate ? ` on ${d.weddingDate}` : "";
+  // The organiser can be an Event Planner or the couple themselves; the pitch works
+  // without asserting a planner name the client does not have to hand.
+  const intro = d.plannerName
+    ? `I'm ${d.plannerName}, planning ${d.coupleNames}'s wedding on 9Ja Wedding Planner.`
+    : `I'm planning ${d.coupleNames}'s wedding on 9Ja Wedding Planner.`;
   return [
     `Hello ${d.vendorName},`,
     "",
-    `I'm ${d.plannerName}, planning ${d.coupleNames}'s wedding on 9Ja Wedding Planner.`,
+    intro,
     `We have ${budgetLabel(d)} set aside for ${d.category.toLowerCase()}${where}${when}.`,
     "",
     "Please review the official brief and accept it here so we can lock you into the day-of programme:",

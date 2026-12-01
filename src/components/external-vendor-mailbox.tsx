@@ -89,7 +89,8 @@ export function ExternalVendorMailbox({
     const details = {
       vendorName: vendor.name,
       category: form.category,
-      plannerName: plan?.couple_names ?? "Your planner",
+      // The plan record has no planner name; the landing page resolves who sent it.
+      plannerName: "",
       coupleNames: form.couple_names,
       weddingDate: form.wedding_date ? niceDate(form.wedding_date) : null,
       location: form.location || [vendor.city, vendor.state].filter(Boolean).join(", "),
