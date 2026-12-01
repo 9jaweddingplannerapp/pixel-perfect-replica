@@ -55,6 +55,9 @@ type VendorContact = {
   city?: string | null;
   state?: string | null;
   categories?: string[] | null;
+  bank_name?: string | null;
+  account_number?: string | null;
+  account_name?: string | null;
 };
 
 type PlanSummary = {
@@ -87,8 +90,8 @@ export async function downloadPlanPackage(planId: string) {
     supabase.from("tasks").select("*").eq("plan_id", planId).order("due_date"),
     supabase.from("guests").select("*").eq("plan_id", planId).order("name"),
     supabase.from("team_members").select("*").eq("plan_id", planId).order("name"),
-    supabase.from("bookings").select("*, vendors(business_name, phone, city, state)").eq("plan_id", planId),
-    supabase.from("saved_vendors").select("vendors(business_name, phone, city, state, categories)").eq("plan_id", planId),
+    supabase.from("bookings").select("*, vendors!bookings_vendor_id_fkey(business_name, phone, city, state, bank_name, account_number, account_name)").eq("plan_id", planId),
+    supabase.from("saved_vendors").select("vendors(business_name, phone, city, state, categories, bank_name, account_number, account_name)").eq("plan_id", planId),
   ]);
   if (plan.error || !plan.data) throw new Error("Could not load plan");
 
@@ -116,6 +119,17 @@ export async function downloadPlanPackage(planId: string) {
       BOOKING_STATUS_LABEL[b.status] ?? b.status,
       money(b.agreed_fee ?? 0, c),
       money(b.amount_received, c),
+      money(Math.max(0, Number(b.agreed_fee ?? 0) - Number(b.amount_received)), c),
+    ]);
+
+  const payoutRows = bookingRows
+    .filter((b) => ["CONFIRMED", "IN_PROGRESS", "COMPLETED"].includes(b.status) && !!b.vendors?.account_number)
+    .map((b) => [
+      b.vendors?.business_name ?? "Vendor",
+      b.service,
+      b.vendors?.bank_name ?? "—",
+      b.vendors?.account_number ?? "—",
+      b.vendors?.account_name ?? "—",
       money(Math.max(0, Number(b.agreed_fee ?? 0) - Number(b.amount_received)), c),
     ]);
 
@@ -162,6 +176,10 @@ ${table(
 
 <h2>Contracted vendors & confirmed services</h2>
 ${table(["Vendor", "Service", "Phone", "Location", "Booking status", "Agreed fee", "Received", "Balance"], contracted)}
+
+<h2>Where to pay</h2>
+<p class="meta">Transfer directly to each vendor's Nigerian bank account, then record the payment on the booking.</p>
+${table(["Vendor", "Service", "Bank", "Account number", "Account name", "Balance to pay"], payoutRows)}
 
 <h2>All booking requests</h2>
 ${table(
@@ -238,10 +256,15 @@ export async function downloadVendorPackage(vendorId: string) {
     ];
   });
 
+  const payout = v.bank_name && v.account_number && v.account_name
+    ? `${v.bank_name} · ${v.account_number} · ${v.account_name}`
+    : "No payout account on file yet — add one on the Profile tab of your dashboard.";
+
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(v.business_name)} — Client Package</title>
 <style>${STYLE}</style></head><body>
 ${HEADING(v.business_name, `${(v.categories ?? []).join(", ")} · ${[v.city, v.state].filter(Boolean).join(", ") || "Nigeria"} · ${v.phone ?? "No phone on file"}`)}
 <p class="meta"><span class="badge">${esc(v.status)}</span> ${esc(v.price_range ?? "")}</p>
+<p class="meta"><strong>Payout account:</strong> ${esc(payout)}</p>
 
 <h2>Payment audit</h2>
 ${table(

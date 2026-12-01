@@ -20,6 +20,7 @@ import { BOOKING_STATUS_LABEL, niceDate } from "@/lib/ng";
 import { vendorNextStatuses, type BookingStatus } from "@/lib/booking-rules";
 import { autoApprovalDeadline, countdownProgress, secondsUntil, validateSocialLinks } from "@/lib/vendor-verification";
 import { downloadVendorPackage } from "@/lib/package";
+import { NG_BANKS, PLANNER_PACKAGES, hasPayoutAccount, validAccountNumber } from "@/lib/planner";
 import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
@@ -46,6 +47,7 @@ type BookingRow = {
   agreed_fee: number | null;
   amount_received: number;
   vendor_note: string | null;
+  planner_name: string | null;
 };
 
 // 40-second verification countdown with a progress ring. When it finishes the vendor
@@ -147,10 +149,22 @@ function VendorDash() {
     enabled: !!vendor.data && isPlanner,
     queryFn: async () => (await supabase.from("wedding_plans").select("*").eq("planner_id", vendor.data!.id).order("created_at", { ascending: false })).data ?? [],
   });
-  const [form, setForm] = useState({ business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", social: "" });
+  const [form, setForm] = useState({
+    business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", social: "",
+    bank_name: "", account_number: "", account_name: "", cac: "", years: "",
+  });
+  const [packages, setPackages] = useState<string[]>([]);
   useEffect(() => {
     const v = vendor.data;
-    if (v) setForm({ business_name: v.business_name, description: v.description ?? "", city: v.city ?? "", state: v.state ?? "", service_areas: v.service_areas ?? "", price_range: v.price_range ?? "", social: v.social_links.join(", ") });
+    if (v) {
+      setForm({
+        business_name: v.business_name, description: v.description ?? "", city: v.city ?? "", state: v.state ?? "",
+        service_areas: v.service_areas ?? "", price_range: v.price_range ?? "", social: v.social_links.join(", "),
+        bank_name: v.bank_name ?? "", account_number: v.account_number ?? "", account_name: v.account_name ?? "",
+        cac: v.cac_number ?? "", years: v.years_experience == null ? "" : String(v.years_experience),
+      });
+      setPackages(v.planning_packages ?? []);
+    }
   }, [vendor.data]);
 
   if (vendor.isLoading) return <p className="p-8">Loading…</p>;
@@ -171,11 +185,22 @@ function VendorDash() {
     const { valid, invalid } = validateSocialLinks(form.social);
     if (valid.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link so we can verify your business.");
     if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
+    const bankStarted = !!(form.bank_name.trim() || form.account_number.trim() || form.account_name.trim());
+    if (bankStarted) {
+      if (!form.bank_name.trim() || !form.account_name.trim()) return toast.error("Add the bank name and account name that match your account number.");
+      if (!validAccountNumber(form.account_number)) return toast.error("Account number must be exactly 10 digits.");
+    }
+    const years = form.years.trim() === "" ? null : Number(form.years);
+    if (years !== null && (!Number.isInteger(years) || years < 0 || years > 70)) return toast.error("Years in planning must be a whole number between 0 and 70.");
     const startVerification = v!.status === "pending" && !v!.social_verified;
     const { error } = await supabase.from("vendors").update({
       business_name: form.business_name, description: form.description, city: form.city, state: form.state,
       service_areas: form.service_areas, price_range: form.price_range || null,
       social_links: valid,
+      bank_name: form.bank_name.trim() || null,
+      account_number: form.account_number.trim() || null,
+      account_name: form.account_name.trim() || null,
+      ...(isPlanner ? { cac_number: form.cac.trim() || null, years_experience: years, planning_packages: packages } : {}),
       ...(startVerification ? { social_verified: true, auto_approval_at: autoApprovalDeadline() } : {}),
     }).eq("id", v!.id);
     if (error) return toast.error(error.message);
@@ -198,7 +223,7 @@ function VendorDash() {
     <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Vendor dashboard</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">{isPlanner ? "Planner dashboard" : "Vendor dashboard"}</p>
           <h1 className="text-4xl font-semibold">{v.business_name}</h1>
         </div>
         <Button variant="outline" onClick={() => downloadVendorPackage(v.id).catch((e) => toast.error(e.message))}>
@@ -240,6 +265,9 @@ function VendorDash() {
               <p className="text-sm text-muted-foreground">Wedding {niceDate(b.wedding_date)} · Requested {b.requested_at ? new Date(b.requested_at).toLocaleString() : "—"} · {b.service_method} · {b.location} {b.guest_count ? `· ${b.guest_count} guests` : ""}</p>
               {b.details && <p className="mt-1 text-sm">{b.details}</p>}
               {b.notes && <p className="text-sm text-muted-foreground">{b.notes}</p>}
+              {b.planner_name && (
+                <p className="mt-1 text-xs uppercase tracking-wider text-gold">Booked by {b.planner_name} (Event Planner) — couple and planner share this booking and chat</p>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 {vendorNextStatuses(b.status as BookingStatus).map((s) => <Button key={s} size="sm" variant={s === "CONFIRMED" ? "default" : "outline"} onClick={() => act(b.id, s)}>{ACTION[s]}</Button>)}
               </div>
@@ -286,6 +314,15 @@ function VendorDash() {
         )}
 
         <TabsContent value="payments" className="space-y-4 pt-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-sm font-semibold">Payout account</p>
+            {hasPayoutAccount(v) ? (
+              <p className="mt-1 text-sm">{v.bank_name} · {v.account_number} · {v.account_name}</p>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">No bank account on file yet. Add it on the Profile tab so couples and planners know where to transfer deposits and balances.</p>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">Printed on your client package and shown to the couples you book. 9Ja Wedding Planner does not collect or hold funds.</p>
+          </div>
           <PaymentTracker title="Client payments" rows={paymentRows} empty="No client fees yet. Agree a fee on a booking to start tracking payments." />
           <div className="grid gap-3 sm:grid-cols-2">
             {bookingRows.map((b) => (
@@ -311,6 +348,40 @@ function VendorDash() {
             <div><Label>State</Label><Input value={form.state} onChange={set("state")} /></div>
             <div className="sm:col-span-2"><Label>Service areas</Label><Input value={form.service_areas} onChange={set("service_areas")} /></div>
             <div className="sm:col-span-2"><Label>Prices / price range</Label><Input value={form.price_range} onChange={set("price_range")} placeholder="e.g. ₦150,000 – ₦400,000" /></div>
+            <div className="sm:col-span-2 rounded-xl border border-border bg-secondary/40 p-3">
+              <p className="text-sm font-semibold">Payout account</p>
+              <p className="text-xs text-muted-foreground">Where couples and planners transfer deposits and balances. Nigerian bank transfers only.</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>Bank name</Label>
+                  <Input list="ng-banks" value={form.bank_name} onChange={set("bank_name")} placeholder="e.g. Guaranty Trust Bank (GTBank)" />
+                  <datalist id="ng-banks">{NG_BANKS.map((b) => <option key={b} value={b} />)}</datalist>
+                </div>
+                <div><Label>Account number</Label><Input inputMode="numeric" maxLength={10} value={form.account_number} onChange={set("account_number")} placeholder="10 digits" /></div>
+                <div className="sm:col-span-2"><Label>Account name</Label><Input value={form.account_name} onChange={set("account_name")} placeholder="Exactly as it appears on the account" /></div>
+              </div>
+            </div>
+            {isPlanner && (
+              <div className="sm:col-span-2 rounded-xl border border-border bg-secondary/40 p-3">
+                <p className="text-sm font-semibold">Planner credentials</p>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <div><Label>CAC / RC number</Label><Input value={form.cac} onChange={set("cac")} placeholder="e.g. RC 1234567" /></div>
+                  <div><Label>Years in planning</Label><Input type="number" min={0} max={70} value={form.years} onChange={set("years")} /></div>
+                </div>
+                <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Packages you offer</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {PLANNER_PACKAGES.map((name) => (
+                    <button
+                      type="button"
+                      key={name}
+                      aria-pressed={packages.includes(name)}
+                      onClick={() => setPackages((cur) => (cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name]))}
+                      className={`rounded-full border px-2.5 py-1 text-xs ${packages.includes(name) ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                    >{name}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={5} value={form.description} onChange={set("description")} /></div>
             <div className="sm:col-span-2">
               <Label>Social links</Label>

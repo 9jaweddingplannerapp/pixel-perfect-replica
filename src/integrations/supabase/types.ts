@@ -259,6 +259,8 @@ export type Database = {
           location: string | null
           notes: string | null
           plan_id: string
+          planner_id: string | null
+          planner_name: string | null
           requested_at: string | null
           service: string
           service_method: string
@@ -280,6 +282,8 @@ export type Database = {
           location?: string | null
           notes?: string | null
           plan_id: string
+          planner_id?: string | null
+          planner_name?: string | null
           requested_at?: string | null
           service: string
           service_method: string
@@ -301,6 +305,8 @@ export type Database = {
           location?: string | null
           notes?: string | null
           plan_id?: string
+          planner_id?: string | null
+          planner_name?: string | null
           requested_at?: string | null
           service?: string
           service_method?: string
@@ -316,6 +322,13 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_planner_id_fkey"
+            columns: ["planner_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
           {
@@ -917,8 +930,12 @@ export type Database = {
       }
       vendors: {
         Row: {
+          account_name: string | null
+          account_number: string | null
           auto_approval_at: string | null
+          bank_name: string | null
           business_name: string
+          cac_number: string | null
           categories: string[]
           city: string | null
           created_at: string
@@ -926,6 +943,7 @@ export type Database = {
           description: string | null
           id: string
           phone: string | null
+          planning_packages: string[]
           price_range: string | null
           service_areas: string | null
           social_links: string[]
@@ -933,10 +951,15 @@ export type Database = {
           state: string | null
           status: string
           user_id: string
+          years_experience: number | null
         }
         Insert: {
+          account_name?: string | null
+          account_number?: string | null
           auto_approval_at?: string | null
+          bank_name?: string | null
           business_name: string
+          cac_number?: string | null
           categories?: string[]
           city?: string | null
           created_at?: string
@@ -944,6 +967,7 @@ export type Database = {
           description?: string | null
           id?: string
           phone?: string | null
+          planning_packages?: string[]
           price_range?: string | null
           service_areas?: string | null
           social_links?: string[]
@@ -951,10 +975,15 @@ export type Database = {
           state?: string | null
           status?: string
           user_id: string
+          years_experience?: number | null
         }
         Update: {
+          account_name?: string | null
+          account_number?: string | null
           auto_approval_at?: string | null
+          bank_name?: string | null
           business_name?: string
+          cac_number?: string | null
           categories?: string[]
           city?: string | null
           created_at?: string
@@ -962,6 +991,7 @@ export type Database = {
           description?: string | null
           id?: string
           phone?: string | null
+          planning_packages?: string[]
           price_range?: string | null
           service_areas?: string | null
           social_links?: string[]
@@ -969,6 +999,7 @@ export type Database = {
           state?: string | null
           status?: string
           user_id?: string
+          years_experience?: number | null
         }
         Relationships: []
       }

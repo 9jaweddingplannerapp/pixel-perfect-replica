@@ -20,3 +20,6 @@
 - Notifications are created only by DB triggers via `notify()` (skips the actor, dedupes on `(user_id, dedupe_key)`); clients may only mark them read.
 - Portfolio images live in the private `portfolio` bucket under `<vendor_id>/` (public buckets are blocked); show them with signed URLs. Services are rows in `vendor_services`.
 - Reviews: one per COMPLETED booking in `vendor_reviews`; `vendor_reviews_guard` trigger enforces completion and limits vendors to editing `vendor_reply` only.
+- Event Planners onboard at `/register/planner`; `handle_new_user()` gives them the `vendor` role and guarantees the `Event Planner` category. Never offer `Event Planner` as a plain vendor category.
+- Booking attribution: `bookings.planner_id` and `planner_name` are filled from `wedding_plans.planner_id` by `bookings_plan_attribution` and are immutable in `bookings_guard`. `client_id` stays the account that requested the booking.
+- Vendor payout details (`bank_name`, 10-digit `account_number`, `account_name`) live on `vendors` and are printed by `src/lib/package.ts`. The platform never collects or holds funds.

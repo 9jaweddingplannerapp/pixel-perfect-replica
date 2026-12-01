@@ -94,7 +94,10 @@ function BookingDialog({ vendor, planId, plan }: { vendor: V; planId: string; pl
           <div><Label>Requirements</Label><Textarea value={form.details} onChange={set("details")} placeholder="e.g. menu, outfit details, coverage hours" /></div>
           <div><Label>Notes</Label><Textarea value={form.notes} onChange={set("notes")} /></div>
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Sending…" : "Send request"}</Button>
-          <p className="text-xs text-muted-foreground">This is a request only. It is not confirmed until the vendor accepts.</p>
+          <p className="text-xs text-muted-foreground">
+            This is a request only. It is not confirmed until the vendor accepts. If this plan has an Event Planner, they are
+            tagged on the booking and both they and the couple can follow the chat.
+          </p>
         </form>
       </DialogContent>
     </Dialog>

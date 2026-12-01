@@ -18,7 +18,7 @@ function Bookings() {
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["bookings", planId],
-    queryFn: async () => (await supabase.from("bookings").select("*, vendors(business_name)").eq("plan_id", planId).order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () => (await supabase.from("bookings").select("*, vendors!bookings_vendor_id_fkey(business_name)").eq("plan_id", planId).order("created_at", { ascending: false })).data ?? [],
   });
   async function setStatus(id: string, status: BookingStatus) {
     const { error } = await supabase.from("bookings").update({ status }).eq("id", id);

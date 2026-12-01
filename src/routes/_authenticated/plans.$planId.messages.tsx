@@ -39,7 +39,7 @@ function MessagesHub() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id, service, status, vendors(business_name)")
+        .select("id, service, status, vendors!bookings_vendor_id_fkey(business_name)")
         .eq("plan_id", planId)
         .order("created_at", { ascending: false });
       if (error) throw error;

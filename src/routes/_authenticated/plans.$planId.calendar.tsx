@@ -37,7 +37,7 @@ function CalendarPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("appointments")
-        .select("id, booking_id, starts_at, location, type, status, notes, bookings(service, status, vendors(business_name))")
+        .select("id, booking_id, starts_at, location, type, status, notes, bookings(service, status, vendors!bookings_vendor_id_fkey(business_name))")
         .eq("plan_id", planId)
         .order("starts_at");
       if (error) throw error;

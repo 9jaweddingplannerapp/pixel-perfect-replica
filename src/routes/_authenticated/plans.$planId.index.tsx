@@ -34,7 +34,7 @@ function Overview() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id, service, agreed_fee, amount_received, vendors(business_name)")
+        .select("id, service, agreed_fee, amount_received, vendors!bookings_vendor_id_fkey(business_name)")
         .eq("plan_id", planId);
       if (error) throw error;
       return data as unknown as {

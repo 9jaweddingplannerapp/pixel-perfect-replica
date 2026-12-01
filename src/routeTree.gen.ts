@@ -23,6 +23,7 @@ import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated
 import { Route as ClaimCodeRouteImport } from './routes/claim.$code'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
 import { Route as RegisterCoupleRouteImport } from './routes/register.couple'
+import { Route as RegisterPlannerRouteImport } from './routes/register.planner'
 import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
 import { Route as VendorsIndexRouteImport } from './routes/vendors.index'
 import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
@@ -110,6 +111,11 @@ const RegisterIndexRoute = RegisterIndexRouteImport.update({
 const RegisterCoupleRoute = RegisterCoupleRouteImport.update({
   id: '/register/couple',
   path: '/register/couple',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterPlannerRoute = RegisterPlannerRouteImport.update({
+  id: '/register/planner',
+  path: '/register/planner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterVendorRoute = RegisterVendorRouteImport.update({
@@ -235,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
+  '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
@@ -269,6 +276,7 @@ export interface FileRoutesByTo {
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
+  '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register': typeof RegisterIndexRoute
@@ -304,6 +312,7 @@ export interface FileRoutesById {
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/register/couple': typeof RegisterCoupleRoute
+  '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
   '/register/': typeof RegisterIndexRoute
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/vendor'
     | '/claim/$code'
     | '/register/couple'
+    | '/register/planner'
     | '/register/vendor'
     | '/vendors/$vendorId'
     | '/register/'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/vendor'
     | '/claim/$code'
     | '/register/couple'
+    | '/register/planner'
     | '/register/vendor'
     | '/vendors/$vendorId'
     | '/register'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/_authenticated/vendor'
     | '/claim/$code'
     | '/register/couple'
+    | '/register/planner'
     | '/register/vendor'
     | '/vendors/$vendorId'
     | '/register/'
@@ -441,6 +453,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ClaimCodeRoute: typeof ClaimCodeRoute
   RegisterCoupleRoute: typeof RegisterCoupleRoute
+  RegisterPlannerRoute: typeof RegisterPlannerRoute
   RegisterVendorRoute: typeof RegisterVendorRoute
   VendorsVendorIdRoute: typeof VendorsVendorIdRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
@@ -545,6 +558,13 @@ declare module '@tanstack/react-router' {
       path: '/register/couple'
       fullPath: '/register/couple'
       preLoaderRoute: typeof RegisterCoupleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/planner': {
+      id: '/register/planner'
+      path: '/register/planner'
+      fullPath: '/register/planner'
+      preLoaderRoute: typeof RegisterPlannerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/vendor': {
@@ -758,6 +778,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ClaimCodeRoute: ClaimCodeRoute,
   RegisterCoupleRoute: RegisterCoupleRoute,
+  RegisterPlannerRoute: RegisterPlannerRoute,
   RegisterVendorRoute: RegisterVendorRoute,
   VendorsVendorIdRoute: VendorsVendorIdRoute,
   RegisterIndexRoute: RegisterIndexRoute,

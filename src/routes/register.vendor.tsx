@@ -11,6 +11,7 @@ import { selectClass, useCategories } from "@/components/vendor-filters";
 import { NG_STATES } from "@/lib/ng";
 import { MAX_VENDOR_CATEGORIES } from "@/lib/booking-rules";
 import { validateSocialLinks } from "@/lib/vendor-verification";
+import { PLANNER_CATEGORY } from "@/lib/planner";
 
 export const Route = createFileRoute("/register/vendor")({
   head: () => ({
@@ -80,12 +81,15 @@ function VendorRegister() {
         <div><Label>Primary category</Label>
           <select className={selectClass} value={f.primary} onChange={set("primary")} required>
             <option value="">Choose…</option>
-            {cats.data?.map((c) => <option key={c}>{c}</option>)}
-          </select></div>
+            {cats.data?.filter((c) => c !== PLANNER_CATEGORY).map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Plan whole weddings? <Link to="/register/planner" className="text-primary underline">Join as an Event Planner</Link> instead.
+          </p></div>
         <div>
           <Label>Additional categories (up to 2)</Label>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {cats.data?.filter((c) => c !== f.primary).map((c) => (
+            {cats.data?.filter((c) => c !== f.primary && c !== PLANNER_CATEGORY).map((c) => (
               <button type="button" key={c} onClick={() => toggleExtra(c)} className={`rounded-full border px-2.5 py-1 text-xs ${extra.includes(c) ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{c}</button>
             ))}
           </div>
