@@ -16,8 +16,9 @@ The per-feature records live in the linked docs; this page is the index and the
 | Cards & input behaviour | Stars + Verified badge on cards, debounced keyword box | [vendor-search.md](vendor-search.md) |
 | Deal-token bridge | Claimable RFP links for external vendors, public landing page | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
 
-Five migrations (`0013`–`0017`), 27 new source files, 54 files touched,
-+4,560 / −210 lines.
+Five migrations (`0013`–`0017`) and 16 new source files (3 components, 4 libs,
+9 routes), plus 5 migration snapshots and 4 feature docs — 30 new files in all.
+The six feature commits (`3618498..96f56f0`) touched 54 files: +4,560 / −210 lines.
 
 ## Commit timeline
 
