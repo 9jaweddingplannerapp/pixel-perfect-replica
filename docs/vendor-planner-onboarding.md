@@ -14,6 +14,11 @@ details, and three-way booking attribution.
 | `/register/vendor` | `user_roles.role = 'vendor'` + a `vendors` row | Primary service category. The `Event Planner` entry is filtered out of this form. |
 | `/register/planner` | `user_roles.role = 'vendor'` + a `vendors` row with the `Event Planner` category | Collects CAC/RC number, years in planning, package types and up to two extra categories. |
 
+All three journeys are presented by one shared selector (`RoleTabs` on each form,
+`RoleCards` on `/register`) plus a note that the choice only sets the primary workspace —
+the same vendor/planner workspace can also be activated later on an existing account. See
+[workspace-switching.md](workspace-switching.md).
+
 The planner route sends `account_type: "planner"` in the signup metadata.
 `handle_new_user()` reads it and guarantees `Event Planner` is in `vendors.categories`,
 so planner-only UI (`Client Wedding Plans` tab, `/plans/new?client=true`) unlocks

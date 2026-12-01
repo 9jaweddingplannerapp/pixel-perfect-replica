@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, CheckEmail, usePendingEmail, friendlySignupError } from "@/components/auth-shell";
+import { RoleNote, RoleTabs } from "@/components/register-roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,7 +72,9 @@ function VendorRegister() {
 
   return (
     <AuthShell title="Join as a Vendor" subtitle="Your profile is reviewed before going live.">
-      <form onSubmit={submit} className="space-y-3">
+      <RoleTabs current="vendor" />
+      <RoleNote />
+      <form onSubmit={submit} className="mt-5 space-y-3">
         <div><Label>Full name</Label><Input value={f.full_name} onChange={set("full_name")} required /></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Email</Label><Input type="email" value={f.email} onChange={set("email")} required /></div>

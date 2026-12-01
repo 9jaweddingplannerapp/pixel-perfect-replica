@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -22,11 +22,19 @@ import { autoApprovalDeadline, countdownProgress, secondsUntil, validateSocialLi
 import { downloadVendorPackage } from "@/lib/package";
 import { NG_BANKS, PLANNER_PACKAGES, validAccountNumber } from "@/lib/planner";
 import { VendorBlackouts } from "@/components/vendor-blackouts";
+import { WorkspaceActivation } from "@/components/workspace-activation";
 import { selectClass } from "@/components/vendor-filters";
 import { PRICE_TIERS } from "@/lib/vendor-search";
 import type { Database } from "@/integrations/supabase/types";
 
+export const VENDOR_TABS = ["bookings", "calendar", "clients", "payments", "services", "portfolio", "reviews", "profile"] as const;
+export type VendorTab = (typeof VENDOR_TABS)[number];
+
 export const Route = createFileRoute("/_authenticated/vendor")({
+  // Deep-linkable tabs so the mobile bar can open Bookings, Calendar or Payments directly.
+  validateSearch: (search: Record<string, unknown>): { tab?: VendorTab } => ({
+    tab: typeof search.tab === "string" && (VENDOR_TABS as readonly string[]).includes(search.tab) ? (search.tab as VendorTab) : undefined,
+  }),
   head: () => ({ meta: [{ title: "Vendor dashboard — 9Ja Wedding Planner" }, { name: "description", content: "Manage your vendor business." }, { property: "og:title", content: "Vendor dashboard" }, { property: "og:description", content: "Manage your vendor business." }] }),
   component: VendorDash,
 });
@@ -136,6 +144,8 @@ function PaymentEditor({ booking, onSaved }: { booking: BookingRow; onSaved: () 
 function VendorDash() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const { tab } = Route.useSearch();
+  const navigate = useNavigate();
   const vendor = useQuery({
     queryKey: ["my-vendor", user?.id],
     enabled: !!user,
@@ -181,7 +191,18 @@ function VendorDash() {
 
   if (vendor.isLoading) return <p className="p-8">Loading…</p>;
   const v = vendor.data;
-  if (!v) return <div className="p-8">No vendor profile on this account. <Link to="/register/vendor" className="text-primary underline">Join as a vendor</Link></div>;
+  if (!v) {
+    return (
+      <div className="mx-auto max-w-lg space-y-3 p-8">
+        <p className="font-display text-2xl">No business workspace on this account yet</p>
+        <p className="text-sm text-muted-foreground">
+          Activate a vendor or planner workspace here — you do not need a second account, and your couple plans stay
+          exactly where they are.
+        </p>
+        <WorkspaceActivation trigger={<Button>List a business / become a planner</Button>} />
+      </div>
+    );
+  }
 
   const bookingRows = (bookings.data ?? []) as BookingRow[];
   const paymentRows = bookingRows.map((b) => ({
@@ -270,7 +291,11 @@ function VendorDash() {
         />
       )}
 
-      <Tabs defaultValue="bookings" className="mt-6">
+      <Tabs
+        value={tab && (tab !== "clients" || isPlanner) ? tab : "bookings"}
+        onValueChange={(value) => navigate({ to: "/vendor", search: { tab: value as VendorTab }, replace: true })}
+        className="mt-6"
+      >
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="bookings">New clients & bookings {pending > 0 && `(${pending})`}</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>

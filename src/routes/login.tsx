@@ -6,7 +6,8 @@ import { AuthShell, PENDING_KEY } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth, homePathFor } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth";
+import { landingPath } from "@/lib/workspaces";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/login")({
 function Login() {
   const navigate = useNavigate();
   const { redirect } = Route.useSearch();
-  const { user, roles, loading } = useAuth();
+  const { user, roles, defaultWorkspace, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,9 +38,9 @@ function Login() {
       localStorage.removeItem(PENDING_KEY);
       // Handover links send people here first; return them to the plan they were invited to.
       if (redirect) window.location.replace(redirect);
-      else navigate({ to: homePathFor(roles), replace: true });
+      else navigate({ to: landingPath(roles, defaultWorkspace), replace: true });
     }
-  }, [user, roles, loading, navigate, redirect]);
+  }, [user, roles, defaultWorkspace, loading, navigate, redirect]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

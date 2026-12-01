@@ -2,10 +2,12 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowLeftRight,
   CalendarCheck,
   CalendarDays,
   ChevronDown,
   Clock,
+  Heart,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -26,6 +28,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { NotificationBell } from "@/components/notification-bell";
+import { WorkspaceActivation } from "@/components/workspace-activation";
+import { WORKSPACE_LABEL, workspaceForPath } from "@/lib/workspaces";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF, HOTLINE_PLACEHOLDER, SUPPORT_HOURS } from "@/lib/contact";
@@ -197,8 +201,27 @@ function PlanSummary() {
 function DrawerNav({ onNavigate }: { onNavigate: () => void }) {
   const { roles, isVendor, isAdmin } = useAuth();
   const planId = useActivePlanId();
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const workspace = workspaceForPath(pathname);
   return (
     <div className="space-y-5 pb-8">
+      <div className="rounded-2xl border border-gold/40 bg-gold/10 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Viewing</p>
+        <p className="font-display text-lg leading-tight">{WORKSPACE_LABEL[workspace]}</p>
+        {isVendor && workspace === "vendor" && (
+          <Link to="/plans" onClick={onNavigate} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary underline">
+            <ArrowLeftRight className="h-3.5 w-3.5" /> Switch to Couple workspace
+          </Link>
+        )}
+        {isVendor && workspace !== "vendor" && (
+          <Link to="/vendor" onClick={onNavigate} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary underline">
+            <ArrowLeftRight className="h-3.5 w-3.5" /> Switch to Vendor studio
+          </Link>
+        )}
+        {!isVendor && (
+          <p className="mt-1 text-xs text-muted-foreground">Planning your own wedding. Add a business workspace from your profile menu.</p>
+        )}
+      </div>
       <PlanSummary />
       <nav className="space-y-0.5">
         <NavLink item={{ to: "/plans", label: "My wedding plans", icon: LayoutDashboard }} planId={null} onNavigate={onNavigate} />
@@ -255,10 +278,12 @@ function PlanSwitcher() {
 }
 
 function ProfileMenu() {
-  const { user, roles, isVendor, isAdmin } = useAuth();
+  const { user, roles, isVendor } = useAuth();
   const navigate = useNavigate();
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const workspace = workspaceForPath(pathname);
   const [open, setOpen] = useState(false);
-  const label = isVendor ? "Vendor studio" : isAdmin ? "Administrator" : "Couple workspace";
+  const label = WORKSPACE_LABEL[workspace];
   async function signOut() {
     await supabase.auth.signOut();
     navigate({ to: "/login", replace: true });
@@ -278,13 +303,47 @@ function ProfileMenu() {
       {open && (
         <>
           <button className="fixed inset-0 z-40 cursor-default" aria-hidden="true" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-lg">
+          <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-lg">
             <div className="border-b border-border px-4 py-3">
               <p className="truncate text-sm font-medium">{user?.email}</p>
               <p className="text-xs text-muted-foreground">{label} · {roles.join(", ") || "no role yet"}</p>
             </div>
             <div className="p-1 text-sm">
-              <Link to="/plans" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-accent">My wedding plans</Link>
+              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Workspace</p>
+              <Link
+                to="/plans"
+                onClick={() => setOpen(false)}
+                className={`flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-accent ${workspace === "couple" ? "font-semibold" : ""}`}
+              >
+                <Heart className="h-4 w-4 text-gold" /> Couple workspace
+                {workspace === "couple" && <span className="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Current</span>}
+              </Link>
+              {isVendor ? (
+                <Link
+                  to="/vendor"
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-accent ${workspace === "vendor" ? "font-semibold" : ""}`}
+                >
+                  <Store className="h-4 w-4 text-gold" /> Vendor studio
+                  {workspace === "vendor" && <span className="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">Current</span>}
+                </Link>
+              ) : (
+                <div className="px-1 py-1">
+                  <WorkspaceActivation
+                    trigger={
+                      <Button variant="outline" size="sm" className="w-full justify-start text-xs">
+                        <Store className="h-4 w-4" /> List a business / become a planner
+                      </Button>
+                    }
+                  />
+                </div>
+              )}
+              {isVendor && (
+                <Link to="/plans/new" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-accent">
+                  <Plus className="h-4 w-4 text-gold" /> Plan my own wedding
+                </Link>
+              )}
+              <div className="my-1 border-t border-border" />
               <Link to="/settings" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-accent">Account settings</Link>
               <Link to="/contact" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-accent">Help & support</Link>
               <button onClick={signOut} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-accent">
@@ -298,12 +357,16 @@ function ProfileMenu() {
   );
 }
 
-type Tab = { to: string; label: string; icon: LucideIcon; exact?: boolean; center?: boolean; params?: { planId: string } };
+type Tab = { to: string; label: string; icon: LucideIcon; exact?: boolean; center?: boolean; params?: { planId: string }; search?: Record<string, string>; active?: boolean };
 
 /** Bottom tab bar for phones and small tablets: the five most-used destinations. */
 function MobileTabBar() {
   const planId = useActivePlanId();
   const { isVendor } = useAuth();
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const workspace = workspaceForPath(pathname);
+  const locationSearch = useLocation({ select: (l) => l.search }) as { tab?: string } | undefined;
+  const activeVendorTab = locationSearch?.tab ?? "bookings";
   const { data: unread = 0 } = useUnreadMessages();
   const { data: plans } = useShellPlans();
   const primaryPlan = plans?.[0];
@@ -317,7 +380,15 @@ function MobileTabBar() {
         ? { to: "/plans/$planId/messages", params: { planId: primaryPlan.id }, label: "Messages", icon: MessageSquare }
         : { to: "/plans", label: "Messages", icon: MessageSquare };
 
-  const tabs: Tab[] = planId
+  const tabs: Tab[] = workspace === "vendor"
+    ? [
+        { to: "/vendor", search: { tab: "bookings" }, label: "Bookings", icon: CalendarCheck, active: activeVendorTab === "bookings" },
+        { to: "/vendor", search: { tab: "calendar" }, label: "Calendar", icon: CalendarDays, active: activeVendorTab === "calendar" },
+        { to: "/vendor", search: { tab: "payments" }, label: "Payments", icon: Wallet, center: true, active: activeVendorTab === "payments" },
+        { to: "/vendor", search: { tab: "services" }, label: "Services", icon: Store, active: activeVendorTab === "services" },
+        { to: "/settings", label: "Account", icon: Settings, active: pathname.startsWith("/settings") },
+      ]
+    : planId
     ? [
         { to: "/plans/$planId", params: { planId }, label: "Overview", icon: LayoutDashboard, exact: true },
         { to: "/plans/$planId/vendors", params: { planId }, label: "Vendors", icon: Search },
@@ -347,11 +418,12 @@ function MobileTabBar() {
               <Link
                 to={tab.to as never}
                 params={tab.params as never}
+                search={tab.search as never}
                 activeOptions={{ exact: !!tab.exact }}
                 className={`relative flex w-full flex-col items-center gap-0.5 px-1 py-2 text-[10px] leading-tight text-muted-foreground ${
                   tab.center ? "-mt-3" : ""
-                }`}
-                activeProps={{ className: "text-primary font-semibold" }}
+                } ${tab.active ? "text-primary font-semibold" : ""}`}
+                activeProps={tab.active === undefined ? { className: "text-primary font-semibold" } : undefined}
               >
                 <span className={tab.center ? "relative grid h-12 w-12 place-items-center rounded-full bg-gradient-gold text-gold-foreground shadow-elegant" : "relative"}>
                   <Icon className={tab.center ? "h-6 w-6" : "h-5 w-5"} />
@@ -373,9 +445,9 @@ function MobileTabBar() {
 
 function DashboardHeader({ onMenu }: { onMenu: () => void }) {
   const planId = useActivePlanId();
-  const { isVendor, isAdmin } = useAuth();
+  const pathname = useLocation({ select: (l) => l.pathname });
   const { data: unread = 0 } = useUnreadMessages();
-  const role = isVendor ? "Vendor studio" : isAdmin ? "Administrator" : "Couple workspace";
+  const role = WORKSPACE_LABEL[workspaceForPath(pathname)];
   const initials = "9";
   return (
     <header className="sticky top-0 z-30 border-b border-black/10 bg-gradient-emerald text-primary-foreground">

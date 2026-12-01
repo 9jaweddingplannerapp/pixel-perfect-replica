@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, CheckEmail, usePendingEmail, friendlySignupError } from "@/components/auth-shell";
+import { RoleNote, RoleTabs } from "@/components/register-roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -105,7 +106,9 @@ function PlannerRegister() {
 
   return (
     <AuthShell title="Join as an Event Planner" subtitle="Manage whole weddings for your clients, not single services.">
-      <form onSubmit={submit} className="space-y-3">
+      <RoleTabs current="planner" />
+      <RoleNote />
+      <form onSubmit={submit} className="mt-5 space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Your name</Label><Input value={f.full_name} onChange={set("full_name")} required /></div>
           <div><Label>Business / company name</Label><Input value={f.business_name} onChange={set("business_name")} placeholder="e.g. Zircon Events" required /></div>

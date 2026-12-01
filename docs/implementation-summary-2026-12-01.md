@@ -15,11 +15,13 @@ The per-feature records live in the linked docs; this page is the index and the
 | Vendor search | Shared filter bar, keyword/price/location/date, smart plan context | [vendor-search.md](vendor-search.md) |
 | Cards & input behaviour | Stars + Verified badge on cards, debounced keyword box | [vendor-search.md](vendor-search.md) |
 | Deal-token bridge | Claimable RFP links, public landing page, accept-to-booking with budget sync | [vendor-deal-tokens.md](vendor-deal-tokens.md) |
+| Sign-up & workspaces | Shared 3-way role selector, in-app activation, workspace switcher, default landing | [workspace-switching.md](workspace-switching.md) |
 
-Seven migrations (`0013`–`0018`) and 17 new source files (4 components, 4 libs,
-9 routes), plus 6 migration snapshots and 4 feature docs — 33 new files in all.
-The six feature commits (`3618498..96f56f0`) touched 54 files: +4,560 / −210 lines;
-the RFP conversion ships on top of them in `0018`.
+Seven migrations (`0013`–`0019`) and 21 new files under `src/` (6 components, 5 libs,
+1 unit test, 9 routes), plus 7 migration snapshots and 6 docs (5 feature records and this
+summary) — 41 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
+files: +4,560 / −210 lines; the RFP conversion (`0018`) and workspace switching (`0019`)
+ship on top of them.
 
 ## Commit timeline
 
@@ -171,6 +173,29 @@ names the RFP. The invite stores `booking_id`, `budget_item_id`, `agreed_amount`
 edits `bookings.agreed_fee`, the `sync_invite_booking_budget` trigger updates the linked
 expense and `agreed_amount` so the two never drift apart.
 
+## 7. Sign-up paths and workspace switching (`0019`)
+
+All four registration pages now share one three-way selector (`RoleTabs` from
+`src/components/register-roles.tsx`) and the same guidance note: the choice is the
+account's **primary** workspace, and other roles can be activated later. `/register` uses
+the larger `RoleCards` version with each role's unlocks, and the homepage presents all
+three paths (couples, event planners, vendors) in both the hero and the action cards.
+
+An existing account can add a business workspace without a second email:
+`activate_vendor_workspace()` (definer, because `vendors` has no client INSERT policy)
+creates the same `pending` row and `vendor` role as signup, forces the `Event Planner`
+category when the planner option is chosen, and is idempotent for repeat calls.
+`WorkspaceActivation` is the dialog, used from the profile menu and `/settings`.
+
+Switching is derived from the URL (`workspaceForPath`): the header badge, the drawer's
+"Viewing" banner with a one-tap switch, and the profile menu's **Workspace** section with
+**Current** badges all agree with the open page. The mobile bar is contextual — in the
+vendor studio its tabs are Bookings, Calendar, Payments, Services and Account, using the
+new deep links `/vendor?tab=…`. `/settings` gains a **Workspaces & primary role** card that
+lists roles, stores `profiles.default_workspace`, and links payout details and planner
+credentials; sign-in lands there through `landingPath()`, which ignores a vendor
+preference on accounts without the role.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -181,6 +206,7 @@ expense and `agreed_amount` so the two never drift apart.
 | `0016_vendor_price_tier.sql` | `vendors.price_tier` + check constraint | applied |
 | `0017_external_invite_tokens.sql` | token/claim columns, guard rewrite, 4 RPCs | applied |
 | `0018_invite_booking_conversion.sql` | conversion RPC, booking → budget sync, fee-follow trigger | applied |
+| `0019_workspace_switching.sql` | `profiles.default_workspace`, in-app workspace activation RPC | applied |
 
 Every migration ships a snapshot in `drizzle/migrations/meta/` and a `_journal.json`
 entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` merged
@@ -191,16 +217,17 @@ function entries on top of the alphabetical reordering.
 
 - **Routes:** `register.planner.tsx`, `invites.$token.tsx`, and the seven `admin.*` desks.
 - **Components:** `admin-shell.tsx`, `admin-charts.tsx`, `vendor-blackouts.tsx`,
-  `invite-booking-dialog.tsx`.
-- **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`.
+  `invite-booking-dialog.tsx`, `register-roles.tsx`, `workspace-activation.tsx`.
+- **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`,
+  `workspaces.ts`.
 - **Docs:** `vendor-planner-onboarding.md`, `admin-portal.md`, `vendor-search.md`,
-  `vendor-deal-tokens.md`, and this summary.
+  `vendor-deal-tokens.md`, `workspace-switching.md`, and this summary.
 
 ## Verification performed
 
 - `npm run build` → 0; `npx tsc --noEmit` → 0 (build first, it regenerates
   `src/routeTree.gen.ts`).
-- `npx drizzle-kit check` → clean with 19 migrations.
+- `npx drizzle-kit check` → clean with 20 migrations.
 - `npx vitest run src/lib/external-invites.test.ts` → 15/15 (the four conversion-parser
   cases were added with `0018`).
 - Live catalog: 7 new invite columns with the token default; ACLs checked (`get` / `mark` /
@@ -214,6 +241,10 @@ function entries on top of the alphabetical reordering.
   `Catering` with `estimated`/`actual` 450,000 and `paid` 0; a second call returned
   `already_converted: true` with one booking for the plan; a fee edit to 500,000 moved both
   the expense and `agreed_amount`; a stranger's call was refused.
+- Activation probe (rolled back) on a real profile with no vendor row: `created: true`, a
+  `pending` vendor in `Caterer`/`Lekki` and one `vendor` role; a second call returned
+  `created: false`, kept the original name and left a single vendor row. ACL checked:
+  `activate_vendor_workspace` is authenticated-only.
 - Dev server restarted with both preview hosts allow-listed; `/`, `/vendors` and
   `/invites/rfp_…` returned 200.
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, CheckEmail, usePendingEmail, friendlySignupError } from "@/components/auth-shell";
+import { RoleNote, RoleTabs } from "@/components/register-roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,7 +52,9 @@ function ClientRegister() {
 
   return (
     <AuthShell title="Join as a Client" subtitle="Start planning your wedding.">
-      <form onSubmit={submit} className="space-y-3">
+      <RoleTabs current="couple" />
+      <RoleNote />
+      <form onSubmit={submit} className="mt-5 space-y-3">
         <div><Label>Full name</Label><Input value={f.full_name} onChange={set("full_name")} required /></div>
         <div><Label>Email address</Label><Input type="email" value={f.email} onChange={set("email")} required /></div>
         <div><Label>Phone number</Label><Input type="tel" value={f.phone} onChange={set("phone")} placeholder="0803 000 0000" required /></div>

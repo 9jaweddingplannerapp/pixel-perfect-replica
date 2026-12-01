@@ -696,6 +696,7 @@ export type Database = {
         Row: {
           city: string | null
           created_at: string
+          default_workspace: string
           full_name: string
           id: string
           phone: string | null
@@ -704,6 +705,7 @@ export type Database = {
         Insert: {
           city?: string | null
           created_at?: string
+          default_workspace?: string
           full_name?: string
           id: string
           phone?: string | null
@@ -712,6 +714,7 @@ export type Database = {
         Update: {
           city?: string | null
           created_at?: string
+          default_workspace?: string
           full_name?: string
           id?: string
           phone?: string | null
@@ -1217,6 +1220,17 @@ export type Database = {
       }
     }
     Functions: {
+      activate_vendor_workspace: {
+        Args: {
+          _business_name: string
+          _category?: string | null
+          _planner?: boolean | null
+          _city?: string | null
+          _state?: string | null
+          _phone?: string | null
+        }
+        Returns: Json
+      }
       admin_broadcast: {
         Args: { _body: string; _title: string }
         Returns: number

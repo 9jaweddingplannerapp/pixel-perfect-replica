@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, Store, Ticket } from "lucide-react";
+import { WorkspaceActivation } from "@/components/workspace-activation";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,17 @@ function Settings() {
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
+  async function setDefaultWorkspace(workspace: "couple" | "vendor") {
+    if (!user) return;
+    const { error } = await supabase.from("profiles").update({ default_workspace: workspace }).eq("id", user.id);
+    if (error) return toast.error(error.message);
+    toast.success(workspace === "vendor" ? "Sign-in will land in the vendor studio." : "Sign-in will land in the couple workspace.");
+    qc.invalidateQueries({ queryKey: ["profile", user.id] });
+  }
+
+  const roleLabels: Record<string, string> = { client: "Couple (Client)", vendor: "Vendor / Planner", system_admin: "Administrator" };
+  const landing = profile.data?.default_workspace === "vendor" ? "vendor" : "couple";
+
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
       <div>
@@ -84,6 +96,68 @@ function Settings() {
         <div className="sm:col-span-2"><Label>City</Label><Input value={form.city} onChange={set("city")} placeholder="e.g. Lekki" /></div>
         <div className="sm:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save profile"}</Button></div>
       </form>
+
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-display text-lg">Workspaces & primary role</p>
+            <p className="mt-1 text-sm text-muted-foreground">One account, and every workspace it can open.</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {roles.length === 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs">Couple (Client)</span>}
+            {roles.map((r) => (
+              <span key={r} className="rounded-full bg-accent px-2 py-0.5 text-xs">{roleLabels[r] ?? r}</span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <Label>Land on sign-in</Label>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setDefaultWorkspace("couple")}
+              aria-pressed={landing === "couple"}
+              className={`rounded-xl border px-3 py-2 text-left text-sm ${landing === "couple" ? "border-primary bg-accent font-semibold" : "border-border"}`}
+            >
+              Couple workspace
+              <span className="block text-xs font-normal text-muted-foreground">Wedding plans, budget, checklist and vendor search.</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDefaultWorkspace("vendor")}
+              disabled={!isVendor}
+              aria-pressed={landing === "vendor"}
+              className={`rounded-xl border px-3 py-2 text-left text-sm ${landing === "vendor" ? "border-primary bg-accent font-semibold" : "border-border"} ${!isVendor ? "opacity-50" : ""}`}
+            >
+              Vendor studio
+              <span className="block text-xs font-normal text-muted-foreground">
+                {isVendor ? "Bookings, calendar, services, payments and profile." : "Activate a business workspace first."}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {isVendor ? (
+            <Button asChild variant="outline">
+              <Link to="/vendor"><Store className="h-4 w-4" /> Vendor profile — payout details & planner credentials</Link>
+            </Button>
+          ) : (
+            <WorkspaceActivation
+              trigger={
+                <Button variant="outline">
+                  <Store className="h-4 w-4" /> List a business / become a planner
+                </Button>
+              }
+            />
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            Payout bank details and planner credentials (CAC number, years, packages) are edited on the vendor profile.
+            The platform never collects or holds funds.
+          </p>
+        </div>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-5">
