@@ -1,0 +1,87 @@
+# Pages, legal copy and platform settings
+
+The public legal pages and the landing page copy are data, not hard-coded JSX. Migration
+`0023` adds three tables and seeds them; the admin portal edits them; the public site reads
+the same rows through row-level security.
+
+## Tables
+
+| Table | Purpose |
+| :--- | :--- |
+| `content_pages` | One row per public page: `slug`, `title`, `group_name`, `nav_label`, `nav_location` (`header` / `footer` / `none`), `summary`, `sort`, `published` |
+| `content_sections` | The blocks of a page: `key`, `kind` (`hero`, `text`, `features`, `cards`, `cta`), `eyebrow`, `heading`, `body`, `cta_label`, `cta_href`, `sort`, `enabled` |
+| `platform_settings` | Site-wide values as JSON: support email, support hours, footer tagline, footer legal note, legal “last updated” date |
+
+Access:
+
+- Anonymous and signed-in visitors may read published pages, enabled sections of a published
+  page, and every platform setting. Nothing private lives in these tables.
+- Only `system_admin` may insert, update or delete. The policies are `has_role(auth.uid(),
+  'system_admin')` checks on the tables themselves, matching how categories are managed.
+- `updated_at` is trigger-owned (`content_touch`), so the legal pages can show a real date.
+
+## Seeded content
+
+Six legal pages, all in the `Legal` group and linked from the footer:
+
+1. Privacy Policy — what is collected, who can see it (including the booking-scoped vendor
+   phone), retention and NDPA rights.
+2. Terms of Service — plans, bookings, “payments are recorded, not held”, vendor conduct,
+   acceptable use, liability and Lagos jurisdiction.
+3. Cookie Policy — session and preference storage only; no advertising cookies.
+4. Payment & Refund Policy — the 50/30/20 split, refunds agreed between couple and vendor,
+   disputes, and “no platform fee today”.
+5. Vendor Terms — listing accuracy, 40-second verification, contact privacy, payouts,
+   portfolio content and suspension.
+6. Data Protection Notice — lawful basis, hosting, breach handling and the NDPC route.
+
+The landing page (`home`) seeds four sections: `hero`, `features` (four cards), `join`
+(three cards with buttons) and `closing` (CTA band). The hero image stays in the route
+(`src/assets/hero-couple.jpg`) because it is a bundled asset, not copy.
+
+Section bodies are plain text with two conventions, both parsed and tested in
+`src/lib/content.ts`:
+
+- **Legal copy** — one paragraph per line, and any run of lines starting with `- ` becomes
+  one bullet list (`describeBody`).
+- **Feature/card copy** — one card per line as `Title | Text | Button label | /href`
+  (`parseCards`). Only the title is required.
+
+## Public surfaces
+
+| Route | What it renders |
+| :--- | :--- |
+| `/` | Hero and every other enabled section of `home`, in `sort` order. Falls back to the built-in copy if the row is missing |
+| `/legal` | The published `Legal` pages, grouped and linked |
+| `/legal/$slug` | One page: title, summary, last-updated date and its sections |
+| Footer | Tagline and legal note from `platform_settings`; one grouped list of footer-nav pages |
+
+`SiteFooter` reads `useContentNav()` + `usePlatformSettings()`. The header navigation is
+still the route list (`Home`, `About`, `How It Works`, `Vendors`, `Contact`) because those
+pages are code; a page can be promoted to the header by setting `nav_location = 'header'` and
+it will appear in the footer-style list until header rendering is added (kept out
+deliberately — the current header has no overflow menu).
+
+## Admin editor
+
+`/admin/content` — **Platform → Pages & legal**:
+
+- Pages grouped by `group_name` with their publish state and nav location.
+- Page form: title, group, nav label, nav location, sort, published, summary. The slug is
+  fixed once created because it is the public URL.
+- Section forms: kind, eyebrow, heading, body, button label and link, sort, enabled, delete.
+- “New page” and “Add a section” create rows; the section key must be lowercase with dashes.
+- Platform settings: each row edits its JSON value. Plain text must stay quoted; invalid JSON
+  is rejected before the update.
+
+Saving invalidates `content-page`, `content-pages`, `content-nav` and `platform-settings`, so
+the public site and the editor agree on the next render.
+
+## Verification
+
+- `npx vitest run src/lib/content.test.ts` — group order, nav filtering, card parsing,
+  paragraph/bullet rendering, enabled-section ordering, setting fallbacks.
+- `npx drizzle-kit check` and `npm run build` after the migration snapshot.
+- Live probe (rolled back): the seeded pages count, a section body, and an anon read of a
+  draft page being refused.
+- Not checked: a browser click-through of the admin editor or the legal pages.

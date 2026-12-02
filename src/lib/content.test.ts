@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { describeBody, groupPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
+
+function page(over: Partial<ContentPage>): ContentPage {
+  return {
+    id: over.slug ?? "id",
+    slug: "page",
+    title: "Page",
+    group_name: "Legal",
+    nav_label: "Page",
+    nav_location: "footer",
+    summary: null,
+    sort: 10,
+    published: true,
+    updated_at: "2026-12-02T00:00:00Z",
+    updated_by: null,
+    ...over,
+  };
+}
+
+describe("groupPages", () => {
+  it("puts Landing before Legal and sorts within a group", () => {
+    const groups = groupPages([
+      page({ slug: "terms", title: "Terms", sort: 20 }),
+      page({ slug: "home", title: "Home", group_name: "Landing", nav_location: "none", sort: 0 }),
+      page({ slug: "privacy", title: "Privacy", sort: 10 }),
+    ]);
+    expect(groups.map((g) => g.group)).toEqual(["Landing", "Legal"]);
+    expect(groups[1].pages.map((p) => p.slug)).toEqual(["privacy", "terms"]);
+  });
+
+  it("keeps unpublished pages in the list for the admin editor", () => {
+    const groups = groupPages([page({ slug: "draft", published: false })]);
+    expect(groups[0].pages).toHaveLength(1);
+  });
+});
+
+describe("navPages", () => {
+  it("only returns published pages with a label in that location", () => {
+    const pages = [
+      page({ slug: "privacy", sort: 20 }),
+      page({ slug: "terms", sort: 10 }),
+      page({ slug: "draft", published: false }),
+      page({ slug: "hidden", nav_location: "none" }),
+      page({ slug: "unlabelled", nav_label: null }),
+    ];
+    expect(navPages(pages, "footer").map((p) => p.slug)).toEqual(["terms", "privacy"]);
+    expect(navPages(pages, "header")).toEqual([]);
+  });
+});
+
+describe("parseCards", () => {
+  it("splits one card per line on pipes", () => {
+    expect(parseCards("For couples | Create a plan | Plan my wedding | /register/couple\nFor vendors | List services")).toEqual([
+      { title: "For couples", text: "Create a plan", label: "Plan my wedding", href: "/register/couple" },
+      { title: "For vendors", text: "List services", label: null, href: null },
+    ]);
+  });
+
+  it("ignores blank lines and empty titles", () => {
+    expect(parseCards("\n\n | no title\n")).toEqual([]);
+    expect(parseCards(null)).toEqual([]);
+  });
+});
+
+describe("describeBody", () => {
+  it("turns paragraphs into text blocks and a run of dashes into one list", () => {
+    const blocks = describeBody("First paragraph.\n- one\n- two\nSecond paragraph.");
+    expect(blocks).toEqual([
+      { type: "p", text: "First paragraph." },
+      { type: "ul", items: ["one", "two"] },
+      { type: "p", text: "Second paragraph." },
+    ]);
+  });
+
+  it("returns nothing for empty copy", () => {
+    expect(describeBody("  ")).toEqual([]);
+    expect(describeBody(undefined)).toEqual([]);
+  });
+});
+
+describe("enabledSections ordering is handled by the page hook", () => {
+  it("exposes a stable kind list for the editor", async () => {
+    const { enabledSections } = await import("./content");
+    const sections = [
+      { id: "b", page_id: "p", key: "b", kind: "text", eyebrow: null, heading: "B", body: null, cta_label: null, cta_href: null, sort: 2, enabled: true },
+      { id: "a", page_id: "p", key: "a", kind: "hero", eyebrow: null, heading: "A", body: null, cta_label: null, cta_href: null, sort: 1, enabled: true },
+      { id: "c", page_id: "p", key: "c", kind: "cta", eyebrow: null, heading: "C", body: null, cta_label: null, cta_href: null, sort: 3, enabled: false },
+    ] satisfies ContentSection[];
+    expect(enabledSections(sections).map((s) => s.key)).toEqual(["a", "b"]);
+  });
+});
+
+describe("settingText", () => {
+  it("falls back when a setting is missing or blank", () => {
+    expect(settingText({ "site.tagline": "Hello" }, "site.tagline", "Fallback")).toBe("Hello");
+    expect(settingText({ "site.tagline": "  " }, "site.tagline", "Fallback")).toBe("Fallback");
+    expect(settingText(undefined, "site.tagline", "Fallback")).toBe("Fallback");
+  });
+});

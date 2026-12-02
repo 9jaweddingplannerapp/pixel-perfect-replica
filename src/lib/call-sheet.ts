@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { niceDate } from "./ng";
 import { sortProgram } from "./wedding-program";
+import { vendorPhone, VENDOR_CONTACT_SELECT } from "./vendor-contact";
 
 /** Only signed work belongs on a day-of sheet; pending or declined requests do not. */
 export const CALL_SHEET_STATUSES = ["CONFIRMED", "IN_PROGRESS", "COMPLETED"] as const;
@@ -8,6 +9,8 @@ export const CALL_SHEET_STATUSES = ["CONFIRMED", "IN_PROGRESS", "COMPLETED"] as 
 export type CallSheetVendorContact = {
   business_name?: string | null;
   phone?: string | null;
+  /** Present only when RLS allows this reader to see the number (booking participants). */
+  vendor_contacts?: { phone?: string | null } | { phone?: string | null }[] | null;
   city?: string | null;
   state?: string | null;
   categories?: string[] | null;
@@ -95,8 +98,8 @@ function place(parts: (string | null | undefined)[]): string {
 /**
  * Builds the sheet from what the plan already holds: confirmed bookings anchor one row per
  * vendor, the earliest live appointment is the arrival time (booking request time is the
- * fallback), and the day-of timeline becomes the shared running order. Timeline items are
- * plan-wide — the programme is not vendor-tagged yet — so they are printed separately.
+ * fallback), and the day-of timeline becomes the running order, split between the vendors
+ * items are tagged to and the whole-day programme.
  */
 export function buildCallSheet(
   bookings: CallSheetBooking[],
@@ -124,7 +127,7 @@ export function buildCallSheet(
       bookingId: booking.id,
       vendorName: booking.vendors?.business_name?.trim() || "Vendor",
       service: booking.service,
-      phone: booking.vendors?.phone?.trim() || null,
+      phone: vendorPhone(booking.vendors),
       where: place([appts[0]?.location, booking.location, booking.vendors?.city, booking.vendors?.state]) || "Location not set",
       arrival,
       arrivalSource: appts[0] ? "appointment" : booking.requested_at ? "booking" : "none",
@@ -183,7 +186,11 @@ type CallSheetPlan = {
   city?: string | null;
   state?: string | null;
   guest_count?: number | null;
-  vendors?: { business_name?: string | null; phone?: string | null } | null;
+  vendors?: {
+    business_name?: string | null;
+    phone?: string | null;
+    vendor_contacts?: { phone?: string | null } | { phone?: string | null }[] | null;
+  } | null;
 };
 
 function esc(s: unknown) {
@@ -224,12 +231,12 @@ export async function downloadCallSheet(planId: string) {
   const [planResult, bookings, appointments, timeline] = await Promise.all([
     supabase
       .from("wedding_plans")
-      .select("*, vendors!wedding_plans_planner_id_fkey(business_name, phone)")
+      .select(`*, vendors!wedding_plans_planner_id_fkey(business_name, ${VENDOR_CONTACT_SELECT})`)
       .eq("id", planId)
       .single(),
     supabase
       .from("bookings")
-      .select("*, vendors!bookings_vendor_id_fkey(business_name, phone, city, state, categories)")
+      .select(`*, vendors!bookings_vendor_id_fkey(business_name, city, state, categories, ${VENDOR_CONTACT_SELECT})`)
       .eq("plan_id", planId),
     supabase.from("appointments").select("*").eq("plan_id", planId),
     supabase.from("plan_timeline").select("*").eq("plan_id", planId),
@@ -244,8 +251,9 @@ export async function downloadCallSheet(planId: string) {
   );
 
   const heading = [plan.venue, plan.city, plan.state].filter(Boolean).join(", ") || "Venue not set";
+  const plannerPhone = vendorPhone(plan.vendors);
   const planner = plan.vendors
-    ? `${plan.vendors.business_name ?? "Event planner"}${plan.vendors.phone ? ` · ${plan.vendors.phone}` : ""}`
+    ? `${plan.vendors.business_name ?? "Event planner"}${plannerPhone ? ` · ${plannerPhone}` : ""}`
     : "No planner assigned";
 
   const arrivalRows = sheet.vendors.map((v) => [

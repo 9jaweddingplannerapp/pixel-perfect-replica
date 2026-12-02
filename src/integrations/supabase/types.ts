@@ -390,6 +390,101 @@ export type Database = {
           },
         ]
       }
+      content_pages: {
+        Row: {
+          group_name: string
+          id: string
+          nav_label: string | null
+          nav_location: string
+          published: boolean
+          slug: string
+          sort: number
+          summary: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          group_name?: string
+          id?: string
+          nav_label?: string | null
+          nav_location?: string
+          published?: boolean
+          slug: string
+          sort?: number
+          summary?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          group_name?: string
+          id?: string
+          nav_label?: string | null
+          nav_location?: string
+          published?: boolean
+          slug?: string
+          sort?: number
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      content_sections: {
+        Row: {
+          body: string | null
+          cta_href: string | null
+          cta_label: string | null
+          enabled: boolean
+          eyebrow: string | null
+          heading: string | null
+          id: string
+          key: string
+          kind: string
+          page_id: string
+          sort: number
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          cta_href?: string | null
+          cta_label?: string | null
+          enabled?: boolean
+          eyebrow?: string | null
+          heading?: string | null
+          id?: string
+          key: string
+          kind?: string
+          page_id: string
+          sort?: number
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          cta_href?: string | null
+          cta_label?: string | null
+          enabled?: boolean
+          eyebrow?: string | null
+          heading?: string | null
+          id?: string
+          key?: string
+          kind?: string
+          page_id?: string
+          sort?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_sections_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "content_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_items: {
         Row: {
           achieved: boolean
@@ -762,6 +857,30 @@ export type Database = {
           },
         ]
       }
+      platform_settings: {
+        Row: {
+          group_name: string
+          key: string
+          label: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          group_name?: string
+          key: string
+          label: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          group_name?: string
+          key?: string
+          label?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           city: string | null
@@ -952,6 +1071,32 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_contacts: {
+        Row: {
+          phone: string | null
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          phone?: string | null
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          phone?: string | null
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_contacts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_payout_accounts: {
         Row: {
           account_name: string
@@ -1119,7 +1264,6 @@ export type Database = {
           decline_reason: string | null
           description: string | null
           id: string
-          phone: string | null
           planning_packages: string[]
           price_range: string | null
           price_tier: string | null
@@ -1141,7 +1285,6 @@ export type Database = {
           decline_reason?: string | null
           description?: string | null
           id?: string
-          phone?: string | null
           planning_packages?: string[]
           price_range?: string | null
           price_tier?: string | null
@@ -1163,7 +1306,6 @@ export type Database = {
           decline_reason?: string | null
           description?: string | null
           id?: string
-          phone?: string | null
           planning_packages?: string[]
           price_range?: string | null
           price_tier?: string | null

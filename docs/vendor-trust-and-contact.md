@@ -23,18 +23,22 @@ network calls in a trigger); the client normalises and the UI copy names the acc
 platforms. Adding a platform is a one-line change in `KNOWN_SOCIAL_HOSTS` plus the copy in
 those four places.
 
-## 2. No public phone numbers (and no working hours)
+## 2. Phone numbers are booking-scoped, not public (and no working hours)
 
 The concern is real: a public WhatsApp number invites a couple to take the conversation
 off-platform, where there is no booking record, no payment schedule and no message history.
 
 What changed:
 
-- **`anon` can no longer read `vendors.phone`.** Migration `0022` replaces the table-wide
-  anon grant with an explicit column list (`PUBLIC_VENDOR_COLUMNS` in
-  `src/lib/vendor-search.ts` mirrors it). A signed-out visitor selecting `*` now gets a
-  permission error, so both public queries (`useVendorSearch`, the vendor profile page)
-  select the public columns explicitly.
+- **The number left the `vendors` row.** Migration `0022` first removed it from the anon
+  grant; migration `0023` moved it into `vendor_contacts` and dropped `vendors.phone`, so
+  `select *` no longer returns it to anybody. Row-level security decides who gets the row:
+  the vendor's owner, platform admins, and the couple or planner who has an actual booking
+  with that vendor (`is_booking_participant` / `owns_plan` on one of that vendor's
+  bookings). Saving a vendor is not enough.
+- **Public queries only read public columns.** `PUBLIC_VENDOR_COLUMNS` in
+  `src/lib/vendor-search.ts` mirrors the anon column grant, and both public queries
+  (`useVendorSearch`, the vendor profile page) select that list explicitly.
 - **The public profile shows no phone number.** It shows the vendor's social links,
   services, portfolio and reviews, and a note that numbers are shared only with confirmed
   bookings, with the official support email for platform questions.
@@ -50,9 +54,15 @@ What changed:
   is "Support hotline", not "Hotline / WhatsApp", and its meta description no longer
   promises WhatsApp.
 
-Signed-in users still have the table-level grant (RLS limits rows to approved vendors), so
-the call sheet, the package/dossier and the RFP mailbox can read a booked vendor's number
-for coordination. The in-app booking chat remains the supported channel, and the UI says so.
+The call sheet and the printable package join `vendor_contacts(phone)`, so they print the
+number only when the reader is entitled to it. A signed-in couple who merely saved a vendor
+sees "No phone on file" in the package; the same plan printing a confirmed booking sees the
+number. Admins read every row through the admin SELECT policy, and the admin vendor desk,
+the planner desk and the CSV export all read through `vendorPhone()`
+(`src/lib/vendor-contact.ts`), which also copes with Supabase returning the embed as an
+array. The RFP mailbox reads `external_vendor_invites.vendor_phone`, which is a snapshot the
+planner already has from the directory, not a platform vendor record. The in-app booking
+chat remains the supported channel, and the UI says so.
 
 ## 3. No ads, clean records
 
@@ -68,13 +78,17 @@ by name. The product model for paid tiers is written up separately in
 | `/contact` | Official email, support hotline placeholder, office, support hours, socials |
 | Vendor public profile | Social links, services, portfolio, reviews, support email note |
 | Booking | In-app chat (`booking_messages`), appointments, payment schedule |
-| Vendor dashboard | Own phone (editable), payout account in its own table |
+| Vendor dashboard | Own phone in `vendor_contacts`, payout account in its own table |
+| Admin vendor / planner desks | Phone from `vendor_contacts` (admin SELECT policy) |
+| Call sheet & printable package | Phone only where the reader has a booking with that vendor |
 
 ## Verification
 
 - `npx vitest run src/lib/vendor-verification.test.ts` — Eloity accepted, look-alike
   domains rejected, normalisation, 40-second deadline.
-- Migration probes: anon `select *` on `vendors` refused; anon select of the public column
-  list succeeds; anon select of `phone` refused.
+- `npx vitest run src/lib/vendor-contact.test.ts` — guarded embed, array shape, withheld row,
+  direct owner/admin row.
+- Migration probes (`0023`): a signed-out request sees no `vendor_contacts` rows; a booking
+  participant sees the number for their vendor; an unrelated signed-in account sees none.
 - `npm run build`, `npx tsc --noEmit`.
 - Not checked: a browser click-through of the registration form and the vendor page.

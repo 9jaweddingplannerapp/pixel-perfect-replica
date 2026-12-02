@@ -22,6 +22,8 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as ClaimCodeRouteImport } from './routes/claim.$code'
 import { Route as InvitesTokenRouteImport } from './routes/invites.$token'
+import { Route as LegalIndexRouteImport } from './routes/legal.index'
+import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
 import { Route as RegisterCoupleRouteImport } from './routes/register.couple'
 import { Route as RegisterPlannerRouteImport } from './routes/register.planner'
@@ -31,6 +33,7 @@ import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminBookingsRouteImport } from './routes/_authenticated/admin.bookings'
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
+import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
 import { Route as AuthenticatedAdminPlannersRouteImport } from './routes/_authenticated/admin.planners'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminVendorsRouteImport } from './routes/_authenticated/admin.vendors'
@@ -116,6 +119,16 @@ const InvitesTokenRoute = InvitesTokenRouteImport.update({
   path: '/invites/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalIndexRoute = LegalIndexRouteImport.update({
+  id: '/legal/',
+  path: '/legal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalSlugRoute = LegalSlugRouteImport.update({
+  id: '/legal/$slug',
+  path: '/legal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
   id: '/register/',
   path: '/register/',
@@ -161,6 +174,12 @@ const AuthenticatedAdminCategoriesRoute =
   AuthenticatedAdminCategoriesRouteImport.update({
     id: '/categories',
     path: '/categories',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminContentRoute =
+  AuthenticatedAdminContentRouteImport.update({
+    id: '/content',
+    path: '/content',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPlannersRoute =
@@ -295,14 +314,17 @@ export interface FileRoutesByFullPath {
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
+  '/legal/': typeof LegalIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
   '/admin/bookings': typeof AuthenticatedAdminBookingsRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/planners': typeof AuthenticatedAdminPlannersRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/vendors': typeof AuthenticatedAdminVendorsRoute
@@ -337,14 +359,17 @@ export interface FileRoutesByTo {
   '/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
+  '/legal': typeof LegalIndexRoute
   '/register': typeof RegisterIndexRoute
   '/vendors': typeof VendorsIndexRoute
   '/admin/bookings': typeof AuthenticatedAdminBookingsRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/planners': typeof AuthenticatedAdminPlannersRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/vendors': typeof AuthenticatedAdminVendorsRoute
@@ -381,14 +406,17 @@ export interface FileRoutesById {
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
   '/vendors/$vendorId': typeof VendorsVendorIdRoute
+  '/legal/': typeof LegalIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
   '/_authenticated/admin/bookings': typeof AuthenticatedAdminBookingsRoute
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/planners': typeof AuthenticatedAdminPlannersRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/admin/vendors': typeof AuthenticatedAdminVendorsRoute
@@ -426,14 +454,17 @@ export interface FileRouteTypes {
     | '/vendor'
     | '/claim/$code'
     | '/invites/$token'
+    | '/legal/$slug'
     | '/register/couple'
     | '/register/planner'
     | '/register/vendor'
     | '/vendors/$vendorId'
+    | '/legal/'
     | '/register/'
     | '/vendors/'
     | '/admin/bookings'
     | '/admin/categories'
+    | '/admin/content'
     | '/admin/planners'
     | '/admin/system'
     | '/admin/vendors'
@@ -468,14 +499,17 @@ export interface FileRouteTypes {
     | '/vendor'
     | '/claim/$code'
     | '/invites/$token'
+    | '/legal/$slug'
     | '/register/couple'
     | '/register/planner'
     | '/register/vendor'
     | '/vendors/$vendorId'
+    | '/legal'
     | '/register'
     | '/vendors'
     | '/admin/bookings'
     | '/admin/categories'
+    | '/admin/content'
     | '/admin/planners'
     | '/admin/system'
     | '/admin/vendors'
@@ -511,14 +545,17 @@ export interface FileRouteTypes {
     | '/_authenticated/vendor'
     | '/claim/$code'
     | '/invites/$token'
+    | '/legal/$slug'
     | '/register/couple'
     | '/register/planner'
     | '/register/vendor'
     | '/vendors/$vendorId'
+    | '/legal/'
     | '/register/'
     | '/vendors/'
     | '/_authenticated/admin/bookings'
     | '/_authenticated/admin/categories'
+    | '/_authenticated/admin/content'
     | '/_authenticated/admin/planners'
     | '/_authenticated/admin/system'
     | '/_authenticated/admin/vendors'
@@ -553,10 +590,12 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ClaimCodeRoute: typeof ClaimCodeRoute
   InvitesTokenRoute: typeof InvitesTokenRoute
+  LegalSlugRoute: typeof LegalSlugRoute
   RegisterCoupleRoute: typeof RegisterCoupleRoute
   RegisterPlannerRoute: typeof RegisterPlannerRoute
   RegisterVendorRoute: typeof RegisterVendorRoute
   VendorsVendorIdRoute: typeof VendorsVendorIdRoute
+  LegalIndexRoute: typeof LegalIndexRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
   VendorsIndexRoute: typeof VendorsIndexRoute
 }
@@ -654,6 +693,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvitesTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal/': {
+      id: '/legal/'
+      path: '/legal'
+      fullPath: '/legal/'
+      preLoaderRoute: typeof LegalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/$slug': {
+      id: '/legal/$slug'
+      path: '/legal/$slug'
+      fullPath: '/legal/$slug'
+      preLoaderRoute: typeof LegalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register/': {
       id: '/register/'
       path: '/register'
@@ -715,6 +768,13 @@ declare module '@tanstack/react-router' {
       path: '/categories'
       fullPath: '/admin/categories'
       preLoaderRoute: typeof AuthenticatedAdminCategoriesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/content': {
+      id: '/_authenticated/admin/content'
+      path: '/content'
+      fullPath: '/admin/content'
+      preLoaderRoute: typeof AuthenticatedAdminContentRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/planners': {
@@ -863,6 +923,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminBookingsRoute: typeof AuthenticatedAdminBookingsRoute
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
+  AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
   AuthenticatedAdminPlannersRoute: typeof AuthenticatedAdminPlannersRoute
   AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
   AuthenticatedAdminVendorsRoute: typeof AuthenticatedAdminVendorsRoute
@@ -873,6 +934,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminBookingsRoute: AuthenticatedAdminBookingsRoute,
   AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
+  AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
   AuthenticatedAdminPlannersRoute: AuthenticatedAdminPlannersRoute,
   AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
   AuthenticatedAdminVendorsRoute: AuthenticatedAdminVendorsRoute,
@@ -958,10 +1020,12 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ClaimCodeRoute: ClaimCodeRoute,
   InvitesTokenRoute: InvitesTokenRoute,
+  LegalSlugRoute: LegalSlugRoute,
   RegisterCoupleRoute: RegisterCoupleRoute,
   RegisterPlannerRoute: RegisterPlannerRoute,
   RegisterVendorRoute: RegisterVendorRoute,
   VendorsVendorIdRoute: VendorsVendorIdRoute,
+  LegalIndexRoute: LegalIndexRoute,
   RegisterIndexRoute: RegisterIndexRoute,
   VendorsIndexRoute: VendorsIndexRoute,
 }

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminPage } from "@/components/admin-shell";
 import { niceDate } from "@/lib/ng";
 import { PLANNER_CATEGORY } from "@/lib/planner";
+import { vendorPhone, VENDOR_CONTACT_SELECT } from "@/lib/vendor-contact";
 
 export const Route = createFileRoute("/_authenticated/admin/planners")({
   component: PlannerHub,
@@ -15,7 +16,7 @@ function PlannerHub() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("vendors")
-        .select("id, business_name, status, city, state, cac_number, years_experience, planning_packages, phone, social_links")
+        .select(`id, business_name, status, city, state, cac_number, years_experience, planning_packages, social_links, ${VENDOR_CONTACT_SELECT}`)
         .contains("categories", [PLANNER_CATEGORY])
         .order("business_name");
       if (error) throw error;
@@ -71,7 +72,7 @@ function PlannerHub() {
                 <div>
                   <p className="font-display text-xl">{p.business_name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {[p.city, p.state].filter(Boolean).join(", ") || "No location"} · {p.phone ?? "No phone"}
+                    {[p.city, p.state].filter(Boolean).join(", ") || "No location"} · {vendorPhone(p) ?? "No phone"}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     CAC {p.cac_number ?? "not provided"} · {p.years_experience ?? "?"} years · {p.status}

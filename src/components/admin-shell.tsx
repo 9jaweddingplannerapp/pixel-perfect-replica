@@ -6,6 +6,7 @@ import {
   Briefcase,
   ChevronDown,
   Download,
+  FileText,
   HeartHandshake,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { downloadCsv } from "@/lib/admin";
+import { vendorPhone, VENDOR_CONTACT_SELECT } from "@/lib/vendor-contact";
 import { niceDate } from "@/lib/ng";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -54,6 +56,7 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "Platform",
     items: [
       { to: "/admin/categories", label: "Categories & taxonomy", icon: Tags },
+      { to: "/admin/content", label: "Pages & legal", icon: FileText },
       { to: "/admin/system", label: "System health & quotas", icon: Activity },
     ],
   },
@@ -172,13 +175,13 @@ function ExportButton() {
     setBusy(true);
     const { data } = await supabase
       .from("vendors")
-      .select("business_name, categories, status, city, state, phone, created_at")
+      .select(`business_name, categories, status, city, state, created_at, ${VENDOR_CONTACT_SELECT}`)
       .order("business_name");
     setBusy(false);
     downloadCsv(
       "9ja-vendors.csv",
       ["Business", "Categories", "Status", "City", "State", "Phone", "Joined"],
-      (data ?? []).map((v) => [v.business_name, (v.categories ?? []).join(" | "), v.status, v.city, v.state, v.phone, v.created_at]),
+      (data ?? []).map((v) => [v.business_name, (v.categories ?? []).join(" | "), v.status, v.city, v.state, vendorPhone(v), v.created_at]),
     );
   }
   return (

@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { money, niceDate, BOOKING_STATUS_LABEL } from "./ng";
 import { budgetTotals, paymentState } from "./budget";
 import { milestoneState } from "./payment-schedule";
+import { vendorPhone, VENDOR_CONTACT_SELECT } from "./vendor-contact";
 
 function esc(s: unknown) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -53,6 +54,7 @@ function paymentNote() {
 type VendorContact = {
   business_name?: string | null;
   phone?: string | null;
+  vendor_contacts?: { phone?: string | null } | { phone?: string | null }[] | null;
   city?: string | null;
   state?: string | null;
   categories?: string[] | null;
@@ -89,8 +91,8 @@ export async function downloadPlanPackage(planId: string) {
     supabase.from("tasks").select("*").eq("plan_id", planId).order("due_date"),
     supabase.from("guests").select("*").eq("plan_id", planId).order("name"),
     supabase.from("team_members").select("*").eq("plan_id", planId).order("name"),
-    supabase.from("bookings").select("*, vendors!bookings_vendor_id_fkey(business_name, phone, city, state)").eq("plan_id", planId),
-    supabase.from("saved_vendors").select("vendors(business_name, phone, city, state, categories)").eq("plan_id", planId),
+    supabase.from("bookings").select(`*, vendors!bookings_vendor_id_fkey(business_name, city, state, ${VENDOR_CONTACT_SELECT})`).eq("plan_id", planId),
+    supabase.from("saved_vendors").select(`vendors(business_name, city, state, categories, ${VENDOR_CONTACT_SELECT})`).eq("plan_id", planId),
   ]);
   if (plan.error || !plan.data) throw new Error("Could not load plan");
 
@@ -129,7 +131,7 @@ export async function downloadPlanPackage(planId: string) {
     .map((b) => [
       b.vendors?.business_name ?? "Vendor",
       b.service,
-      b.vendors?.phone ?? "—",
+      vendorPhone(b.vendors) ?? "—",
       [b.vendors?.city, b.vendors?.state].filter(Boolean).join(", ") || "—",
       BOOKING_STATUS_LABEL[b.status] ?? b.status,
       money(b.agreed_fee ?? 0, c),
@@ -197,7 +199,7 @@ ${table(
 <h2>Saved vendors</h2>
 ${table(
   ["Vendor", "Categories", "Phone", "Location"],
-  savedVendors.map((v) => [v.business_name ?? "", (v.categories ?? []).join(", "), v.phone ?? "—", [v.city, v.state].filter(Boolean).join(", ") || "—"]),
+  savedVendors.map((v) => [v.business_name ?? "", (v.categories ?? []).join(", "), vendorPhone(v) ?? "—", [v.city, v.state].filter(Boolean).join(", ") || "—"]),
 )}
 
 <h2>Contracted vendors & confirmed services</h2>
@@ -240,7 +242,7 @@ ${table(["Name", "Role", "Responsibilities"], (team.data ?? []).map((t) => [t.na
 // appointments and the payment audit per client.
 export async function downloadVendorPackage(vendorId: string) {
   const [vendor, bookings, appointments, services, payoutResult] = await Promise.all([
-    supabase.from("vendors").select("*").eq("id", vendorId).single(),
+    supabase.from("vendors").select(`*, ${VENDOR_CONTACT_SELECT}`).eq("id", vendorId).single(),
     supabase
       .from("bookings")
       .select("*, wedding_plans(couple_names, wedding_type, wedding_date, venue, city, state)")
@@ -308,7 +310,7 @@ export async function downloadVendorPackage(vendorId: string) {
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(v.business_name)} — Client Package</title>
 <style>${STYLE}</style></head><body>
-${HEADING(v.business_name, `${(v.categories ?? []).join(", ")} · ${[v.city, v.state].filter(Boolean).join(", ") || "Nigeria"} · ${v.phone ?? "No phone on file"}`)}
+${HEADING(v.business_name, `${(v.categories ?? []).join(", ")} · ${[v.city, v.state].filter(Boolean).join(", ") || "Nigeria"} · ${vendorPhone(v) ?? "No phone on file"}`)}
 <p class="meta"><span class="badge">${esc(v.status)}</span> ${esc(v.price_range ?? "")}</p>
 <p class="meta"><strong>Payout account:</strong> ${esc(payout)}</p>
 

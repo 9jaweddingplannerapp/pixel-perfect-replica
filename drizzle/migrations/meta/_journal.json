@@ -162,6 +162,13 @@
       "when": 1796294400000,
       "tag": "0022_timeline_tags_and_trust",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796380800000,
+      "tag": "0023_vendor_contacts_and_content",
+      "breakpoints": true
     }
   ]
 }

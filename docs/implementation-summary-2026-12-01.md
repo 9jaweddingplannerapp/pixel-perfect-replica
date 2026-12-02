@@ -21,6 +21,8 @@ The per-feature records live in the linked docs; this page is the index and the
 | Vendor-tagged timeline | `plan_timeline.vendor_id`/`booking_id` + guard, per-vendor running order on the call sheet | [call-sheet.md](call-sheet.md) |
 | Vendor trust & contact | Eloity in 40-second approval, anon lockout on vendor phone, no WhatsApp blocks | [vendor-trust-and-contact.md](vendor-trust-and-contact.md) |
 | Milestone template | 50% procurement / 30% progress / 20% completion seeder with due dates | [payment-schedule.md](payment-schedule.md) |
+| Booking-scoped vendor phone | `vendor_contacts` with owner/admin/booking-participant RLS; call sheet, package, admin desks read through it | [vendor-trust-and-contact.md](vendor-trust-and-contact.md) |
+| Editable pages & legal | 6 seeded legal pages, landing sections, nav links and platform settings with an admin editor | [content-and-legal.md](content-and-legal.md) |
 
 Ten migrations (`0013`–`0022`) and 27 new files under `src/` (7 components, 7 libs,
 4 unit tests, 9 routes), plus 10 migration snapshots and 10 docs (9 feature records and this
@@ -282,6 +284,37 @@ platform records due dates and amounts received, and the UI says money moves bet
 and vendor directly. Product model and unpaid roadmap (couple pass, vendor Pro, real escrow,
 signup blueprint): [product-model-2026-12-02.md](product-model-2026-12-02.md).
 
+## 13. Vendor phone numbers become booking-scoped (`0023`)
+
+`0022` hid `vendors.phone` from the anon key, but any signed-in account could still read
+it with `select *`. `0023` finishes the job: the number moves to `vendor_contacts`, and the
+column is dropped from `vendors`. RLS on the new table allows the owner (`is_vendor_owner`),
+a `system_admin`, and a couple or planner with a booking for that vendor
+(`is_booking_participant` / `owns_plan` on one of its bookings). A saved-but-unbooked vendor
+returns no row, so there is no number to leak.
+
+`handle_new_user`, `activate_vendor_workspace` and `claim_external_invite` now write the
+number beside the profile instead of on the vendors row. Every reader uses `vendorPhone()`
+and `VENDOR_CONTACT_SELECT` (`src/lib/vendor-contact.ts`): the call sheet (bookings and the
+plan's planner), the printable couple package (contracted vendors and the saved-vendor
+table), the vendor's own client dossier, the admin vendor desk, the planner desk and the CSV
+export. A saved vendor in the package now prints "—" until there is a booking, which is the
+intended behaviour rather than a regression.
+
+## 14. Legal pages and landing copy are editable (`0023`)
+
+`content_pages`, `content_sections` and `platform_settings` are seeded with six legal pages
+(privacy, terms, cookies, payments & refunds, vendor terms, data protection), the four
+landing sections (hero, features, join, closing CTA) and the site-wide footer values. The
+landing route renders its enabled sections in order with built-in fallbacks; `/legal` lists
+the published legal pages and `/legal/$slug` renders one; the footer builds its grouped legal
+navigation and tagline from the same rows.
+
+Admins edit all of it at **Platform → Pages & legal** (`/admin/content`): page metadata and
+nav placement, each section's copy, new pages and sections, and the JSON platform settings.
+Reads are public for published/enabled rows; writes are `system_admin` policies. Record:
+[content-and-legal.md](content-and-legal.md).
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -296,6 +329,7 @@ signup blueprint): [product-model-2026-12-02.md](product-model-2026-12-02.md).
 | `0020_booking_payment_schedule.sql` | `booking_payments`, derived booking totals, backfill | applied |
 | `0021_harden_payment_sync.sql` | scoped + cleared bypass for schedule-owned totals | applied |
 | `0022_timeline_tags_and_trust.sql` | timeline vendor/booking tags + guard, private vendor phone, 50/30/20 seeder | applied |
+| `0023_vendor_contacts_and_content.sql` | `vendor_contacts` + RLS (phone off `vendors`), content pages/sections/settings + seeds | applied |
 
 Every migration ships a snapshot in `drizzle/migrations/meta/` and a `_journal.json`
 entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` merged

@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth, homePathFor } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
-import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF, SOCIAL_LINKS, SUPPORT_HOURS } from "@/lib/contact";
+import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, SOCIAL_LINKS, SUPPORT_HOURS } from "@/lib/contact";
+import { groupPages, navPages, settingText, useContentNav, usePlatformSettings } from "@/lib/content";
 
 const links = [
   { to: "/", label: "Home" },
@@ -14,6 +15,10 @@ const links = [
   { to: "/vendors", label: "Vendors" },
   { to: "/contact", label: "Contact" },
 ] as const;
+
+const DEFAULT_TAGLINE = "Plan your Nigerian wedding smarter — budget, vendors and every detail in one place.";
+const DEFAULT_LEGAL_NOTE =
+  "9Ja Wedding Planner records your plans, bookings and payment milestones. Money moves directly between you and your vendors — the platform never holds or releases funds.";
 
 export function Logo() {
   return (
@@ -95,12 +100,22 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const nav = useContentNav();
+  const settings = usePlatformSettings();
+  const values = settings.data?.values;
+  const tagline = settingText(values, "site.tagline", DEFAULT_TAGLINE);
+  const legalNote = settingText(values, "site.footer_note", DEFAULT_LEGAL_NOTE);
+  const supportEmail = settingText(values, "site.support_email", OFFICIAL_EMAIL);
+  const supportHours = settingText(values, "site.support_hours", SUPPORT_HOURS);
+  const footerPages = navPages(nav.data ?? [], "footer");
+  const legalGroups = groupPages(footerPages);
+
   return (
     <footer className="mt-20 bg-gradient-emerald text-primary-foreground">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4">
         <div>
           <p className="font-display text-2xl">9Ja Wedding Planner</p>
-          <p className="mt-2 text-sm opacity-80">Plan your Nigerian wedding smarter — budget, vendors and every detail in one place.</p>
+          <p className="mt-2 text-sm opacity-80">{tagline}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {SOCIAL_LINKS.map((s) => (
               <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-primary-foreground/25 px-3 py-1 text-xs opacity-90 hover:border-gold hover:text-gold">
@@ -120,8 +135,8 @@ export function SiteFooter() {
         <div className="text-sm">
           <p className="mb-2 font-semibold text-gold">Contact</p>
           <div className="flex flex-col gap-1 opacity-90">
-            <a href={OFFICIAL_EMAIL_HREF} className="break-all underline">{OFFICIAL_EMAIL}</a>
-            <span>{SUPPORT_HOURS}</span>
+            <a href={`mailto:${supportEmail}`} className="break-all underline">{supportEmail}</a>
+            <span>{supportHours}</span>
             <span>{HOTLINE_PLACEHOLDER}</span>
             <Link to="/contact" className="underline">Send us a message</Link>
           </div>
@@ -130,12 +145,36 @@ export function SiteFooter() {
           <p className="mb-2 font-semibold text-gold">Official contact</p>
           <div className="rounded-xl border border-gold/40 bg-primary-foreground/5 p-3">
             <p className="text-xs uppercase tracking-wider text-gold">9Ja Wedding Planner</p>
-            <p className="mt-1 break-all">{OFFICIAL_EMAIL}</p>
+            <p className="mt-1 break-all">{supportEmail}</p>
             <p className="text-xs opacity-80">Lagos, Nigeria · Mon – Sat, 8:00 AM – 6:00 PM WAT</p>
           </div>
         </div>
       </div>
-      <p className="border-t border-primary-foreground/15 py-4 text-center text-xs opacity-70">© {new Date().getFullYear()} 9Ja Wedding Planner</p>
+
+      {legalGroups.length > 0 && (
+        <div className="mx-auto max-w-6xl border-t border-primary-foreground/15 px-4 py-6">
+          {legalGroups.map((group) => (
+            <div key={group.group} className="py-1 text-xs">
+              <p className="mb-1 font-semibold uppercase tracking-[0.18em] text-gold">{group.group}</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 opacity-90">
+                {group.pages.map((page) => (
+                  <Link key={page.id} to="/legal/$slug" params={{ slug: page.slug }} className="underline-offset-2 hover:text-gold hover:underline">
+                    {page.nav_label ?? page.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mx-auto max-w-6xl px-4 pb-2 text-center text-xs opacity-70">
+        <p className="mx-auto max-w-3xl">{legalNote}</p>
+        <p className="mt-2">
+          <Link to="/legal" className="underline">All policies</Link> · © {new Date().getFullYear()} 9Ja Wedding Planner
+        </p>
+      </div>
+      <div className="py-4" />
     </footer>
   );
 }

@@ -6,6 +6,7 @@ import { AdminPage } from "@/components/admin-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { niceDate } from "@/lib/ng";
+import { vendorPhone, VENDOR_CONTACT_SELECT } from "@/lib/vendor-contact";
 
 export const Route = createFileRoute("/_authenticated/admin/vendors")({
   validateSearch: (search: Record<string, unknown>): { q?: string; status?: string } => ({
@@ -25,7 +26,7 @@ function VendorDesk() {
   const vendors = useQuery({
     queryKey: ["admin-vendors", q, status],
     queryFn: async () => {
-      let query = supabase.from("vendors").select("*").order("created_at", { ascending: false }).limit(200);
+      let query = supabase.from("vendors").select(`*, ${VENDOR_CONTACT_SELECT}`).order("created_at", { ascending: false }).limit(200);
       if (status !== "all") query = query.eq("status", status);
       if (q) query = query.ilike("business_name", `%${q}%`);
       const { data, error } = await query;
@@ -91,7 +92,7 @@ function VendorDesk() {
                 <div>
                   <p className="font-display text-xl">{v.business_name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {(v.categories ?? []).join(", ")} · {[v.city, v.state].filter(Boolean).join(", ") || "No location"} · {v.phone ?? "No phone"}
+                    {(v.categories ?? []).join(", ")} · {[v.city, v.state].filter(Boolean).join(", ") || "No location"} · {vendorPhone(v) ?? "No phone"}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {v.status} · joined {niceDate(v.created_at)} · {v.social_verified ? "social verified" : "not verified"}
