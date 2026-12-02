@@ -129,8 +129,9 @@ export function WorkspaceActivation({
             </div>
           </div>
           <div>
-            <Label>Phone (WhatsApp)</Label>
+            <Label>Phone</Label>
             <Input type="tel" value={form.phone} onChange={set("phone")} placeholder="0803 000 0000" />
+            <p className="mt-1 text-xs text-muted-foreground">Private — used for booking alerts, never listed publicly.</p>
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Activating…" : "Activate workspace"}

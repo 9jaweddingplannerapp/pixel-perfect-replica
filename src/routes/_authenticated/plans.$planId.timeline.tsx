@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Trash2, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,11 +17,31 @@ export const Route = createFileRoute("/_authenticated/plans/$planId/timeline")({
   component: Timeline,
 });
 
+type TimelineBooking = {
+  id: string;
+  service: string;
+  vendor_id: string;
+  vendors: { business_name: string | null } | null;
+};
+
 function Timeline() {
   const { planId } = Route.useParams();
   const qc = useQueryClient();
   const { data: plan } = usePlan(planId);
   const rows = usePlanRows("plan_timeline", planId, "start_time");
+  const bookings = useQuery({
+    queryKey: ["plan-bookings", planId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("id, service, vendor_id, vendors!bookings_vendor_id_fkey(business_name)")
+        .eq("plan_id", planId)
+        .order("created_at");
+      if (error) throw error;
+      return (data ?? []) as unknown as TimelineBooking[];
+    },
+  });
+  const bookingOptions = bookings.data ?? [];
   const [filter, setFilter] = useState<string>("All");
   const [busy, setBusy] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
@@ -38,6 +58,16 @@ function Timeline() {
     for (const item of filtered) map.set(item.ceremony, [...(map.get(item.ceremony) ?? []), item]);
     return [...map];
   }, [filtered]);
+
+  function tagBooking(id: string, bookingId: string) {
+    const booking = bookingOptions.find((b) => b.id === bookingId);
+    rows.update(id, booking ? { booking_id: booking.id, vendor_id: booking.vendor_id } : { booking_id: null, vendor_id: null });
+  }
+
+  const tagLabel = (bookingId: string | null) => {
+    const booking = bookingOptions.find((b) => b.id === bookingId);
+    return booking ? `${booking.vendors?.business_name ?? "Vendor"} · ${booking.service}` : "Whole day";
+  };
 
   async function printSheet() {
     setSheetBusy(true);
@@ -152,6 +182,27 @@ function Timeline() {
                     {item.owner ? ` · ${item.owner}` : ""}
                   </p>
                   {item.notes && <p className="text-xs text-muted-foreground">{item.notes}</p>}
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <label className="sr-only" htmlFor={`tag-${item.id}`}>Vendor for {item.title}</label>
+                    <select
+                      id={`tag-${item.id}`}
+                      className="max-w-full rounded-md border border-border bg-background px-2 py-1 text-xs"
+                      value={item.booking_id ?? ""}
+                      onChange={(e) => tagBooking(item.id, e.target.value)}
+                    >
+                      <option value="">Whole day (no vendor)</option>
+                      {bookingOptions.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.vendors?.business_name ?? "Vendor"} · {b.service}
+                        </option>
+                      ))}
+                    </select>
+                    {item.booking_id && (
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-secondary-foreground">
+                        {tagLabel(item.booking_id)}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <button aria-label="Delete item" onClick={() => rows.remove(item.id)}>
                   <Trash2 className="h-4 w-4 text-muted-foreground" />

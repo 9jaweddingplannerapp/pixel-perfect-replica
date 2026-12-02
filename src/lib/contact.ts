@@ -1,8 +1,10 @@
-// Official contact details. The hotline number is a placeholder until the line is provisioned.
+// Official contact details. The support number is a placeholder until the line is provisioned.
+// The platform does not publish WhatsApp numbers: couple-vendor conversations belong in the
+// in-app booking chat, where the booking, payment and message history stay together.
 export const OFFICIAL_EMAIL = "9jaweddingplanner@Gmail.com";
 export const OFFICIAL_EMAIL_HREF = `mailto:${OFFICIAL_EMAIL}`;
 export const SUPPORT_HOURS = "Monday – Saturday, 8:00 AM – 6:00 PM WAT";
-export const HOTLINE_PLACEHOLDER = "+234 800 000 0000 (WhatsApp & hotline — coming soon)";
+export const HOTLINE_PLACEHOLDER = "+234 800 000 0000 (support line — coming soon)";
 export const OFFICE = "Lagos, Nigeria";
 
 export const SOCIAL_LINKS = [

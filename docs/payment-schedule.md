@@ -5,7 +5,8 @@ milestones follow (tasting, fittings, final headcount) and the balance settles b
 wedding. `bookings.agreed_fee` + `amount_received` could only describe the total, so the
 couple's package and the vendor's dossier could never say *what* was due *when*.
 
-This is the implementation record for `booking_payments` (migrations `0020`, `0021`).
+This is the implementation record for `booking_payments` (migrations `0020`, `0021`,
+`0022`).
 
 ## Data model
 
@@ -53,6 +54,29 @@ Validation in `booking_payments_guard`:
 - `booking_id` cannot be changed.
 - `paid_at` and `updated_at` are server-owned.
 
+## The 50 / 30 / 20 template (`0022`)
+
+A Nigerian wedding vendor usually needs working capital weeks before the event, so the
+seed is no longer a 50/50 deposit + balance:
+
+| Milestone | Kind | Amount | Due |
+| :--- | :--- | :--- | :--- |
+| Procurement deposit · 50% | `deposit` | 50% of the agreed fee | Today (booking date) |
+| Progress payment · 30% | `milestone` | 30% | 14 days before the wedding, clamped to today if that has passed |
+| Completion balance · 20% | `balance` | The remainder | The wedding date |
+
+The last share absorbs rounding, so the three always add up to the agreed fee exactly.
+`seed_booking_milestones(_booking uuid)` (definer, `SECURITY DEFINER`, authenticated) does
+the insert from `bookings.agreed_fee`/`wedding_date`: it checks the caller is a booking
+participant or the plan owner, refuses when a schedule already exists, and refuses when the
+agreed fee is zero — set the fee first. `src/lib/payment-schedule.ts#seedSchedule` mirrors
+the same numbers for tests and previews; change both together.
+
+Calling it: the empty schedule's button in `PaymentSchedule` is now **Add 50 / 30 / 20
+milestones** and calls the RPC. The 20% is *due* on the wedding day; the platform does not
+hold it. The UI says the money moves directly between couple and vendor and that the
+platform records the schedule.
+
 ## Backfill
 
 Every existing booking with a fee got one `balance` milestone for `agreed_fee`, with
@@ -67,7 +91,7 @@ bookings therefore show up as a single "Agreed fee" line and keep their totals.
 | :--- | :--- |
 | Vendor studio → Payments | Full editor per booking: add a milestone (label, type, amount, due date), edit amount/received/due inline, delete a milestone. |
 | Couple → book a vendor → Active bookings | Read-only schedule per booking with amount, received, balance and status. |
-| Empty schedule (editable) | **Deposit 50% + balance 50%** seeds two milestones from the agreed fee; the remainder is rounded onto the balance so the sum is exact. |
+| Empty schedule (editable) | **Add 50 / 30 / 20 milestones** calls `seed_booking_milestones`: procurement deposit today, progress payment two weeks before, completion balance on the wedding day; rounding lands on the balance. |
 | Totals strip | Scheduled, received and outstanding for that booking. |
 
 Milestone state (`src/lib/payment-schedule.ts`): `Paid` wins over `Overdue`, then
@@ -93,14 +117,17 @@ they already print come from the same milestones.
   record, not a payment gateway. The platform never collects or holds funds.
 - Payments are self-reported by the vendor (or planner) and are not independently
   verified, same as the rest of the payment tracker.
-- No milestone templates beyond the 50/50 seed, and no automatic re-split when the agreed
-  fee changes: edit the milestones and the booking totals follow.
+- One template (50/30/20) and no automatic re-split when the agreed fee changes: edit the
+  milestones and the booking totals follow.
+- "Escrow" is a schedule, not custody: no gateway, no hold, no release. See
+  [product-model-2026-12-02.md](product-model-2026-12-02.md).
 - Overpayment is blocked at the milestone; there is no credit/refund model.
 
 ## Verification
 
-- `npm run build`, `npx tsc --noEmit`, `npx drizzle-kit check` (22 migrations).
-- `npx vitest run src/lib/payment-schedule.test.ts` → 9/9 (states, totals, seed rounding).
+- `npm run build`, `npx tsc --noEmit`, `npx drizzle-kit check` (23 migrations).
+- `npx vitest run src/lib/payment-schedule.test.ts` → 10/10 (states, totals, 50/30/20 split,
+  progress date clamping, odd-fee rounding).
 - Rolled-back probes on real bookings:
   - deposit 300,000 paid in full → booking fee 300,000 / received 300,000;
   - adding a 200,000 balance → fee 500,000 / received 300,000;

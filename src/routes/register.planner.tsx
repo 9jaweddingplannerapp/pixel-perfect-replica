@@ -57,7 +57,7 @@ function PlannerRegister() {
     const years = f.years.trim() === "" ? null : Number(f.years);
     if (years !== null && (!Number.isInteger(years) || years < 0 || years > 70)) return toast.error("Years in planning must be a whole number between 0 and 70.");
     const { valid: links, invalid } = validateSocialLinks(f.social);
-    if (links.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link.");
+    if (links.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook, Eloity or website link.");
     if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
     if (f.description.length < 30) return toast.error("Please describe your planning business (at least 30 characters).");
     if (packages.length === 0) return toast.error("Choose at least one planning package you offer.");
@@ -149,7 +149,7 @@ function PlannerRegister() {
         <div>
           <Label>Social media or website</Label>
           <Input value={f.social} onChange={set("social")} placeholder="https://instagram.com/yourstudio" required />
-          <p className="mt-1 text-xs text-muted-foreground">Instagram, TikTok, Facebook or a website. These links start your 40-second verification.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Instagram, TikTok, Facebook, Eloity or a website. These links start your 40-second verification.</p>
         </div>
         <div>
           <Label>Other services you also offer (optional, up to 2)</Label>

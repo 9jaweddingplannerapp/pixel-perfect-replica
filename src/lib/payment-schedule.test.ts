@@ -37,20 +37,27 @@ describe("scheduleTotals", () => {
 });
 
 describe("seedSchedule", () => {
-  it("splits the fee into a deposit today and a balance on the wedding date", () => {
-    const [deposit, balance] = seedSchedule(800000, "2027-03-20", TODAY);
-    expect(deposit).toMatchObject({ kind: "deposit", amount: 400000, due_date: TODAY, sort: 1 });
-    expect(balance).toMatchObject({ kind: "balance", amount: 400000, due_date: "2027-03-20", sort: 2 });
+  it("splits the fee 50 / 30 / 20 with the progress payment two weeks before", () => {
+    const drafts = seedSchedule(800000, "2027-03-20", TODAY);
+    expect(drafts).toHaveLength(3);
+    expect(drafts[0]).toMatchObject({ kind: "deposit", amount: 400000, due_date: TODAY, sort: 1 });
+    expect(drafts[1]).toMatchObject({ kind: "milestone", amount: 240000, due_date: "2027-03-06", sort: 2 });
+    expect(drafts[2]).toMatchObject({ kind: "balance", amount: 160000, due_date: "2027-03-20", sort: 3 });
+  });
+
+  it("never puts the progress payment in the past", () => {
+    const drafts = seedSchedule(100000, "2027-01-20", TODAY);
+    expect(drafts[1].due_date).toBe(TODAY);
   });
 
   it("always adds back up to the agreed fee, even when the fee is odd", () => {
-    const [deposit, balance] = seedSchedule(450001, null, TODAY);
-    expect(deposit.amount + balance.amount).toBe(450001);
-    expect(balance.due_date).toBeNull();
+    const drafts = seedSchedule(450001, null, TODAY);
+    expect(drafts.reduce((sum, d) => sum + d.amount, 0)).toBe(450001);
+    expect(drafts[1].due_date).toBeNull();
+    expect(drafts[2].due_date).toBeNull();
   });
 
   it("handles a missing fee", () => {
-    const drafts = seedSchedule(null, "2027-03-20", TODAY);
-    expect(drafts.map((d) => d.amount)).toEqual([0, 0]);
+    expect(seedSchedule(null, "2027-03-20", TODAY).map((d) => d.amount)).toEqual([0, 0, 0]);
   });
 });

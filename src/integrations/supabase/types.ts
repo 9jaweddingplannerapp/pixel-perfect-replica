@@ -659,6 +659,7 @@ export type Database = {
       }
       plan_timeline: {
         Row: {
+          booking_id: string | null
           ceremony: string
           created_at: string
           done: boolean
@@ -670,8 +671,10 @@ export type Database = {
           sort_order: number
           start_time: string | null
           title: string
+          vendor_id: string | null
         }
         Insert: {
+          booking_id?: string | null
           ceremony?: string
           created_at?: string
           done?: boolean
@@ -683,8 +686,10 @@ export type Database = {
           sort_order?: number
           start_time?: string | null
           title: string
+          vendor_id?: string | null
         }
         Update: {
+          booking_id?: string | null
           ceremony?: string
           created_at?: string
           done?: boolean
@@ -696,13 +701,28 @@ export type Database = {
           sort_order?: number
           start_time?: string | null
           title?: string
+          vendor_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "plan_timeline_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "plan_timeline_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_timeline_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]
@@ -1340,6 +1360,7 @@ export type Database = {
       }
       owns_plan: { Args: { _plan: string }; Returns: boolean }
       plan_handoff_preview: { Args: { _code: string }; Returns: Json }
+      seed_booking_milestones: { Args: { _booking: string }; Returns: number }
     }
     Enums: {
       app_role: "client" | "vendor" | "system_admin"

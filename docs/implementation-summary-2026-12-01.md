@@ -18,10 +18,13 @@ The per-feature records live in the linked docs; this page is the index and the
 | Sign-up & workspaces | Shared 3-way role selector, in-app activation, workspace switcher, default landing | [workspace-switching.md](workspace-switching.md) |
 | Payment schedule | Deposit/milestone/balance per booking, derived totals, package & dossier output | [payment-schedule.md](payment-schedule.md) |
 | Day-of call sheet | Printable per-vendor timeline with arrivals, contacts, service notes and running order | [call-sheet.md](call-sheet.md) |
+| Vendor-tagged timeline | `plan_timeline.vendor_id`/`booking_id` + guard, per-vendor running order on the call sheet | [call-sheet.md](call-sheet.md) |
+| Vendor trust & contact | Eloity in 40-second approval, anon lockout on vendor phone, no WhatsApp blocks | [vendor-trust-and-contact.md](vendor-trust-and-contact.md) |
+| Milestone template | 50% procurement / 30% progress / 20% completion seeder with due dates | [payment-schedule.md](payment-schedule.md) |
 
-Nine migrations (`0013`–`0021`) and 26 new files under `src/` (7 components, 7 libs,
-3 unit tests, 9 routes), plus 9 migration snapshots and 8 docs (7 feature records and this
-summary) — 52 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
+Ten migrations (`0013`–`0022`) and 27 new files under `src/` (7 components, 7 libs,
+4 unit tests, 9 routes), plus 10 migration snapshots and 10 docs (9 feature records and this
+summary) — 57 new files in all. The six feature commits (`3618498..96f56f0`) touched 54
 files: +4,560 / −210 lines; the RFP conversion (`0018`), workspace switching (`0019`), the
 payment schedule (`0020`–`0021`) and the call sheet ship on top of them.
 
@@ -235,8 +238,49 @@ print CSS: header, **Vendor arrivals** table, a detail card per vendor, and the 
 order**. Times print in Africa/Lagos wall-clock time. The **Print call sheet** button on
 Plan → Day-of timeline runs it and toasts the result.
 
-Timeline items are still not vendor-tagged, so the programme prints plan-wide — that stays
-on the follow-up list rather than being faked by matching service names.
+## 10. Vendor-tagged timeline (`0022`)
+
+Section 9 could only print one plan-wide programme because `plan_timeline` had no vendor.
+Migration `0022` adds `vendor_id` and `booking_id`, plus the `plan_timeline_tag` trigger:
+the vendor is always derived from the booking, a booking from another plan is refused, a
+mismatched pair is refused, and a vendor can only be tagged when it is approved or already
+has a booking on that plan.
+
+The timeline page now shows a select on every item — *Whole day (no vendor)* or one of the
+plan's bookings ("Gold Catering · Catering") — and writes both columns. `buildCallSheet`
+assigns each tagged item once: under its booking, or under the first confirmed booking for
+that vendor when only `vendor_id` is set. Each vendor card gains *Running order for
+<vendor>*; the separate **Whole-day running order** holds the untagged items (church
+service, MC script, family rites). `stats.tagged` counts what moved.
+
+## 11. Eloity, private phone numbers, no WhatsApp blocks (`0022`)
+
+`eloity.com` joins Instagram, TikTok and Facebook in `KNOWN_SOCIAL_HOSTS`, so an Eloity
+store link now starts the same 40-second auto-approval (the timer itself is DB-side and was
+not changed). Copy on both registration pages and the vendor profile editor names Eloity as
+accepted.
+
+Vendor phone numbers stop being public: `0022` replaces the table-wide anon grant with an
+explicit column list (`PUBLIC_VENDOR_COLUMNS`), so a signed-out `select *` is refused and
+the number cannot be scraped to move a conversation off-platform. Both public queries now
+select the public columns explicitly, and the profile page tells visitors numbers are
+shared only with confirmed bookings and points platform questions at
+`9jaweddingplanner@gmail.com`. Phone labels lost their "(WhatsApp)" suffix, the contact
+page's "Hotline / WhatsApp" became "Support hotline", and no working-hours field was added
+(there never was one; availability is blackout dates + calendar). Full record:
+[vendor-trust-and-contact.md](vendor-trust-and-contact.md).
+
+## 12. 50 / 30 / 20 milestone template (`0022`)
+
+`seed_booking_milestones(_booking)` creates the Nigerian split from the agreed fee:
+procurement deposit 50% due today, progress payment 30% due 14 days before the wedding
+(clamped to today), completion balance 20% due on the wedding day. It refuses a second
+schedule, refuses a zero fee, and checks the caller is a booking participant or plan owner.
+The empty-schedule button now calls it instead of inserting a 50/50 pair client-side;
+`seedSchedule` mirrors the numbers and is tested. The "escrow" wording stays honest: the
+platform records due dates and amounts received, and the UI says money moves between couple
+and vendor directly. Product model and unpaid roadmap (couple pass, vendor Pro, real escrow,
+signup blueprint): [product-model-2026-12-02.md](product-model-2026-12-02.md).
 
 ## Migrations and types
 
@@ -251,6 +295,7 @@ on the follow-up list rather than being faked by matching service names.
 | `0019_workspace_switching.sql` | `profiles.default_workspace`, in-app workspace activation RPC | applied |
 | `0020_booking_payment_schedule.sql` | `booking_payments`, derived booking totals, backfill | applied |
 | `0021_harden_payment_sync.sql` | scoped + cleared bypass for schedule-owned totals | applied |
+| `0022_timeline_tags_and_trust.sql` | timeline vendor/booking tags + guard, private vendor phone, 50/30/20 seeder | applied |
 
 Every migration ships a snapshot in `drizzle/migrations/meta/` and a `_journal.json`
 entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` merged
@@ -265,17 +310,25 @@ function entries on top of the alphabetical reordering.
   `payment-schedule.tsx`.
 - **Libs:** `planner.ts`, `vendor-search.ts`, `admin.ts`, `invite-links.ts`,
   `workspaces.ts`, `payment-schedule.ts`, `call-sheet.ts` (plus the
-  `payment-schedule`, `workspaces` and `call-sheet` unit tests).
+  `payment-schedule`, `workspaces`, `call-sheet` and `vendor-verification` unit tests).
 - **Docs:** `vendor-planner-onboarding.md`, `admin-portal.md`, `vendor-search.md`,
-  `vendor-deal-tokens.md`, `workspace-switching.md`, and this summary.
+  `vendor-deal-tokens.md`, `workspace-switching.md`, `payment-schedule.md`,
+  `call-sheet.md`, `vendor-trust-and-contact.md`, `product-model-2026-12-02.md`, and this
+  summary.
 
 ## Verification performed
 
 - `npm run build` → 0; `npx tsc --noEmit` → 0 (build first, it regenerates
   `src/routeTree.gen.ts`).
-- `npx drizzle-kit check` → clean with 20 migrations.
+- `npx drizzle-kit check` → clean with 23 migrations.
 - `npx vitest run src/lib/external-invites.test.ts` → 15/15 (the four conversion-parser
   cases were added with `0018`).
+- `0022` probes (rolled back): a timeline item tagged with a booking got that booking's
+  vendor; a booking from another plan and a mismatched vendor were both refused;
+  `seed_booking_milestones` returned 3 with 400,000 / 240,000 / 160,000 due today /
+  2027-03-06 / 2027-03-20 on an 800,000 fee; booking totals read 800,000 / 0; a second seed
+  and a zero-fee seed were refused; `anon` has no table SELECT on `vendors`, cannot read
+  `phone`, but can read `business_name`.
 - Live catalog: 7 new invite columns with the token default; ACLs checked (`get` / `mark` /
   `decline` = anon + authenticated, `claim` = authenticated only); `anon` has no privilege
   on `vendor_payout_accounts`; `vendor_busy_dates` granted to anon.
@@ -296,10 +349,15 @@ function entries on top of the alphabetical reordering.
   deleting the balance → 300,000/300,000; overpaying a milestone refused; a direct
   `amount_received` write refused once `0021` scoped the bypass; cancelling as the plan
   owner still succeeded with a schedule present.
-- Call sheet: `npx vitest run src/lib/call-sheet.test.ts` → 10/10 (status filtering,
+- Call sheet: `npx vitest run src/lib/call-sheet.test.ts` → 13/13 (status filtering,
   earliest live appointment, cancelled appointments ignored, booking-time fallback, missing
-  arrival, note collection, location de-duplication, vendor/programme ordering, Lagos time).
-  The downloaded HTML was not opened in a browser.
+  arrival, note collection, location de-duplication, vendor/programme ordering, booking and
+  vendor-only tagging, unconfirmed vendors staying whole-day, Lagos time). The downloaded
+  HTML was not opened in a browser.
+- Trust/payments: `npx vitest run src/lib/vendor-verification.test.ts` → 4/4 (Eloity and
+  the other hosts accepted, look-alike domains rejected, normalisation, 40-second deadline);
+  `src/lib/payment-schedule.test.ts` → 10/10 (50/30/20 split, progress-date clamping, odd
+  fee rounding).
 - Dev server restarted with both preview hosts allow-listed; `/`, `/vendors` and
   `/invites/rfp_…` returned 200.
 
@@ -309,8 +367,11 @@ project has little data).
 
 ## Still open
 
-1. **Vendor-tagged timeline** — `plan_timeline.vendor_id` / `booking_id` so the call sheet
-   can group the running order under each vendor instead of printing it plan-wide.
+1. **Real escrow and paid tiers** — `seed_booking_milestones` records the 50/30/20 schedule
+   but no money moves through the platform. A licensed PSP (Paystack/Flutterwave splits or
+   OPay-style hold), KYC, webhooks and a settlement ledger are needed before "held in
+   escrow" can be claimed; couple passes and vendor Pro tiers need an entitlements table and
+   server-side enforcement. See [product-model-2026-12-02.md](product-model-2026-12-02.md).
 2. **Delivery gateways** — Termii SMS, WhatsApp Business templates and email. Each needs a
    provider key plus one server function that takes an invite id and reads the token; the
    current deep-link flow needs no shape change. Delivery today happens from the planner's

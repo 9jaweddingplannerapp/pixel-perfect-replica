@@ -12,7 +12,6 @@ import {
   MILESTONE_KINDS,
   milestoneState,
   scheduleTotals,
-  seedSchedule,
   type MilestoneKind,
   type PaymentMilestone,
 } from "@/lib/payment-schedule";
@@ -119,8 +118,6 @@ export function PaymentSchedule({
   bookingId,
   currency = "NGN",
   editable = false,
-  agreedFee,
-  weddingDate,
   title = "Payment schedule",
 }: {
   bookingId: string;
@@ -180,13 +177,12 @@ export function PaymentSchedule({
 
   async function seed() {
     setBusy(true);
-    const drafts = seedSchedule(agreedFee, weddingDate ?? null);
-    const { error } = await supabase.from("booking_payments").insert(
-      drafts.map((d) => ({ booking_id: bookingId, label: d.label, kind: d.kind, amount: d.amount, due_date: d.due_date, sort: d.sort })),
-    );
+    // The database seeds from the agreed fee so the split and due dates cannot drift from
+    // `seedSchedule` in src/lib/payment-schedule.ts.
+    const { error } = await supabase.rpc("seed_booking_milestones", { _booking: bookingId });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("Deposit and balance added — adjust them as agreed.");
+    toast.success("50% deposit, 30% progress and 20% completion balance added — adjust them as agreed.");
     refresh();
   }
 
@@ -203,10 +199,13 @@ export function PaymentSchedule({
 
       {list.length === 0 ? (
         <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-          <p>No milestones yet. Split the agreed fee so both sides know what is due and when.</p>
+          <p>
+            No milestones yet. Split the agreed fee so both sides know what is due and when: 50% procurement deposit,
+            30% progress payment two weeks before, 20% completion balance on the wedding day.
+          </p>
           {editable && (
             <Button size="sm" variant="outline" onClick={seed} disabled={busy}>
-              <Plus className="h-4 w-4" /> Deposit 50% + balance 50%
+              <Plus className="h-4 w-4" /> Add 50 / 30 / 20 milestones
             </Button>
           )}
         </div>
@@ -255,7 +254,7 @@ export function PaymentSchedule({
 
       <p className="mt-2 text-xs text-muted-foreground">
         {list.length > 0
-          ? "The agreed fee and amount received on this booking follow these milestones automatically."
+          ? "The agreed fee and amount received on this booking follow these milestones automatically. Money moves between the couple and the vendor directly — the platform records the schedule and never holds the funds."
           : "Recording a milestone sets this booking's agreed fee and amount received."}
       </p>
     </section>

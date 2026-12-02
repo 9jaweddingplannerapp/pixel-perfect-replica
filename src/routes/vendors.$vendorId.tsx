@@ -8,6 +8,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { VendorActions } from "@/components/vendor-actions";
 import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
 import { ReviewsList } from "@/components/vendor-reviews";
+import { PUBLIC_VENDOR_COLUMNS } from "@/lib/vendor-search";
+import { OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF } from "@/lib/contact";
+import type { Database } from "@/integrations/supabase/types";
+
+type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
 
 export const Route = createFileRoute("/vendors/$vendorId")({
   head: () => ({
@@ -27,9 +32,10 @@ function VendorProfile() {
   const { data: v, isLoading } = useQuery({
     queryKey: ["vendor", vendorId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("vendors").select("*").eq("id", vendorId).maybeSingle();
+      // Public columns only — phone stays behind sign-in (see PUBLIC_VENDOR_COLUMNS).
+      const { data, error } = await supabase.from("vendors").select(PUBLIC_VENDOR_COLUMNS).eq("id", vendorId).maybeSingle();
       if (error) throw error;
-      return data;
+      return data as unknown as VendorRow | null;
     },
   });
 
@@ -79,6 +85,11 @@ function VendorProfile() {
                 ) : !user ? (
                   <Button asChild className="w-full"><Link to="/login">Sign in to save or book</Link></Button>
                 ) : null}
+                <p className="text-xs text-muted-foreground">
+                  Phone numbers are shared only with confirmed bookings. Questions for the platform? Email{" "}
+                  <a href={OFFICIAL_EMAIL_HREF} className="text-primary underline">{OFFICIAL_EMAIL}</a>. Bookings, payments
+                  and messages stay on 9Ja Wedding Planner.
+                </p>
               </aside>
             </div>
           </>

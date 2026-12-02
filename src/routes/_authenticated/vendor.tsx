@@ -185,7 +185,7 @@ function VendorDash() {
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     const { valid, invalid } = validateSocialLinks(form.social);
-    if (valid.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link so we can verify your business.");
+    if (valid.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook, Eloity or website link so we can verify your business.");
     if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
     const bankStarted = !!(bank.bank_name.trim() || bank.account_number.trim() || bank.account_name.trim());
     if (bankStarted) {
@@ -247,7 +247,7 @@ function VendorDash() {
       </div>
       <div className={`mt-3 rounded-xl px-4 py-3 text-sm ${v.status === "approved" ? "bg-accent" : "bg-secondary"}`}>
         {v.status === "approved" && "Your profile is approved and visible to couples."}
-        {v.status === "pending" && !v.social_verified && "Your application is pending. Add a valid Instagram, TikTok, Facebook or website link and save your profile to start the 40-second verification."}
+        {v.status === "pending" && !v.social_verified && "Your application is pending. Add a valid Instagram, TikTok, Facebook, Eloity or website link and save your profile to start the 40-second verification."}
         {v.status === "pending" && v.social_verified && v.auto_approval_at && "Your profile is in the final verification window and will be approved automatically."}
         {v.status === "declined" && `Your application was declined${v.decline_reason ? `: ${v.decline_reason}` : "."}`}
       </div>
@@ -421,10 +421,10 @@ function VendorDash() {
             <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={5} value={form.description} onChange={set("description")} /></div>
             <div className="sm:col-span-2">
               <Label>Social links</Label>
-              <Input value={form.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness, https://yourwebsite.com" />
+              <Input value={form.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness, https://eloity.com/store/yourbusiness" />
               <p className="mt-1 text-xs text-muted-foreground">
-                Instagram, TikTok, Facebook or a website. Saving a valid link starts the 40-second automatic verification for
-                pending profiles.
+                Instagram, TikTok, Facebook, Eloity or a website. Saving a valid link starts the 40-second automatic
+                verification for pending profiles. Your phone number stays private and is used for booking alerts only.
               </p>
             </div>
             <p className="text-xs text-muted-foreground sm:col-span-2">Categories: {v.categories.join(", ")}</p>

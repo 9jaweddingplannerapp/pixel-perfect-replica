@@ -4,9 +4,10 @@ const KNOWN_SOCIAL_HOSTS = [
   /^(www\.)?instagram\.com$/i,
   /^(www\.)?tiktok\.com$/i,
   /^(www\.)?facebook\.com$/i,
+  /^(www\.)?eloity\.com$/i,
 ];
 
-// Accepts instagram.com/*, tiktok.com/*, facebook.com/* or any valid domain URL.
+// Accepts instagram.com/*, tiktok.com/*, facebook.com/*, eloity.com/* or any valid domain URL.
 export function normalizeSocialLink(raw: string): string | null {
   const value = raw.trim();
   if (!value) return null;

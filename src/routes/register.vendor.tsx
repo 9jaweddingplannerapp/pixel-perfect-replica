@@ -46,7 +46,7 @@ function VendorRegister() {
     if (f.password.length < 8) return toast.error("Password must be at least 8 characters.");
     if (f.password !== f.confirm) return toast.error("Passwords do not match.");
     const { valid: links, invalid } = validateSocialLinks(f.social);
-    if (links.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook or website link.");
+    if (links.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook, Eloity or website link.");
     if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
     if (f.description.length < 30) return toast.error("Please describe your business (at least 30 characters).");
     setBusy(true);
@@ -106,7 +106,7 @@ function VendorRegister() {
         <div>
           <Label>Social media link(s)</Label>
           <Input value={f.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness" required />
-          <p className="mt-1 text-xs text-muted-foreground">Instagram, TikTok, Facebook or a website. These links are verified to start your 40-second approval.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Instagram, TikTok, Facebook, Eloity or a website. These links are verified to start your 40-second approval.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Password</Label><Input type="password" value={f.password} onChange={set("password")} required minLength={8} /></div>

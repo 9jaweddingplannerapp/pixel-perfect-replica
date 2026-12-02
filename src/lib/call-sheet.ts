@@ -15,6 +15,7 @@ export type CallSheetVendorContact = {
 
 export type CallSheetBooking = {
   id: string;
+  vendor_id?: string | null;
   service: string;
   status: string;
   details: string | null;
@@ -37,6 +38,8 @@ export type CallSheetAppointment = {
 
 export type CallSheetEvent = {
   id: string;
+  vendor_id?: string | null;
+  booking_id?: string | null;
   ceremony: string;
   title: string;
   start_time: string | null;
@@ -57,12 +60,15 @@ export type CallSheetVendor = {
   arrivalSource: "appointment" | "booking" | "none";
   appointments: CallSheetAppointment[];
   notes: string[];
+  /** Timeline items tagged to this vendor (or its booking), in time order. */
+  events: CallSheetEvent[];
 };
 
 export type CallSheet = {
   vendors: CallSheetVendor[];
+  /** Timeline items that belong to no vendor — printed once as the whole-day running order. */
   programme: CallSheetEvent[];
-  stats: { vendors: number; withArrival: number; appointments: number; events: number };
+  stats: { vendors: number; withArrival: number; appointments: number; events: number; tagged: number };
 };
 
 /** Lagos wall-clock time for an instant; the sheet is printed for the day, not a timezone. */
@@ -124,6 +130,7 @@ export function buildCallSheet(
       arrivalSource: appts[0] ? "appointment" : booking.requested_at ? "booking" : "none",
       appointments: appts,
       notes,
+      events: [],
     };
   });
 
@@ -134,7 +141,25 @@ export function buildCallSheet(
     return a.vendorName.localeCompare(b.vendorName);
   });
 
-  const programme = sortProgram(events) as CallSheetEvent[];
+  // A tagged item is printed once: under its booking when it has one, otherwise under the
+  // first confirmed booking for that vendor. Everything else is the whole-day running order.
+  const sortedEvents = sortProgram(events) as CallSheetEvent[];
+  const assigned = new Set<string>();
+  const claimedVendor = new Set<string>();
+
+  for (const vendor of vendors) {
+    const booking = live.find((b) => b.id === vendor.bookingId);
+    const own = sortedEvents.filter((e) => e.booking_id && e.booking_id === vendor.bookingId);
+    const vendorOnly =
+      booking?.vendor_id && !claimedVendor.has(booking.vendor_id)
+        ? sortedEvents.filter((e) => !e.booking_id && e.vendor_id === booking.vendor_id)
+        : [];
+    if (booking?.vendor_id) claimedVendor.add(booking.vendor_id);
+    vendor.events = [...own, ...vendorOnly];
+    for (const e of vendor.events) assigned.add(e.id);
+  }
+
+  const programme = sortedEvents.filter((e) => !assigned.has(e.id));
 
   return {
     vendors,
@@ -143,7 +168,8 @@ export function buildCallSheet(
       vendors: vendors.length,
       withArrival: vendors.filter((v) => v.arrivalSource !== "none").length,
       appointments: vendors.reduce((n, v) => n + v.appointments.length, 0),
-      events: programme.length,
+      events: sortedEvents.length,
+      tagged: assigned.size,
     },
   };
 }
@@ -239,6 +265,11 @@ export async function downloadCallSheet(planId: string) {
             .join("")}</ul>`
         : `<p class="meta">No appointment booked; arrival taken from the booking request.</p>`;
       const notes = v.notes.length ? `<ul>${v.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="meta">No service notes.</p>`;
+      const runningOrder = v.events.length
+        ? `<ul>${v.events
+            .map((e) => `<li>${esc(e.start_time ?? "—")} — ${esc(e.title)}${e.owner ? ` · ${esc(e.owner)}` : ""}${e.done ? " · confirmed" : ""}</li>`)
+            .join("")}</ul>`
+        : `<p class="meta">No timeline items tagged to this vendor.</p>`;
       return `<div class="card">
         <h3>${esc(v.vendorName)} <span class="tag">${esc(v.service)}</span></h3>
         <p><strong>Arrival:</strong> ${esc(v.arrival ? callSheetTime(v.arrival) : "Not set")} <span class="meta">(${esc(v.arrivalSource === "appointment" ? "appointment" : v.arrivalSource === "booking" ? "booking request" : "no time recorded")})</span></p>
@@ -246,6 +277,7 @@ export async function downloadCallSheet(planId: string) {
         <p><strong>Where:</strong> ${esc(v.where)}</p>
         <p><strong>Appointments:</strong></p>${appts}
         <p><strong>Service notes:</strong></p>${notes}
+        <p><strong>Running order for ${esc(v.vendorName)}:</strong></p>${runningOrder}
       </div>`;
     })
     .join("");
@@ -270,7 +302,7 @@ export async function downloadCallSheet(planId: string) {
 <h1>Day-of call sheet — ${esc(plan.couple_names)}</h1>
 <p class="meta">${esc(niceDate(plan.wedding_date))} · ${esc(plan.wedding_type ?? "Wedding")} · ${esc(heading)}${plan.guest_count ? ` · ${esc(plan.guest_count)} guests` : ""}</p>
 <p class="meta"><strong>Planner:</strong> ${esc(planner)} · <strong>Generated:</strong> ${esc(new Date().toLocaleString("en-NG"))}</p>
-<p class="meta">${sheet.stats.vendors} confirmed vendor${sheet.stats.vendors === 1 ? "" : "s"} · ${sheet.stats.appointments} appointment${sheet.stats.appointments === 1 ? "" : "s"} · ${sheet.stats.events} programme item${sheet.stats.events === 1 ? "" : "s"}. Only confirmed bookings are listed.</p>
+<p class="meta">${sheet.stats.vendors} confirmed vendor${sheet.stats.vendors === 1 ? "" : "s"} · ${sheet.stats.appointments} appointment${sheet.stats.appointments === 1 ? "" : "s"} · ${sheet.stats.events} programme item${sheet.stats.events === 1 ? "" : "s"} (${sheet.stats.tagged} tagged to a vendor). Only confirmed bookings are listed.</p>
 
 <h2>Vendor arrivals</h2>
 ${table(["Arrival", "Vendor", "Service", "Contact", "Where", "First note"], arrivalRows, "No confirmed vendors yet. Confirm a booking first.")}
@@ -278,8 +310,9 @@ ${table(["Arrival", "Vendor", "Service", "Contact", "Where", "First note"], arri
 <h2>Vendor detail</h2>
 ${vendorCards || '<p class="empty">No confirmed vendors yet.</p>'}
 
-<h2>Running order</h2>
-${programmeHtml || '<p class="empty">No day-of programme yet.</p>'}
+<h2>Whole-day running order</h2>
+<p class="meta">Items not tagged to a vendor. Tag an item on the day-of timeline to move it under that vendor.</p>
+${programmeHtml || '<p class="empty">No untagged programme items.</p>'}
 
 <p class="meta">Contacts are as entered by the couple, planner and vendors. 9Ja Wedding Planner does not verify phone numbers or hold funds.</p>
 </body></html>`;

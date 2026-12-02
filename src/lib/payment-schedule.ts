@@ -50,9 +50,23 @@ export type MilestoneDraft = {
   sort: number;
 };
 
+function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Two weeks before the wedding, but never in the past — the progress payment is due then. */
+export function progressDueDate(weddingDate: string | null, todayISO: string): string | null {
+  if (!weddingDate) return null;
+  const beforeWedding = addDays(weddingDate, -14);
+  return beforeWedding > todayISO ? beforeWedding : todayISO;
+}
+
 /**
- * The default Nigerian split: half on booking, half before the wedding. Rounded so the two
- * milestones always add up to the agreed fee exactly.
+ * The Nigerian milestone split — 50% procurement deposit, 30% progress payment, 20% completion
+ * balance. The last share absorbs rounding so the three always add up to the agreed fee.
+ * Mirrors `seed_booking_milestones()` in migration `0022`; change both together.
  */
 export function seedSchedule(
   agreedFee: number | string | null | undefined,
@@ -61,8 +75,10 @@ export function seedSchedule(
 ): MilestoneDraft[] {
   const total = Math.max(0, Math.round(Number(agreedFee ?? 0)));
   const deposit = Math.round(total * 0.5);
+  const progress = Math.round(total * 0.3);
   return [
-    { label: "Deposit (50%)", kind: "deposit", amount: deposit, due_date: todayISO, sort: 1 },
-    { label: "Balance (50%)", kind: "balance", amount: total - deposit, due_date: weddingDate, sort: 2 },
+    { label: "Procurement deposit · 50%", kind: "deposit", amount: deposit, due_date: todayISO, sort: 1 },
+    { label: "Progress payment · 30%", kind: "milestone", amount: progress, due_date: progressDueDate(weddingDate, todayISO), sort: 2 },
+    { label: "Completion balance · 20%", kind: "balance", amount: total - deposit - progress, due_date: weddingDate, sort: 3 },
   ];
 }

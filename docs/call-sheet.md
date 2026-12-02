@@ -13,9 +13,9 @@ joins them into one printable page per wedding.
    contact phone, where, and the first service note.
 3. **Vendor detail** — a card per vendor with arrival (and whether it came from an
    appointment or the booking request), contact, location, every appointment for that
-   booking, and the service notes.
-4. **Running order** — the plan's day-of timeline grouped by ceremony, in time order, with
-   owner, notes and whether each item is confirmed.
+   booking, the service notes, and that vendor's running order.
+4. **Whole-day running order** — the timeline items *not* tagged to any vendor, grouped by
+   ceremony, with owner, notes and whether each item is confirmed.
 
 Only `CONFIRMED`, `IN_PROGRESS` and `COMPLETED` bookings are included; pending, declined,
 rescheduled and cancelled requests never appear on a sheet that people rely on.
@@ -33,21 +33,33 @@ tested; the download function only fetches and renders.
 | Where | appointment location, then booking location, then the vendor's city/state — joined without repeating the same value |
 | Appointments | all non-cancelled appointments for the booking, oldest first |
 | Service notes | `bookings.details`, `bookings.notes`, then each appointment's notes (blank entries dropped) |
-| Running order | `plan_timeline` sorted by `start_time` then `sort_order` |
+| Vendor running order | `plan_timeline` items tagged to that booking (`booking_id`) or vendor (`vendor_id`), in time order |
+| Whole-day running order | untagged `plan_timeline` items, sorted by `start_time` then `sort_order` |
 | Planner contact | `wedding_plans.planner_id` → `vendors.business_name` / `phone` |
 
 Times are printed in **Africa/Lagos** wall-clock time (`callSheetTime`), so a UTC instant
 from an appointment reads as the time people will actually see on the day. Times are never
 invented: a vendor with no appointment and no booking request shows "Time not set".
 
-Timeline items are not vendor-tagged yet (no `plan_timeline.vendor_id`), so the running
-order is printed plan-wide rather than under each vendor. That is a deliberate limit, not an
-omission — see the follow-up list.
+## Tagging the timeline
+
+`plan_timeline.vendor_id` and `plan_timeline.booking_id` (migration `0022`) place an item
+with a vendor. On **Plan → Day-of timeline**, each item has a select: *Whole day (no
+vendor)* or one of the plan's bookings ("Gold Catering · Catering"). Choosing a booking
+sets `booking_id` and `vendor_id`; the `plan_timeline_tag` trigger derives the vendor from
+the booking, rejects a booking from another plan and rejects a mismatched vendor, so the
+two columns cannot disagree.
+
+A tagged item is printed once — under its booking, or under the first confirmed booking of
+that vendor when only `vendor_id` is set. Items tagged to a vendor that has no confirmed
+booking stay in the whole-day list, because that vendor has no card. Anything untagged
+remains plan-wide, which is still the right place for the church service, the MC script and
+family rites.
 
 ## Using it
 
-On **Plan → Day-of timeline**, the **Print call sheet** button downloads
-`<couple-names>-call-sheet.html`. The file is self-contained (inline print CSS, no assets),
+Tag the items first, then press **Print call sheet** on **Plan → Day-of timeline**; it
+downloads `<couple-names>-call-sheet.html`. The file is self-contained (inline print CSS, no assets),
 opens in any browser and prints with page-break rules that keep each vendor card and
 programme section together.
 
@@ -66,7 +78,7 @@ follows.
 
 ## Limits
 
-- No vendor-tagged timeline items yet, so the sheet cannot split the programme by vendor.
+- An item belongs to one vendor only; shared moments (both families entering) stay untagged.
 - Contacts are whatever was typed into the vendor profile; the platform does not verify
   phone numbers.
 - Printing is a download, not a server-rendered PDF — the browser's print dialogue handles
@@ -75,9 +87,10 @@ follows.
 
 ## Verification
 
-- `npx vitest run src/lib/call-sheet.test.ts` → 10/10: status filtering, earliest live
+- `npx vitest run src/lib/call-sheet.test.ts` → 13/13: status filtering, earliest live
   appointment, cancellation ignored, booking-request fallback, no-arrival state, note
   collection, location precedence and de-duplication, arrival ordering, programme ordering
-  and stats, Lagos time formatting.
+  and stats, booking tagging, vendor-only tagging with two bookings, unconfirmed-vendor
+  items staying whole-day, Lagos time formatting.
 - `npm run build`, `npx tsc --noEmit`.
 - Not checked: the downloaded HTML in a browser, and a real print preview.

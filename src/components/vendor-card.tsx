@@ -5,7 +5,7 @@ import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Filters } from "./vendor-filters";
-import { effectiveTier, ratingLabel, summariseRatings, type RatingSummary } from "@/lib/vendor-search";
+import { effectiveTier, ratingLabel, summariseRatings, PUBLIC_VENDOR_COLUMNS, type RatingSummary } from "@/lib/vendor-search";
 
 export type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
 export type RatedVendor = VendorRow & { rating?: RatingSummary | null };
@@ -32,7 +32,7 @@ export function useVendorSearch(f: Filters) {
   return useQuery({
     queryKey: ["vendors", f],
     queryFn: async () => {
-      let q = supabase.from("vendors").select("*").eq("status", "approved").order("business_name");
+      let q = supabase.from("vendors").select(PUBLIC_VENDOR_COLUMNS).eq("status", "approved").order("business_name");
       if (f.category) q = q.contains("categories", [f.category]);
       if (f.state) q = q.eq("state", f.state);
       if (f.city) q = q.ilike("city", `%${f.city}%`);
@@ -54,8 +54,11 @@ export function useVendorSearch(f: Filters) {
 
       // One review query for the whole page keeps every card's stars and the rating
       // filter on the same numbers.
-      const summaries = await fetchRatingSummaries((data ?? []).map((v) => v.id));
-      let rows: RatedVendor[] = (data ?? []).map((v) => ({ ...v, rating: summaries.get(v.id) ?? null }));
+      // The public column list omits phone and other private fields, so the rows are narrower
+      // than the table type; every field the card renders is in the list.
+      const found = (data ?? []) as unknown as VendorRow[];
+      const summaries = await fetchRatingSummaries(found.map((v) => v.id));
+      let rows: RatedVendor[] = found.map((v) => ({ ...v, rating: summaries.get(v.id) ?? null }));
 
       if (f.priceTier) rows = rows.filter((v) => effectiveTier(v) === f.priceTier);
       if (f.minRating) rows = rows.filter((v) => (v.rating?.average ?? 0) >= f.minRating!);

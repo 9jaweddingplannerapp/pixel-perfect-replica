@@ -118,7 +118,42 @@ describe("buildCallSheet", () => {
   it("returns an empty sheet when nothing is confirmed", () => {
     const sheet = buildCallSheet([], [], []);
     expect(sheet.vendors).toEqual([]);
-    expect(sheet.stats).toEqual({ vendors: 0, withArrival: 0, appointments: 0, events: 0 });
+    expect(sheet.stats).toEqual({ vendors: 0, withArrival: 0, appointments: 0, events: 0, tagged: 0 });
+  });
+
+  it("moves booking-tagged items under that vendor and leaves the rest whole-day", () => {
+    const sheet = buildCallSheet(
+      [booking({ vendor_id: "v1" })],
+      [],
+      [event({ id: "e1", booking_id: "b1", vendor_id: "v1" }), event({ id: "e2", title: "Whole-day" })],
+    );
+    expect(sheet.vendors[0].events.map((e) => e.id)).toEqual(["e1"]);
+    expect(sheet.programme.map((e) => e.id)).toEqual(["e2"]);
+    expect(sheet.stats.tagged).toBe(1);
+  });
+
+  it("assigns a vendor-only item once when that vendor has two bookings", () => {
+    const sheet = buildCallSheet(
+      [
+        booking({ id: "b1", vendor_id: "v1", requested_at: "2027-03-20T08:00:00Z" }),
+        booking({ id: "b2", vendor_id: "v1", service: "Cocktails", requested_at: "2027-03-20T09:00:00Z" }),
+      ],
+      [],
+      [event({ id: "e1", vendor_id: "v1" })],
+    );
+    expect(sheet.vendors[0].events).toHaveLength(1);
+    expect(sheet.vendors[1].events).toHaveLength(0);
+    expect(sheet.programme).toHaveLength(0);
+  });
+
+  it("keeps an item tagged to an unconfirmed vendor in the whole-day list", () => {
+    const sheet = buildCallSheet(
+      [booking({ status: "PENDING_VENDOR_CONFIRMATION", vendor_id: "v9" })],
+      [],
+      [event({ vendor_id: "v9" })],
+    );
+    expect(sheet.programme).toHaveLength(1);
+    expect(sheet.stats.tagged).toBe(0);
   });
 });
 

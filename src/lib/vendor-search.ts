@@ -1,3 +1,11 @@
+/**
+ * Columns readable with the public anon key. `phone` is deliberately absent: migration `0022`
+ * removes it from the anon grant so the number cannot be scraped and used to move a booking
+ * conversation off-platform. Signed-in users keep the full table grant (RLS still applies).
+ */
+export const PUBLIC_VENDOR_COLUMNS =
+  "id, business_name, categories, city, state, service_areas, description, social_links, price_range, price_tier, status, social_verified, years_experience, planning_packages, cac_number, created_at";
+
 export type PriceTier = "budget" | "moderate" | "luxury";
 
 export const PRICE_TIERS: { id: PriceTier; label: string; symbol: string; hint: string }[] = [

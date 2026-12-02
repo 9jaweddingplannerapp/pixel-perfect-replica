@@ -22,7 +22,7 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       { title: "Contact — 9Ja Wedding Planner" },
-      { name: "description", content: "Contact the 9Ja Wedding Planner team in Lagos, Nigeria by email, WhatsApp or the contact form. Support runs Monday to Saturday, 8:00 AM – 6:00 PM WAT." },
+      { name: "description", content: "Contact the 9Ja Wedding Planner team in Lagos, Nigeria by email or the contact form. Support runs Monday to Saturday, 8:00 AM – 6:00 PM WAT." },
       { property: "og:title", content: "Contact 9Ja Wedding Planner" },
       { property: "og:description", content: "Questions about planning or joining as a vendor? Reach us here." },
     ],
@@ -65,7 +65,7 @@ function Contact() {
           <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-elegant">
             <Phone className="mt-0.5 h-5 w-5 text-gold" />
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Hotline / WhatsApp</p>
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Support hotline</p>
               <p className="font-display text-lg font-semibold">{HOTLINE_PLACEHOLDER}</p>
               <p className="text-xs text-muted-foreground">Placeholder number until the support line goes live.</p>
             </div>

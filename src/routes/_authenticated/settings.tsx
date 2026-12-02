@@ -91,7 +91,7 @@ function Settings() {
           <p className="mt-1 text-xs text-muted-foreground">Contact support to change the email on your account.</p>
         </div>
         <div className="sm:col-span-2"><Label>Full name</Label><Input value={form.full_name} onChange={set("full_name")} placeholder="e.g. Tolu Adeyemi" /></div>
-        <div><Label>Phone (WhatsApp)</Label><Input value={form.phone} onChange={set("phone")} placeholder="+234…" /></div>
+        <div><Label>Phone</Label><Input value={form.phone} onChange={set("phone")} placeholder="+234…" /><p className="mt-1 text-xs text-muted-foreground">Not shown publicly; used for booking alerts only.</p></div>
         <div><Label>State</Label><select className={selectClass} value={form.state} onChange={set("state")}>{NG_STATES.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="sm:col-span-2"><Label>City</Label><Input value={form.city} onChange={set("city")} placeholder="e.g. Lekki" /></div>
         <div className="sm:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save profile"}</Button></div>
