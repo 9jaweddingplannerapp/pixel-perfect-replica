@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, Sparkles, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Filters } from "./vendor-filters";
 import { effectiveTier, ratingLabel, summariseRatings, PUBLIC_VENDOR_COLUMNS, type RatingSummary } from "@/lib/vendor-search";
+import { fetchProVendorIds, PRO_VENDOR_QUERY_KEY, PRO_VENDOR_STALE_MS } from "@/lib/pro-vendors";
 
 export type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
 export type RatedVendor = VendorRow & { rating?: RatingSummary | null; pro?: boolean };
@@ -29,6 +30,7 @@ export function useVendorRatings(ids: string[]) {
 }
 
 export function useVendorSearch(f: Filters) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ["vendors", f],
     queryFn: async () => {
@@ -59,9 +61,15 @@ export function useVendorSearch(f: Filters) {
       const found = (data ?? []) as unknown as VendorRow[];
       const summaries = await fetchRatingSummaries(found.map((v) => v.id));
       // Vendor Pro sorts to the top. `pro_vendor_ids()` exposes ids only, so no billing data
-      // reaches the public search; a missing RPC just means nobody is boosted yet.
-      const { data: proRows } = await supabase.rpc("pro_vendor_ids");
-      const proIds = new Set((proRows ?? []) as string[]);
+      // reaches the public search, and the answer is cached — refining a filter or typing a
+      // keyword must not ask the database who is Pro again.
+      const proIds = new Set(
+        await qc.ensureQueryData({
+          queryKey: PRO_VENDOR_QUERY_KEY,
+          queryFn: fetchProVendorIds,
+          staleTime: PRO_VENDOR_STALE_MS,
+        }),
+      );
       let rows: RatedVendor[] = found.map((v) => ({
         ...v,
         rating: summaries.get(v.id) ?? null,

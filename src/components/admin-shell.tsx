@@ -5,6 +5,7 @@ import {
   Activity,
   Briefcase,
   ChevronDown,
+  CreditCard,
   Download,
   FileText,
   HeartHandshake,
@@ -50,7 +51,10 @@ export const ADMIN_NAV: NavGroup[] = [
   },
   {
     title: "Bookings & financials",
-    items: [{ to: "/admin/bookings", label: "Transaction ledger", icon: Wallet }],
+    items: [
+      { to: "/admin/bookings", label: "Transaction ledger", icon: Wallet },
+      { to: "/admin/entitlements", label: "Paid tiers", icon: CreditCard },
+    ],
   },
   {
     title: "Platform",

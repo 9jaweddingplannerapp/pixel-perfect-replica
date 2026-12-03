@@ -108,7 +108,10 @@ Pro cadence. `src/lib/entitlements.ts` mirrors both for the UI — change them t
 
 `pro_vendor_ids()` is `SECURITY DEFINER`, granted to `anon` and `authenticated`, and returns
 **vendor ids only** — enough for `useVendorSearch` to sort and badge, without exposing any
-billing. `portfolio_posts` keeps an outer table check of 1–20 images; the smaller free-tier
+billing. The search caches that answer (`fetchProVendorIds` / `PRO_VENDOR_QUERY_KEY` in
+`src/lib/pro-vendors.ts`, five minutes, refreshed by the admin desk's writes) so refining a
+filter or typing a keyword never calls the RPC again; a failed lookup means no boost, never a
+failed search. `portfolio_posts` keeps an outer table check of 1–20 images; the smaller free-tier
 limit is a trigger so it cannot be bypassed by writing to the table directly.
 
 ### The UI
@@ -124,16 +127,37 @@ limit is a trigger so it cannot be bypassed by writing to the table directly.
 - The vendor studio's portfolio form takes its per-post limit from the tier (10 or 20), and
   the header shows a **Pro** pill when Pro is active.
 
+### The admin desk (`0027`)
+
+`/admin/entitlements` ("Paid tiers" in the admin sidebar) is how a transfer becomes a live
+tier. There is still no client INSERT/UPDATE policy on `user_entitlements`; the desk calls
+four definer functions, each gated on `system_admin`:
+
+| Function | What it does |
+| :--- | :--- |
+| `admin_find_accounts(_q)` | searches the `auth.users` email and `profiles.full_name` (3+ characters) and returns id, email, name and active tiers — the browser never reads `auth.users` directly |
+| `admin_grant_entitlement(_user, _tier, _amount, _reference, _months)` | records one payment as a new `active` row; the Couple Pass gets no expiry, Pro gets the tier's standard term (1 or 12 months) unless `_months` says otherwise; a duplicate `payment_reference` is refused |
+| `admin_extend_entitlement(_id, _months)` | pushes one row's expiry forward from the later of its expiry and today, so an expired tier starts fresh and a live one gains exactly the paid time |
+| `admin_revoke_entitlement(_id)` | sets `cancelled`: the row stays in the ledger and the privilege stops immediately |
+
+A row is a payment, not a subscription. A renewal inserts a row, and every privilege reads
+`has_active_entitlement()`, which is satisfied by any active unexpired row for that tier. The
+screen shows the selected account's whole ledger with extend/revoke actions, and the last 25
+records across the platform; a successful write invalidates the Pro-id cache, so the search
+boost and badge appear without a reload.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
 | :--- | :--- | :--- |
 | `0025_vendor_governance.sql` | five vendor statuses, `status_reason` / `status_updated_at`, reason-enforcing `vendors_guard`, `bookings_vendor_accepting`, `bookings_guard` re-open check | applied |
 | `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`, `has_vendor_pro`, limit bypasses, `portfolio_images_limit`, `pro_vendor_ids` | applied |
+| `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
-new `vendors` columns, and the three new functions. Snapshots `meta/0025_snapshot.json` and
-`meta/0026_snapshot.json` chain onto `0024`; `npx drizzle-kit check` stays clean with 26
+new `vendors` columns, and the three new functions, plus the four admin entitlement functions
+from `0027`. Snapshots `meta/0025_snapshot.json`, `meta/0026_snapshot.json` and
+`meta/0027_snapshot.json` chain onto `0024`; `npx drizzle-kit check` stays clean with 27
 migrations.
 
 The two migrations were applied as separate tracked versions. Sent in parallel they collide
@@ -159,12 +183,12 @@ on the same migration timestamp (`schema_migrations_pkey`), so apply them one at
 
 ## Follow-ups
 
-1. **Recording a payment** has no screen yet: an administrator records
-   `user_entitlements` today only through the database/service role. A small admin desk
-   (amount, tier, reference, expiry) is the obvious next step.
+1. ~~**Recording a payment** has no screen yet.~~ **Closed on 3 December** — `/admin/entitlements`
+   records the tier, amount, reference and term, and extends or revokes an existing one.
 2. **Document exports** (branded call sheet PDF, budget dossier) and **vendor revenue
    statements** were in the original plan but are not built, so they are deliberately absent
    from `COUPLE_PASS_BENEFITS` / `VENDOR_PRO_BENEFITS` — the pricing panel sells only what the
    database grants. Add the feature first, then the bullet.
 3. **No recurring billing**: an annual or monthly row simply expires; nothing renews it.
-4. **Refunds and cancellations** are a manual edit of `status` / `expires_at`.
+4. **Refunds** are a revoke plus an offline refund: the desk cancels the tier and keeps the
+   payment in the ledger, but there is no partial-refund or proration calculation.

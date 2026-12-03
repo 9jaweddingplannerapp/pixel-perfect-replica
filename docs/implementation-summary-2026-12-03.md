@@ -193,8 +193,28 @@ exact price on `/plans` and in the vendor Payments tab; because there is no card
 button is the transfer instructions, and an administrator records the reference. The usage
 meters say “Unlimited” for pass holders instead of counting to a cap that no longer applies.
 
-Both migrations were applied to the live project. Sent in parallel they collide on the same
-migration timestamp (`schema_migrations_pkey`), so they must be applied one at a time.
+**Paid-tier desk (`0027`).** `/admin/entitlements` turns a transfer into a live tier. The
+entitlements table still has no client write policy: the desk calls four definer functions
+gated on `system_admin` — `admin_find_accounts` (searches the `auth.users` email and the
+profile name, returning id, email, name and active tiers), `admin_grant_entitlement` (records
+one payment: tier, amount, reference, optional term), `admin_extend_entitlement` (extends one
+row from the later of its expiry and today) and `admin_revoke_entitlement` (sets `cancelled`,
+keeping the payment in the ledger). The screen shows the account's ledger with extend/revoke
+actions and the last 25 records platform-wide, and invalidates the Pro-id cache after a write.
+
+**Pro lookup is cached.** `useVendorSearch` used to call `pro_vendor_ids()` inside every
+search; it now reads the shared `PRO_VENDOR_QUERY_KEY` query in `src/lib/pro-vendors.ts`
+(five-minute stale window), so changing a filter or typing a keyword no longer asks the
+database who is Pro.
+
+**Decline path fixed.** The overview's quick decline wrote `decline_reason` only, which
+`vendors_guard` (`0025`) now rejects because every `declined` / `suspended` / `blacklisted`
+transition needs a non-empty `status_reason`. It writes both columns; the vendor desk already
+did, and no other client path changes a vendor's status.
+
+The `0025` and `0026` migrations were applied to the live project. Sent in parallel they
+collide on the same migration timestamp (`schema_migrations_pkey`), so they must be applied one
+at a time; `0027` was applied on its own.
 
 ## Migrations and types
 
@@ -203,6 +223,7 @@ migration timestamp (`schema_migrations_pkey`), so they must be applied one at a
 | `0024_company_pages_content.sql` | seed the three `Company` pages and their seven sections (idempotent) | applied |
 | `0025_vendor_governance.sql` | five vendor statuses, `status_reason`/`status_updated_at`, reason-enforcing `vendors_guard`, `bookings_vendor_accepting` | applied |
 | `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`/`has_vendor_pro`, limit bypasses, 20-image Pro portfolio, `pro_vendor_ids()` | applied |
+| `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
@@ -241,6 +262,12 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
   `/p/vendors` then answered `404`. Live counts back to 10 pages / 42 sections.
 - Section 21, registration probes: `/register` → 200, `/register/planner` → 307 to
   `/register/vendor?category=Event+Planner`, that URL → 200.
+- Section 22: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 116/116,
+  `npx drizzle-kit check` → clean with 27 migrations.
+- Section 22, live schema: the four admin entitlement functions exist and the only policies on
+  `user_entitlements` remain the owner read and the admin read — no client write policy. A
+  rolled-back transaction (as a `system_admin` JWT) granted a `vendor_pro_monthly`, extended it
+  by a month and revoked it; the row was gone afterwards (`total_entitlement_rows` back to 0).
 - Vercel: deployment state, alias and build details read through the Vercel API
   (section 19).
 
@@ -290,10 +317,10 @@ claim flow, or OTP/Google sign-in; no charts under production volume.
    choosing `footer` and accepting the header duplicate is deduped by path.
 4. **Vercel Deployment Protection** is still on for production; whether that is intended for
    a public launch is a dashboard decision.
-5. **Paid tiers need an operations screen.** The entitlements table and every privilege exist,
-   but recording a payment is a database write today: an admin desk (amount, tier, reference,
-   expiry) is the missing piece. Exports and vendor revenue statements are not built and are
-   deliberately not sold in the pricing panel until they are.
+5. ~~**Paid tiers need an operations screen.**~~ **Closed on 3 December** — section 22 adds
+   `/admin/entitlements`: find the account, record the amount/reference/term, extend or revoke.
+   Exports and vendor revenue statements are still not built and are deliberately not sold in
+   the pricing panel until they are.
 6. Carried over from 2 December: real escrow, delivery gateways (Termii SMS, WhatsApp
    templates, email), configurable budget weights, a planner inquiry desk, and the Supabase
    dashboard auth/SMTP settings. Vendor suspension itself now ships (section 21).

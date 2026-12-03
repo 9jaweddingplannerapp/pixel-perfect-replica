@@ -1489,7 +1489,31 @@ export type Database = {
         Args: { _body: string; _title: string }
         Returns: number
       }
+      admin_extend_entitlement: {
+        Args: { _id: string; _months?: number | null }
+        Returns: string
+      }
+      admin_find_accounts: {
+        Args: { _q: string }
+        Returns: {
+          user_id: string
+          email: string
+          full_name: string
+          active_tiers: string[]
+        }[]
+      }
+      admin_grant_entitlement: {
+        Args: {
+          _user: string
+          _tier: string
+          _amount?: number | null
+          _reference?: string | null
+          _months?: number | null
+        }
+        Returns: string
+      }
       admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
+      admin_revoke_entitlement: { Args: { _id: string }; Returns: boolean }
       approve_verified_vendor: { Args: { _vendor: string }; Returns: string }
       booking_plan: { Args: { _booking: string }; Returns: string }
       claim_external_invite: { Args: { _token: string }; Returns: Json }

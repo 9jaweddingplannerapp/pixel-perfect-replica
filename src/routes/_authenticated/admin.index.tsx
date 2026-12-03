@@ -40,7 +40,12 @@ function AdminOverview() {
   async function decide(id: string, status: "approved" | "declined") {
     const reason = status === "declined" ? prompt("Reason for declining (the vendor is notified)") : null;
     if (status === "declined" && !reason) return;
-    const { error: updateError } = await supabase.from("vendors").update({ status, decline_reason: reason }).eq("id", id);
+    // `vendors_guard` requires a non-empty `status_reason` for declined/suspended/blacklisted,
+    // so both columns are written together here.
+    const { error: updateError } = await supabase
+      .from("vendors")
+      .update({ status, decline_reason: reason, status_reason: reason })
+      .eq("id", id);
     if (updateError) return toast.error(updateError.message);
     toast.success(`Vendor ${status}`);
     qc.invalidateQueries({ queryKey: ["admin-pending-vendors"] });
