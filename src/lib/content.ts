@@ -186,6 +186,16 @@ export function usePlatformSettings() {
   });
 }
 
+/**
+ * Public URL of a page: legal pages live under `/legal/<slug>`, the landing page is `/`,
+ * and the other groups (the seeded company pages) render at `/<slug>`.
+ */
+export function contentPath(page: Pick<ContentPage, "slug" | "group_name">): string {
+  if (page.group_name === "Legal") return `/legal/${page.slug}`;
+  if (page.group_name === "Landing" || page.slug === "home") return "/";
+  return `/${page.slug}`;
+}
+
 /** Reads a setting that is expected to be a string (emails, hours, taglines). */
 export function settingText(values: Record<string, unknown> | undefined, key: string, fallback: string): string {
   const value = values?.[key];

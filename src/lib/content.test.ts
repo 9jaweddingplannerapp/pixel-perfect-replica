@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeBody, groupPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
+import { contentPath, describeBody, groupPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
 
 function page(over: Partial<ContentPage>): ContentPage {
   return {
@@ -88,6 +88,14 @@ describe("enabledSections ordering is handled by the page hook", () => {
       { id: "c", page_id: "p", key: "c", kind: "cta", eyebrow: null, heading: "C", body: null, cta_label: null, cta_href: null, sort: 3, enabled: false },
     ] satisfies ContentSection[];
     expect(enabledSections(sections).map((s) => s.key)).toEqual(["a", "b"]);
+  });
+});
+
+describe("contentPath", () => {
+  it("maps legal pages under the hub, the landing page to the root and company pages to their slug", () => {
+    expect(contentPath({ slug: "privacy-policy", group_name: "Legal" })).toBe("/legal/privacy-policy");
+    expect(contentPath({ slug: "home", group_name: "Landing" })).toBe("/");
+    expect(contentPath({ slug: "how-it-works", group_name: "Company" })).toBe("/how-it-works");
   });
 });
 

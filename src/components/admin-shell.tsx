@@ -56,7 +56,7 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "Platform",
     items: [
       { to: "/admin/categories", label: "Categories & taxonomy", icon: Tags },
-      { to: "/admin/content", label: "Pages & legal", icon: FileText },
+      { to: "/admin/content", label: "Pages & content", icon: FileText },
       { to: "/admin/system", label: "System health & quotas", icon: Activity },
     ],
   },

@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   CONTENT_SECTION_KINDS,
   NAV_LOCATIONS,
+  contentPath,
   groupPages,
   usePlatformSettings,
   type ContentPage,
@@ -72,7 +73,7 @@ function PageForm({ page }: { page: ContentPage }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-display text-xl">{page.title}</p>
-          <p className="text-xs text-muted-foreground">/legal/{page.slug} · {page.group_name}</p>
+          <p className="text-xs text-muted-foreground">{contentPath(page)} · {page.group_name}</p>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-xs ${page.published ? "bg-accent" : "bg-secondary"}`}>
           {page.published ? "Published" : "Draft"}
@@ -178,7 +179,8 @@ function SectionForm({ section }: { section: ContentSection }) {
           <Textarea rows={8} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
           <p className="mt-1 text-[11px] text-muted-foreground">
             Plain text. Lines starting with “- ” become a bullet list. In a features or cards section write one card per
-            line as <code>Title | Text | Button label | /href</code>.
+            line as <code>Title | Text | Button label | /href</code>. On the contact page the third part is the small note
+            under the value and the fourth is the link.
           </p>
         </div>
         <div><Label>Button label</Label><Input value={form.cta_label} onChange={(e) => setForm({ ...form, cta_label: e.target.value })} /></div>
@@ -342,8 +344,8 @@ function ContentAdmin() {
 
   return (
     <AdminPage
-      title="Pages & legal"
-      subtitle="The public legal pages, the landing page sections and the site-wide settings. Everything here is stored in the database and shown on the site immediately."
+      title="Pages & content"
+      subtitle="The public pages — landing, legal, about, how it works and contact — with their sections, plus the site-wide settings. Everything here is stored in the database and shown on the site immediately."
     >
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <div className="space-y-4">

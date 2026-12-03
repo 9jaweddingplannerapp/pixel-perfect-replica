@@ -1,8 +1,9 @@
 # Pages, legal copy and platform settings
 
-The public legal pages and the landing page copy are data, not hard-coded JSX. Migration
-`0023` adds three tables and seeds them; the admin portal edits them; the public site reads
-the same rows through row-level security.
+The public legal pages, the landing page copy and the company pages (About, How It Works,
+Contact) are data, not hard-coded JSX. Migration `0023` adds three tables and seeds the legal
+and landing rows; `0024` seeds the company pages. The admin portal edits them; the public
+site reads the same rows through row-level security.
 
 ## Tables
 
@@ -39,6 +40,20 @@ The landing page (`home`) seeds four sections: `hero`, `features` (four cards), 
 (three cards with buttons) and `closing` (CTA band). The hero image stays in the route
 (`src/assets/hero-couple.jpg`) because it is a bundled asset, not copy.
 
+Three company pages, all in the `Company` group and reachable at their own route:
+
+| Slug | URL | Sections |
+| :--- | :--- | :--- |
+| `about` | `/about` | `intro` (hero: eyebrow, title, intro line) and `story` (three paragraphs) |
+| `how-it-works` | `/how-it-works` | `intro` (hero), `steps` (features: four numbered cards) and `cta` (the PLAN MY WEDDING button) |
+| `contact` | `/contact` | `intro` (hero) and `channels` (cards: label, value, note, optional link) |
+
+Their routes keep the original layout (centred page title, two-column step grid, contact
+tiles) and fall back to the same copy in code if a row is deleted, because the header links
+to them permanently. The contact form, the social pills and the `mailto:` hand-off stay in
+`src/routes/contact.tsx`; they are behaviour, not copy. Social links stay in
+`src/lib/contact.ts` because the footer renders the same list.
+
 Section bodies are plain text with two conventions, both parsed and tested in
 `src/lib/content.ts`:
 
@@ -54,6 +69,7 @@ Section bodies are plain text with two conventions, both parsed and tested in
 | `/` | Hero and every other enabled section of `home`, in `sort` order. Falls back to the built-in copy if the row is missing |
 | `/legal` | The published `Legal` pages, grouped and linked |
 | `/legal/$slug` | One page: title, summary, last-updated date and its sections |
+| `/about`, `/how-it-works`, `/contact` | The `intro` section as the page title, then the remaining sections in `sort` order in that page's layout |
 | Footer | Tagline and legal note from `platform_settings`; one grouped list of footer-nav pages |
 
 `SiteFooter` reads `useContentNav()` + `usePlatformSettings()`. The header navigation is
@@ -64,7 +80,7 @@ deliberately — the current header has no overflow menu).
 
 ## Admin editor
 
-`/admin/content` — **Platform → Pages & legal**:
+`/admin/content` — **Platform → Pages & content**:
 
 - Pages grouped by `group_name` with their publish state and nav location.
 - Page form: title, group, nav label, nav location, sort, published, summary. The slug is
@@ -80,7 +96,7 @@ the public site and the editor agree on the next render.
 ## Verification
 
 - `npx vitest run src/lib/content.test.ts` — group order, nav filtering, card parsing,
-  paragraph/bullet rendering, enabled-section ordering, setting fallbacks.
+  paragraph/bullet rendering, enabled-section ordering, page paths, setting fallbacks.
 - `npx drizzle-kit check` and `npm run build` after the migration snapshot.
 - Live probe (rolled back): the seeded pages count, a section body, and an anon read of a
   draft page being refused.

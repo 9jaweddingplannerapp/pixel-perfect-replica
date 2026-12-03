@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { selectClass } from "@/components/vendor-filters";
+import { enabledSections, parseCards, sectionOf, useContentPage, type ContentCard } from "@/lib/content";
 import {
   HOTLINE_PLACEHOLDER,
   OFFICE,
@@ -32,8 +33,55 @@ export const Route = createFileRoute("/contact")({
 
 const TOPICS = ["Planning a wedding", "Vendor application", "Booking or payment issue", "Partnership", "Something else"];
 
+// Shown until the seeded page loads, and if the page is ever emptied.
+const FALLBACK_INTRO = {
+  eyebrow: "Contact",
+  heading: "We'd love to hear from you",
+  body: "Real people, Nigerian wedding expertise. Reach the 9Ja Wedding Planner team directly.",
+};
+
+const FALLBACK_CHANNELS: ContentCard[] = [
+  { title: "Official email", text: OFFICIAL_EMAIL, label: "Replies within one business day.", href: OFFICIAL_EMAIL_HREF },
+  { title: "Support hotline", text: HOTLINE_PLACEHOLDER, label: "Placeholder number until the support line goes live.", href: null },
+  { title: "Office", text: OFFICE, label: "Visits by appointment only.", href: null },
+  { title: "Support hours", text: SUPPORT_HOURS, label: "Closed on Sundays and public holidays.", href: null },
+];
+
+const CHANNEL_ICONS = [Mail, Phone, MapPin, Clock];
+
+function Channel({ channel, index }: { channel: ContentCard; index: number }) {
+  const Icon = CHANNEL_ICONS[index % CHANNEL_ICONS.length];
+  const className = `flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-elegant${
+    channel.href ? " transition hover:border-gold" : ""
+  }`;
+  const body = (
+    <>
+      <Icon className="mt-0.5 h-5 w-5 text-gold" />
+      <div>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">{channel.title}</p>
+        <p className="font-display text-lg font-semibold break-all">{channel.text}</p>
+        {channel.label && <p className="text-xs text-muted-foreground">{channel.label}</p>}
+      </div>
+    </>
+  );
+
+  return channel.href ? (
+    <a href={channel.href} className={className}>{body}</a>
+  ) : (
+    <div className={className}>{body}</div>
+  );
+}
+
 function Contact() {
   const [form, setForm] = useState({ name: "", email: "", topic: TOPICS[0], message: "" });
+  const { data } = useContentPage("contact");
+  const sections = enabledSections(data?.sections ?? []);
+  const intro = sectionOf(sections, "intro") ?? sectionOf(sections, "hero");
+  const channelsSection =
+    sectionOf(sections, "channels") ?? sections.find((section) => section.kind === "cards" || section.kind === "features");
+  const parsed = parseCards(channelsSection?.body);
+  const channels = parsed.length > 0 ? parsed : FALLBACK_CHANNELS;
+
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [key]: e.target.value });
 
@@ -48,44 +96,15 @@ function Contact() {
 
   return (
     <PublicPage>
-      <PageTitle eyebrow="Contact" title="We'd love to hear from you">
-        Real people, Nigerian wedding expertise. Reach the 9Ja Wedding Planner team directly.
+      <PageTitle eyebrow={intro?.eyebrow || FALLBACK_INTRO.eyebrow} title={intro?.heading || FALLBACK_INTRO.heading}>
+        {intro?.body || FALLBACK_INTRO.body}
       </PageTitle>
 
       <div className="mx-auto grid max-w-5xl gap-6 px-4 pb-16 md:grid-cols-[1fr_1.2fr]">
         <div className="space-y-3">
-          <a href={OFFICIAL_EMAIL_HREF} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-elegant transition hover:border-gold">
-            <Mail className="mt-0.5 h-5 w-5 text-gold" />
-            <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Official email</p>
-              <p className="font-display text-lg font-semibold break-all">{OFFICIAL_EMAIL}</p>
-              <p className="text-xs text-muted-foreground">Replies within one business day.</p>
-            </div>
-          </a>
-          <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-elegant">
-            <Phone className="mt-0.5 h-5 w-5 text-gold" />
-            <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Support hotline</p>
-              <p className="font-display text-lg font-semibold">{HOTLINE_PLACEHOLDER}</p>
-              <p className="text-xs text-muted-foreground">Placeholder number until the support line goes live.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-elegant">
-            <MapPin className="mt-0.5 h-5 w-5 text-gold" />
-            <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Office</p>
-              <p className="font-display text-lg font-semibold">{OFFICE}</p>
-              <p className="text-xs text-muted-foreground">Visits by appointment only.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-elegant">
-            <Clock className="mt-0.5 h-5 w-5 text-gold" />
-            <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Support hours</p>
-              <p className="font-display text-lg font-semibold">{SUPPORT_HOURS}</p>
-              <p className="text-xs text-muted-foreground">Closed on Sundays and public holidays.</p>
-            </div>
-          </div>
+          {channels.map((channel, index) => (
+            <Channel key={`${channel.title}-${index}`} channel={channel} index={index} />
+          ))}
           <div className="rounded-2xl bg-secondary/60 p-5">
             <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Follow us</p>
             <div className="flex flex-wrap gap-2">
