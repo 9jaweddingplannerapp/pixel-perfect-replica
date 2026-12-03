@@ -82,9 +82,11 @@ page fails to load, the route keeps its static fallback meta and the page still 
 `SiteHeader` renders the built-in route list (`Home`, `About`, `How It Works`, `Vendors`,
 `Contact`) and then every published page with `nav_location = 'header'`, in `sort` order
 (`headerNavPages()`), skipping any path the built-in list already covers so a page promoted
-to the header is never listed twice. Header pages rendered from data are plain anchors; the
-built-in links keep client-side routing. The compact header has no overflow menu, so a long
-list wraps rather than collapsing.
+to the header is never listed twice. Header pages render through the router `Link` for the
+routes that exist (`/`, `/about`, `/how-it-works`, `/contact` and `/legal/$slug`), so they
+navigate client-side like the built-in links; only a page with no route yet falls back to a
+plain anchor. The compact header has no overflow menu, so a long list wraps rather than
+collapsing.
 
 `SiteFooter` reads `useContentNav()` + `usePlatformSettings()` and groups the footer-nav
 pages by their group name.

@@ -19,6 +19,39 @@ const links = [
 // Paths the built-in links already cover, so a page promoted to the header is not listed twice.
 const LINKED_PATHS = links.map((link) => link.to as string);
 
+/**
+ * A header page stored in the database. The known public routes navigate through the
+ * router; only a page whose route does not exist yet falls back to a full page load.
+ */
+function HeaderPageLink({
+  page,
+  href,
+  active,
+  className,
+  onClick,
+}: {
+  page: { slug: string; title: string; nav_label: string | null; group_name: string };
+  href: string;
+  active: boolean;
+  className: string;
+  onClick?: () => void;
+}) {
+  const label = page.nav_label ?? page.title;
+  // One colour class at a time, so the active page never ends up with two text colours.
+  const classes = active ? `${className} font-semibold text-foreground` : `${className} text-muted-foreground`;
+
+  if (page.group_name === "Legal") {
+    return <Link to="/legal/$slug" params={{ slug: page.slug }} className={classes} onClick={onClick}>{label}</Link>;
+  }
+  if (href === "/about") return <Link to="/about" className={classes} onClick={onClick}>{label}</Link>;
+  if (href === "/how-it-works") return <Link to="/how-it-works" className={classes} onClick={onClick}>{label}</Link>;
+  if (href === "/contact") return <Link to="/contact" className={classes} onClick={onClick}>{label}</Link>;
+  if (href === "/") return <Link to="/" className={classes} onClick={onClick}>{label}</Link>;
+
+  // A page with no route of its own: keep the plain link so the header never dead-ends.
+  return <a href={href} className={classes} onClick={onClick}>{label}</a>;
+}
+
 const DEFAULT_TAGLINE = "Plan your Nigerian wedding smarter — budget, vendors and every detail in one place.";
 const DEFAULT_LEGAL_NOTE =
   "9Ja Wedding Planner records your plans, bookings and payment milestones. Money moves directly between you and your vendors — the platform never holds or releases funds.";
@@ -58,13 +91,13 @@ export function SiteHeader() {
             </Link>
           ))}
           {extraLinks.map((item) => (
-            <a
+            <HeaderPageLink
               key={item.page.id}
+              page={item.page}
               href={item.href}
-              className={`text-sm hover:text-foreground ${pathname === item.href ? "font-semibold text-foreground" : "text-muted-foreground"}`}
-            >
-              {item.page.nav_label ?? item.page.title}
-            </a>
+              active={pathname === item.href}
+              className="text-sm hover:text-foreground"
+            />
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
@@ -95,9 +128,14 @@ export function SiteHeader() {
               <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="py-1 text-base">{l.label}</Link>
             ))}
             {extraLinks.map((item) => (
-              <a key={item.page.id} href={item.href} onClick={() => setOpen(false)} className="py-1 text-base">
-                {item.page.nav_label ?? item.page.title}
-              </a>
+              <HeaderPageLink
+                key={item.page.id}
+                page={item.page}
+                href={item.href}
+                active={pathname === item.href}
+                className="py-1 text-base"
+                onClick={() => setOpen(false)}
+              />
             ))}
             <div className="mt-2 flex gap-2">
               {user ? (
