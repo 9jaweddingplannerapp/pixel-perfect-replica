@@ -200,7 +200,10 @@ profile name, returning id, email, name and active tiers), `admin_grant_entitlem
 one payment: tier, amount, reference, optional term), `admin_extend_entitlement` (extends one
 row from the later of its expiry and today) and `admin_revoke_entitlement` (sets `cancelled`,
 keeping the payment in the ledger). The screen shows the account's ledger with extend/revoke
-actions and the last 25 records platform-wide, and invalidates the Pro-id cache after a write.
+actions and the last 25 records platform-wide. After a write it reloads the account's ledger and
+the search result before re-enabling the buttons, and the selected account's active-tier pills
+are computed from those ledger rows, so grant/extend/revoke update the pills in place. It also
+invalidates the Pro-id cache.
 
 **Pro lookup is cached.** `useVendorSearch` used to call `pro_vendor_ids()` inside every
 search; it now reads the shared `PRO_VENDOR_QUERY_KEY` query in `src/lib/pro-vendors.ts`

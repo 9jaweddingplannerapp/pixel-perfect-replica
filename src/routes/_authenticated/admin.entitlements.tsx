@@ -39,7 +39,27 @@ const DEFAULT_AMOUNT: Record<EntitlementTier, string> = {
 function statusLabel(row: EntitlementRow): string {
   if (row.status === "cancelled") return "Revoked";
   if (isEntitlementActive(row)) return row.expires_at ? `Active · until ${niceDate(row.expires_at)}` : "Active · no expiry";
-  return row.status === "expired" ? "Expired" : "Expired";
+  // An `active` row past its expiry reads as expired too; the sweep only relabels it later.
+  return row.expires_at ? `Expired · ${niceDate(row.expires_at)}` : "Expired";
+}
+
+/** The tiers that count right now, taken from the freshly loaded ledger rather than a search snapshot. */
+function liveTiers(rows: EntitlementRow[] | undefined): string[] {
+  const tiers = (rows ?? []).filter((row) => isEntitlementActive(row)).map((row) => row.tier);
+  return Array.from(new Set(tiers));
+}
+
+function TierPills({ tiers, empty }: { tiers: string[]; empty: string }) {
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {tiers.length === 0 && <span className="text-xs text-muted-foreground">{empty}</span>}
+      {tiers.map((t) => (
+        <span key={t} className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] font-semibold">
+          <BadgeCheck className="h-3 w-3" /> {tierLabel(t)}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -95,15 +115,22 @@ function EntitlementsDesk() {
     },
   });
 
-  function refresh() {
-    qc.invalidateQueries({ queryKey: ["admin-entitlements"] });
-    qc.invalidateQueries({ queryKey: ["admin-entitlements-recent"] });
-    qc.invalidateQueries({ queryKey: ["admin-accounts"] });
-    qc.invalidateQueries({ queryKey: PRO_VENDOR_QUERY_KEY });
-    qc.invalidateQueries({ queryKey: ["vendors"] });
-    qc.invalidateQueries({ queryKey: ["admin-vendors"] });
-    qc.invalidateQueries({ queryKey: ["platform-analytics"] });
+  /** Reload the account's ledger and the search result before releasing the buttons, so the
+   * active-tier pills reflect the write the admin just made without a second search. */
+  async function refresh() {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["admin-entitlements"] }),
+      qc.invalidateQueries({ queryKey: ["admin-accounts"] }),
+      qc.invalidateQueries({ queryKey: PRO_VENDOR_QUERY_KEY }),
+      qc.invalidateQueries({ queryKey: ["vendors"] }),
+      qc.invalidateQueries({ queryKey: ["admin-vendors"] }),
+      qc.invalidateQueries({ queryKey: ["platform-analytics"] }),
+    ]);
   }
+
+  const selectedTiers = liveTiers(ledger.data);
+  const tiersOf = (a: Account) =>
+    a.user_id === account?.user_id && ledger.data ? selectedTiers : a.active_tiers;
 
   async function grant(e: React.FormEvent) {
     e.preventDefault();
@@ -124,32 +151,41 @@ function EntitlementsDesk() {
       _reference: reference.trim() || null,
       _months: paidMonths,
     });
-    setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      setBusy(false);
+      return toast.error(error.message);
+    }
     toast.success(`${tierLabel(tier)} recorded`);
     setReference("");
     setMonths("");
-    refresh();
+    await refresh();
+    setBusy(false);
   }
 
   async function extend(row: EntitlementRow) {
     const add = row.tier === "vendor_pro_annual" ? 12 : 1;
     setBusy(true);
     const { data, error } = await supabase.rpc("admin_extend_entitlement", { _id: row.id, _months: add });
-    setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      setBusy(false);
+      return toast.error(error.message);
+    }
     toast.success(`Extending to ${niceDate(data as string)}`);
-    refresh();
+    await refresh();
+    setBusy(false);
   }
 
   async function revoke(row: EntitlementRow) {
     if (!confirm(`Revoke ${tierLabel(row.tier)} now? The customer loses the tier immediately; the payment stays in the ledger.`)) return;
     setBusy(true);
     const { error } = await supabase.rpc("admin_revoke_entitlement", { _id: row.id });
-    setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      setBusy(false);
+      return toast.error(error.message);
+    }
     toast.success("Tier revoked");
-    refresh();
+    await refresh();
+    setBusy(false);
   }
 
   return (
@@ -192,14 +228,7 @@ function EntitlementsDesk() {
                   <p className="text-xs text-muted-foreground">
                     {a.full_name || "Unnamed profile"} · {a.user_id.slice(0, 8)}…
                   </p>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {a.active_tiers.length === 0 && <span className="text-xs text-muted-foreground">No active tier</span>}
-                    {a.active_tiers.map((t) => (
-                      <span key={t} className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] font-semibold">
-                        <BadgeCheck className="h-3 w-3" /> {tierLabel(t)}
-                      </span>
-                    ))}
-                  </div>
+                  <TierPills tiers={tiersOf(a)} empty="No active tier" />
                 </div>
                 <Button size="sm" variant={account?.user_id === a.user_id ? "default" : "outline"} onClick={() => setAccount(a)}>
                   {account?.user_id === a.user_id ? "Selected" : "Open"}
@@ -219,6 +248,10 @@ function EntitlementsDesk() {
             <p className="text-xs text-muted-foreground">
               {account.email || "Selected account"} · {account.full_name || "Unnamed profile"}
             </p>
+            <div className="mt-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Active now</span>
+              <TierPills tiers={selectedTiers} empty="No active tier — record a payment below" />
+            </div>
             <div className="mt-3 space-y-3">
               <div>
                 <Label>Paid tier</Label>

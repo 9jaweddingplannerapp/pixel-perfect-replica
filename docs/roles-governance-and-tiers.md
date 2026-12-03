@@ -143,8 +143,11 @@ four definer functions, each gated on `system_admin`:
 A row is a payment, not a subscription. A renewal inserts a row, and every privilege reads
 `has_active_entitlement()`, which is satisfied by any active unexpired row for that tier. The
 screen shows the selected account's whole ledger with extend/revoke actions, and the last 25
-records across the platform; a successful write invalidates the Pro-id cache, so the search
-boost and badge appear without a reload.
+records across the platform. A successful write awaits a reload of that account's ledger and
+of the search result before re-enabling the buttons, and the selected account's active-tier
+pills are derived from those ledger rows — so a grant, extension or revocation shows up in
+place instead of leaving the old pills (and a "second payment needed" impression) on screen.
+The Pro-id cache is invalidated in the same pass, so the search boost and badge follow.
 
 ## Migrations and types
 
