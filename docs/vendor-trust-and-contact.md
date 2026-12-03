@@ -46,6 +46,10 @@ What changed:
   alerts only" in account settings, "Private — used for booking alerts, never listed
   publicly" in the workspace activation dialog, and the same line under the vendor social
   links form.
+- **The owner edits the number on the Profile tab.** `/vendor?tab=profile` reads its own
+  `vendor_contacts` row, saves an upsert back to it on submit, and tells the vendor who can
+  see it. The field rejects anything that is not a plausible number (at least 7 digits,
+  digits with an optional `+`, spaces, dashes or brackets) and a blank value clears it.
 - **No working-hours field exists.** Vendor profiles never had one, and none was added;
   availability is expressed through `vendor_unavailability` (blackout dates) and the
   bookings calendar instead of a static opening-hours block.

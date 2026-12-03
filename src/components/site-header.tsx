@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { useAuth, homePathFor } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
 import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, SOCIAL_LINKS, SUPPORT_HOURS } from "@/lib/contact";
-import { groupPages, navPages, settingText, useContentNav, usePlatformSettings } from "@/lib/content";
+import { groupPages, headerNavPages, navPages, settingText, useContentNav, usePlatformSettings } from "@/lib/content";
 
 const links = [
   { to: "/", label: "Home" },
@@ -15,6 +15,9 @@ const links = [
   { to: "/vendors", label: "Vendors" },
   { to: "/contact", label: "Contact" },
 ] as const;
+
+// Paths the built-in links already cover, so a page promoted to the header is not listed twice.
+const LINKED_PATHS = links.map((link) => link.to as string);
 
 const DEFAULT_TAGLINE = "Plan your Nigerian wedding smarter — budget, vendors and every detail in one place.";
 const DEFAULT_LEGAL_NOTE =
@@ -35,6 +38,9 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { user, roles, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const nav = useContentNav();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const extraLinks = headerNavPages(nav.data ?? [], LINKED_PATHS);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -50,6 +56,15 @@ export function SiteHeader() {
             <Link key={l.to} to={l.to} className="text-sm text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground font-semibold" }} activeOptions={{ exact: l.to === "/" }}>
               {l.label}
             </Link>
+          ))}
+          {extraLinks.map((item) => (
+            <a
+              key={item.page.id}
+              href={item.href}
+              className={`text-sm hover:text-foreground ${pathname === item.href ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+            >
+              {item.page.nav_label ?? item.page.title}
+            </a>
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
@@ -78,6 +93,11 @@ export function SiteHeader() {
           <div className="flex flex-col gap-3">
             {links.map((l) => (
               <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="py-1 text-base">{l.label}</Link>
+            ))}
+            {extraLinks.map((item) => (
+              <a key={item.page.id} href={item.href} onClick={() => setOpen(false)} className="py-1 text-base">
+                {item.page.nav_label ?? item.page.title}
+              </a>
             ))}
             <div className="mt-2 flex gap-2">
               {user ? (

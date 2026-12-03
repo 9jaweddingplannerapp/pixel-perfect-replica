@@ -26,6 +26,7 @@ import { VendorBlackouts } from "@/components/vendor-blackouts";
 import { WorkspaceActivation } from "@/components/workspace-activation";
 import { selectClass } from "@/components/vendor-filters";
 import { PRICE_TIERS } from "@/lib/vendor-search";
+import { isPlausiblePhone } from "@/lib/vendor-contact";
 import type { Database } from "@/integrations/supabase/types";
 
 export const VENDOR_TABS = ["bookings", "calendar", "clients", "payments", "services", "portfolio", "reviews", "profile"] as const;
@@ -125,6 +126,12 @@ function VendorDash() {
     enabled: !!vendor.data,
     queryFn: async () => (await supabase.from("vendor_payout_accounts").select("*").eq("vendor_id", vendor.data!.id).maybeSingle()).data,
   });
+  // The number lives in vendor_contacts; the owner may read and write their own row.
+  const contact = useQuery({
+    queryKey: ["my-vendor-contact", vendor.data?.id],
+    enabled: !!vendor.data,
+    queryFn: async () => (await supabase.from("vendor_contacts").select("*").eq("vendor_id", vendor.data!.id).maybeSingle()).data,
+  });
   const bookings = useQuery({
     queryKey: ["vendor-bookings", vendor.data?.id],
     enabled: !!vendor.data,
@@ -138,18 +145,19 @@ function VendorDash() {
   });
   const [form, setForm] = useState({
     business_name: "", description: "", city: "", state: "", service_areas: "", price_range: "", price_tier: "", social: "",
-    cac: "", years: "",
+    phone: "", cac: "", years: "",
   });
   const [bank, setBankState] = useState({ bank_name: "", account_number: "", account_name: "" });
   const [packages, setPackages] = useState<string[]>([]);
   useEffect(() => {
     const v = vendor.data;
     if (v) {
-      setForm({
+      setForm((cur) => ({
+        ...cur,
         business_name: v.business_name, description: v.description ?? "", city: v.city ?? "", state: v.state ?? "",
         service_areas: v.service_areas ?? "", price_range: v.price_range ?? "", price_tier: v.price_tier ?? "", social: v.social_links.join(", "),
         cac: v.cac_number ?? "", years: v.years_experience == null ? "" : String(v.years_experience),
-      });
+      }));
       setPackages(v.planning_packages ?? []);
     }
   }, [vendor.data]);
@@ -157,6 +165,9 @@ function VendorDash() {
     const p = payout.data;
     setBankState({ bank_name: p?.bank_name ?? "", account_number: p?.account_number ?? "", account_name: p?.account_name ?? "" });
   }, [payout.data]);
+  useEffect(() => {
+    setForm((cur) => ({ ...cur, phone: contact.data?.phone ?? "" }));
+  }, [contact.data]);
 
   if (vendor.isLoading) return <p className="p-8">Loading…</p>;
   const v = vendor.data;
@@ -192,6 +203,7 @@ function VendorDash() {
       if (!bank.bank_name.trim() || !bank.account_name.trim()) return toast.error("Add the bank name and account name that match your account number.");
       if (!validAccountNumber(bank.account_number)) return toast.error("Account number must be exactly 10 digits.");
     }
+    if (!isPlausiblePhone(form.phone)) return toast.error("Enter a phone number with at least 7 digits, or leave it blank.");
     const years = form.years.trim() === "" ? null : Number(form.years);
     if (years !== null && (!Number.isInteger(years) || years < 0 || years > 70)) return toast.error("Years in planning must be a whole number between 0 and 70.");
     const startVerification = v!.status === "pending" && !v!.social_verified;
@@ -217,9 +229,17 @@ function VendorDash() {
       await supabase.from("vendor_payout_accounts").delete().eq("vendor_id", v!.id);
     }
 
+    // Saved beside the profile, never on it: the public vendor row must not carry a number.
+    const phone = form.phone.trim();
+    const { error: contactError } = await supabase
+      .from("vendor_contacts")
+      .upsert({ vendor_id: v!.id, phone: phone || null }, { onConflict: "vendor_id" });
+    if (contactError) return toast.error(`Profile saved, but the phone number was not: ${contactError.message}`);
+
     toast.success(startVerification ? "Profile saved. Your 40-second verification has started." : "Profile saved");
     qc.invalidateQueries({ queryKey: ["my-vendor"] });
     qc.invalidateQueries({ queryKey: ["my-payout"] });
+    qc.invalidateQueries({ queryKey: ["my-vendor-contact"] });
   }
 
   async function act(id: string, status: BookingStatus) {
@@ -374,6 +394,13 @@ function VendorDash() {
             <div className="sm:col-span-2"><Label>Business name</Label><Input value={form.business_name} onChange={set("business_name")} /></div>
             <div><Label>City</Label><Input value={form.city} onChange={set("city")} /></div>
             <div><Label>State</Label><Input value={form.state} onChange={set("state")} /></div>
+            <div>
+              <Label>Phone number</Label>
+              <Input type="tel" value={form.phone} onChange={set("phone")} placeholder="+234 803 000 0000" />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Private — only you, platform admins, and a couple or planner with a booking with you can see it.
+              </p>
+            </div>
             <div className="sm:col-span-2"><Label>Service areas</Label><Input value={form.service_areas} onChange={set("service_areas")} /></div>
             <div><Label>Prices / price range</Label><Input value={form.price_range} onChange={set("price_range")} placeholder="e.g. ₦150,000 – ₦400,000" /></div>
             <div>

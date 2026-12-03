@@ -70,6 +70,7 @@ Section bodies are plain text with two conventions, both parsed and tested in
 | `/legal` | The published `Legal` pages, grouped and linked |
 | `/legal/$slug` | One page: title, summary, last-updated date and its sections |
 | `/about`, `/how-it-works`, `/contact` | The `intro` section as the page title, then the remaining sections in `sort` order in that page's layout |
+| Header | The built-in links plus every published `header`-nav page, deduped by path |
 | Footer | Tagline and legal note from `platform_settings`; one grouped list of footer-nav pages |
 
 Every page's `<head>` is built from the same rows by `contentMeta()` in `src/lib/content.ts`:
@@ -78,11 +79,15 @@ trailing full stop is trimmed, and the site name is appended once). A route load
 `contentPageQuery(slug)` so the server-rendered head already carries the real copy; if the
 page fails to load, the route keeps its static fallback meta and the page still renders.
 
-`SiteFooter` reads `useContentNav()` + `usePlatformSettings()`. The header navigation is
-still the route list (`Home`, `About`, `How It Works`, `Vendors`, `Contact`) because those
-pages are code; a page can be promoted to the header by setting `nav_location = 'header'` and
-it will appear in the footer-style list until header rendering is added (kept out
-deliberately — the current header has no overflow menu).
+`SiteHeader` renders the built-in route list (`Home`, `About`, `How It Works`, `Vendors`,
+`Contact`) and then every published page with `nav_location = 'header'`, in `sort` order
+(`headerNavPages()`), skipping any path the built-in list already covers so a page promoted
+to the header is never listed twice. Header pages rendered from data are plain anchors; the
+built-in links keep client-side routing. The compact header has no overflow menu, so a long
+list wraps rather than collapsing.
+
+`SiteFooter` reads `useContentNav()` + `usePlatformSettings()` and groups the footer-nav
+pages by their group name.
 
 ## Admin editor
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { vendorPhone } from "./vendor-contact";
+import { isPlausiblePhone, vendorPhone } from "./vendor-contact";
 
 describe("vendorPhone", () => {
   it("reads the guarded contact row", () => {
@@ -20,5 +20,20 @@ describe("vendorPhone", () => {
 
   it("reads a direct vendor_contacts row for the owner and admin views", () => {
     expect(vendorPhone({ phone: "0809 555 4444" })).toBe("0809 555 4444");
+  });
+});
+
+describe("isPlausiblePhone", () => {
+  it("accepts Nigerian formats and clears", () => {
+    expect(isPlausiblePhone("+234 803 000 0000")).toBe(true);
+    expect(isPlausiblePhone("0803-000-0000")).toBe(true);
+    expect(isPlausiblePhone("(0803) 000 0000")).toBe(true);
+    expect(isPlausiblePhone("   ")).toBe(true);
+  });
+
+  it("rejects letters, dialling text and numbers that are too short", () => {
+    expect(isPlausiblePhone("call me")).toBe(false);
+    expect(isPlausiblePhone("0803 CALL")).toBe(false);
+    expect(isPlausiblePhone("12345")).toBe(false);
   });
 });

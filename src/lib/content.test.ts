@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentMeta, contentPath, describeBody, groupPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
+import { contentMeta, contentPath, describeBody, groupPages, headerNavPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
 
 function page(over: Partial<ContentPage>): ContentPage {
   return {
@@ -46,6 +46,20 @@ describe("navPages", () => {
     ];
     expect(navPages(pages, "footer").map((p) => p.slug)).toEqual(["terms", "privacy"]);
     expect(navPages(pages, "header")).toEqual([]);
+  });
+});
+
+describe("headerNavPages", () => {
+  it("returns published header pages with their path and skips covered routes", () => {
+    const pages = [
+      page({ slug: "privacy", title: "Privacy", nav_location: "header", sort: 20 }),
+      page({ slug: "about", title: "About", group_name: "Company", nav_location: "header", sort: 10 }),
+      page({ slug: "contact", title: "Contact", group_name: "Company", nav_location: "header", sort: 30 }),
+      page({ slug: "terms", title: "Terms", nav_location: "footer" }),
+      page({ slug: "draft", title: "Draft", nav_location: "header", published: false }),
+    ];
+    const links = headerNavPages(pages, ["/about", "/contact"]);
+    expect(links.map((item) => [item.href, item.page.title])).toEqual([["/legal/privacy", "Privacy"]]);
   });
 });
 

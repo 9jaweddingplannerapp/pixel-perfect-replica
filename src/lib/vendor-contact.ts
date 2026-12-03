@@ -16,6 +16,17 @@ export type VendorContactFields = {
 /** Select fragment for any query that may be allowed to print the number. */
 export const VENDOR_CONTACT_SELECT = "vendor_contacts(phone)";
 
+/**
+ * A number the vendor typed by hand: optional +, then digits with spaces, dashes or
+ * brackets. An empty value is allowed, because clearing the number is a choice too.
+ */
+export function isPlausiblePhone(value: string): boolean {
+  const phone = value.trim();
+  if (!phone) return true;
+  if (!/^\+?[\d\s()-]+$/.test(phone)) return false;
+  return (phone.match(/\d/g)?.length ?? 0) >= 7;
+}
+
 export function vendorPhone(vendor: VendorContactFields | null | undefined): string | null {
   const embedded = vendor?.vendor_contacts;
   const row = Array.isArray(embedded) ? embedded[0] : embedded;

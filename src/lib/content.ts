@@ -69,6 +69,16 @@ export function navPages(pages: ContentPage[], location: "header" | "footer"): C
   return bySort(pages.filter((p) => p.published && p.nav_location === location && (p.nav_label ?? "").trim() !== ""));
 }
 
+/**
+ * Pages marked `nav_location = 'header'`, with their public path, skipping any path the
+ * built-in header links already cover so a page is never listed twice.
+ */
+export function headerNavPages(pages: ContentPage[], takenPaths: string[] = []): { page: ContentPage; href: string }[] {
+  return navPages(pages, "header")
+    .map((page) => ({ page, href: contentPath(page) }))
+    .filter((item) => !takenPaths.includes(item.href));
+}
+
 /** Only enabled sections, in reading order. */
 export function enabledSections(sections: ContentSection[]): ContentSection[] {
   return bySort(sections.filter((s) => s.enabled));
