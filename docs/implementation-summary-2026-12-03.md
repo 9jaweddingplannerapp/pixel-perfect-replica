@@ -24,7 +24,7 @@ point so one document covers the whole stretch. Everything described here is mer
 | `34f47e0` | Build the legal and landing page head from their seeded content. |
 | `2e05c0c` | Let vendors edit their phone and put header-nav pages in the site header. |
 | `8055b4a` | Route header-nav pages through the router instead of reloading the app. |
-| `5ed4fb8` | Give a page created in the admin editor a route to render at. |
+| `7021270` | Give a page created in the admin editor a route to render at. |
 
 ## 15. About, How It Works and Contact are content too (`0024`)
 
