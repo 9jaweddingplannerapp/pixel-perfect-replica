@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentPath, describeBody, groupPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
+import { contentMeta, contentPath, describeBody, groupPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
 
 function page(over: Partial<ContentPage>): ContentPage {
   return {
@@ -96,6 +96,43 @@ describe("contentPath", () => {
     expect(contentPath({ slug: "privacy-policy", group_name: "Legal" })).toBe("/legal/privacy-policy");
     expect(contentPath({ slug: "home", group_name: "Landing" })).toBe("/");
     expect(contentPath({ slug: "how-it-works", group_name: "Company" })).toBe("/how-it-works");
+  });
+});
+
+describe("contentMeta", () => {
+  it("uses a page's own title and summary when it has no hero", () => {
+    const meta = contentMeta(
+      { title: "Privacy Policy", summary: "What we collect and who can see it." },
+      [
+        { key: "who-we-are", kind: "text", heading: "Who we are", body: "Body copy.", enabled: true },
+      ],
+    );
+    expect(meta).toEqual({
+      title: "Privacy Policy — 9Ja Wedding Planner",
+      description: "What we collect and who can see it.",
+    });
+  });
+
+  it("prefers the hero heading and body for the landing page and drops a trailing full stop", () => {
+    const meta = contentMeta(
+      { title: "Home page", summary: "Admin-facing summary." },
+      [
+        { key: "hero", kind: "hero", heading: "Plan Your Nigerian Wedding Smarter.", body: "Budget, vendors and guests.", enabled: true },
+      ],
+    );
+    expect(meta).toEqual({
+      title: "Plan Your Nigerian Wedding Smarter — 9Ja Wedding Planner",
+      description: "Budget, vendors and guests.",
+    });
+  });
+
+  it("ignores a disabled hero and falls back to the route description when everything is empty", () => {
+    const meta = contentMeta(
+      { title: "Cookie Policy", summary: null },
+      [{ key: "hero", kind: "hero", heading: "Draft hero", body: "Draft body", enabled: false }],
+      "Fallback description.",
+    );
+    expect(meta).toEqual({ title: "Cookie Policy — 9Ja Wedding Planner", description: "Fallback description." });
   });
 });
 

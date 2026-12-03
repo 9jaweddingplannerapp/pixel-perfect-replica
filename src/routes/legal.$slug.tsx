@@ -1,15 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useContentPage, enabledSections, describeBody } from "@/lib/content";
+import { contentMeta, contentPageQuery, useContentPage, enabledSections, describeBody } from "@/lib/content";
 import { PublicPage } from "@/components/page";
 import { niceDate } from "@/lib/ng";
 
+const FALLBACK_META = {
+  title: "Legal & policies — 9Ja Wedding Planner",
+  description: "Privacy, terms, cookies, payments, vendor terms and the data protection notice for 9Ja Wedding Planner.",
+};
+
 export const Route = createFileRoute("/legal/$slug")({
-  head: () => ({
-    meta: [
-      { title: "Policy — 9Ja Wedding Planner" },
-      { name: "description", content: "Privacy, terms and payment policies for 9Ja Wedding Planner." },
-    ],
-  }),
+  // Primes the query the page component reads, so the head gets the real title and summary.
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(contentPageQuery(params.slug)).catch(() => null),
+  head: ({ loaderData }) => {
+    const meta = loaderData ? contentMeta(loaderData.page, loaderData.sections, FALLBACK_META.description) : FALLBACK_META;
+    return {
+      meta: [
+        { title: meta.title },
+        { name: "description", content: meta.description },
+        { property: "og:title", content: meta.title },
+        { property: "og:description", content: meta.description },
+      ],
+    };
+  },
   component: LegalPage,
 });
 

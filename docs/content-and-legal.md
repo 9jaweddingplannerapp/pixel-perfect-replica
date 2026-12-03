@@ -72,6 +72,12 @@ Section bodies are plain text with two conventions, both parsed and tested in
 | `/about`, `/how-it-works`, `/contact` | The `intro` section as the page title, then the remaining sections in `sort` order in that page's layout |
 | Footer | Tagline and legal note from `platform_settings`; one grouped list of footer-nav pages |
 
+Every page's `<head>` is built from the same rows by `contentMeta()` in `src/lib/content.ts`:
+`/legal/$slug` uses the page title and summary, and `/` uses the hero heading and body (a
+trailing full stop is trimmed, and the site name is appended once). A route loader primes
+`contentPageQuery(slug)` so the server-rendered head already carries the real copy; if the
+page fails to load, the route keeps its static fallback meta and the page still renders.
+
 `SiteFooter` reads `useContentNav()` + `usePlatformSettings()`. The header navigation is
 still the route list (`Home`, `About`, `How It Works`, `Vendors`, `Contact`) because those
 pages are code; a page can be promoted to the header by setting `nav_location = 'header'` and

@@ -125,9 +125,12 @@ export function describeBody(body: string | null | undefined): BodyBlock[] {
   return blocks;
 }
 
-/** Published pages and their sections for one slug. `null` when nothing is published. */
-export function useContentPage(slug: string) {
-  return useQuery({
+/**
+ * The one page query. Route loaders prime this cache before the head is built, and the
+ * components read it back through `useContentPage`. `null` when nothing is published.
+ */
+export function contentPageQuery(slug: string) {
+  return {
     queryKey: ["content-page", slug],
     queryFn: async () => {
       const { data: page, error } = await supabase.from("content_pages").select("*").eq("slug", slug).maybeSingle();
@@ -141,7 +144,12 @@ export function useContentPage(slug: string) {
       if (sectionError) throw sectionError;
       return { page: page as ContentPage, sections: (sections ?? []) as ContentSection[] };
     },
-  });
+  };
+}
+
+/** Published pages and their sections for one slug. `null` when nothing is published. */
+export function useContentPage(slug: string) {
+  return useQuery(contentPageQuery(slug));
 }
 
 export function useContentPages() {
@@ -194,6 +202,31 @@ export function contentPath(page: Pick<ContentPage, "slug" | "group_name">): str
   if (page.group_name === "Legal") return `/legal/${page.slug}`;
   if (page.group_name === "Landing" || page.slug === "home") return "/";
   return `/${page.slug}`;
+}
+
+const SITE_NAME = "9Ja Wedding Planner";
+
+type MetaSource = Pick<ContentPage, "title" | "summary">;
+type MetaSection = Pick<ContentSection, "key" | "kind" | "heading" | "body" | "enabled">;
+
+/**
+ * The head title and description of a content page. A page with a hero (the landing page)
+ * uses the hero heading and body; a page without one (the legal pages) uses its own title
+ * and summary. `fallbackDescription` covers a page whose copy is empty.
+ */
+export function contentMeta(
+  page: MetaSource,
+  sections: MetaSection[] = [],
+  fallbackDescription = "",
+): { title: string; description: string } {
+  const hero = sections.find((section) => section.enabled && (section.key === "hero" || section.kind === "hero"));
+  const heading = (hero?.heading ?? "").trim().replace(/\.$/, "") || page.title.trim();
+  const description = (hero?.body ?? "").trim() || (page.summary ?? "").trim() || fallbackDescription;
+
+  return {
+    title: heading.toLowerCase().includes(SITE_NAME.toLowerCase()) ? heading : `${heading} — ${SITE_NAME}`,
+    description,
+  };
 }
 
 /** Reads a setting that is expected to be a string (emails, hours, taglines). */

@@ -2,18 +2,28 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Wallet, Users, Sparkles, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicPage } from "@/components/page";
-import { enabledSections, parseCards, sectionOf, useContentPage, type ContentCard, type ContentSection } from "@/lib/content";
+import { contentMeta, contentPageQuery, enabledSections, parseCards, sectionOf, useContentPage, type ContentCard, type ContentSection } from "@/lib/content";
 import hero from "@/assets/hero-couple.jpg";
 
+const FALLBACK_META = {
+  title: "9Ja Wedding Planner — Plan Your Nigerian Wedding Smarter",
+  description: "Plan your wedding, manage your budget, discover the right vendors, and organize your big day from one intelligent platform.",
+};
+
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "9Ja Wedding Planner — Plan Your Nigerian Wedding Smarter" },
-      { name: "description", content: "Plan your wedding, manage your budget, discover the right vendors, and organize your big day from one intelligent platform." },
-      { property: "og:title", content: "9Ja Wedding Planner — Plan Your Nigerian Wedding Smarter" },
-      { property: "og:description", content: "Budget, vendors, guests and AI planning for traditional and white weddings in Nigeria." },
-    ],
-  }),
+  // Primes the query the page component reads, so the head gets the seeded hero copy.
+  loader: ({ context }) => context.queryClient.ensureQueryData(contentPageQuery("home")).catch(() => null),
+  head: ({ loaderData }) => {
+    const meta = loaderData ? contentMeta(loaderData.page, loaderData.sections, FALLBACK_META.description) : FALLBACK_META;
+    return {
+      meta: [
+        { title: meta.title },
+        { name: "description", content: meta.description },
+        { property: "og:title", content: meta.title },
+        { property: "og:description", content: meta.description },
+      ],
+    };
+  },
   component: Home,
 });
 
