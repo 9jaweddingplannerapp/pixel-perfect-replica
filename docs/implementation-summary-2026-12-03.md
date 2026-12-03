@@ -1,11 +1,197 @@
-# Implementation summary — 1 December 2026
+# Implementation summary — 1–3 December 2026
 
-One day of work on the post-Supabase-switch build. Everything below is merged on
-`main`, applied to the live project (`cgrobpzgtoztiwgjcacy`) and verified against it.
-The per-feature records live in the linked docs; this page is the index and the
-"What changed today, and what is still missing" view.
+Merged record of the build carried out from 1 to 3 December 2026. It replaces
+`implementation-summary-2026-12-01.md`, whose content is carried over unchanged below this
+point so one document covers the whole stretch. Everything described here is merged on
+`main` and applied to the live project (`cgrobpzgtoztiwgjcacy`).
 
-## At a glance
+## At a glance — 3 December
+
+| Area | What shipped | Doc |
+| :--- | :--- | :--- |
+| Company pages as content | About, How It Works and Contact seeded into `content_pages` / `content_sections` (`0024`) and rendered from those rows | [content-and-legal.md](content-and-legal.md) |
+| Page head from content | `/legal/$slug` titles itself from the page title and describes itself with its summary; `/` uses the hero heading and body | [content-and-legal.md](content-and-legal.md) |
+| Vendor phone field | The owner reads and upserts their own `vendor_contacts` row on the vendor Profile tab | [vendor-trust-and-contact.md](vendor-trust-and-contact.md) |
+| Header navigation | Pages with `nav_location = 'header'` render in the site header and navigate client-side | [content-and-legal.md](content-and-legal.md) |
+| Deployment | The repository was made public, lifting Vercel's commit-author block; `8055b4a` built and was promoted | this page |
+
+## Commits — 3 December
+
+| Commit | Subject |
+| :--- | :--- |
+| `776ccb5` | Seed About, How It Works and Contact as editable content pages. |
+| `34f47e0` | Build the legal and landing page head from their seeded content. |
+| `2e05c0c` | Let vendors edit their phone and put header-nav pages in the site header. |
+| `8055b4a` | Route header-nav pages through the router instead of reloading the app. |
+
+## 15. About, How It Works and Contact are content too (`0024`)
+
+`0023` made the landing page and the legal copy editable but left three public pages as
+hard-coded JSX. `0024_company_pages_content.sql` seeds them the same way, in the `Company`
+group with `nav_location = 'none'` — their header links are the built-in route links, so
+listing them again in the header or footer would duplicate them.
+
+| Page | URL | Sections |
+| :--- | :--- | :--- |
+| About | `/about` | `intro` (hero: eyebrow, title, intro line) and `story` (three paragraphs) |
+| How It Works | `/how-it-works` | `intro` (hero), `steps` (features: the four numbered cards) and `cta` (PLAN MY WEDDING → `/register/couple`) |
+| Contact | `/contact` | `intro` (hero) and `channels` (cards: label, value, note, optional link) |
+
+Both inserts are `ON CONFLICT … DO NOTHING`, so re-running the migration never overwrites an
+admin edit. Each route renders its `intro` section through `PageTitle` and the remaining
+sections in the layout that page always had: centred paragraphs on About, the two-column
+numbered grid on How It Works, the contact tiles on Contact. The copy is repeated in the
+route as a fallback, because the header links to these pages permanently — a deleted or
+unpublished row must not 404 or blank them. The contact form, the social pills and the
+`mailto:` hand-off stay in `src/routes/contact.tsx`; they are behaviour, not copy. Social
+links stay in `src/lib/contact.ts` because the footer renders the same list.
+
+## 16. Page titles and descriptions come from the content
+
+`/legal/$slug` used one static title ("Policy — 9Ja Wedding Planner") for every policy, and
+the landing page used a hard-coded title and description. Both now read the rows:
+
+- `contentPageQuery(slug)` is the single page query; `useContentPage` wraps it, and each
+  route gained a `loader` that primes that same cache entry before the head is built. That
+  is what makes the server-rendered `<head>` carry the real copy instead of the fallback.
+- `contentMeta(page, sections, fallbackDescription)` returns the title and description: a
+  page with a hero (the landing page) uses the hero heading and body, a page without one
+  (the legal pages) uses its own title and summary. A trailing full stop is trimmed and
+  " — 9Ja Wedding Planner" is appended once.
+- `og:title` / `og:description` mirror the same values, so a share preview matches the tab.
+- If the query fails, the loader returns `null` rather than throwing: the page still renders
+  and the route keeps its static fallback meta instead of showing the error boundary.
+
+Observed in the server-rendered HTML: `/legal/privacy-policy` → *Privacy Policy — 9Ja
+Wedding Planner* with its seeded summary; `/legal/payment-and-refund-policy` → *Payment &
+Refund Policy — 9Ja Wedding Planner*; `/` → *Plan Your Nigerian Wedding Smarter — 9Ja
+Wedding Planner* with the hero body. The `/legal` hub, `/about`, `/how-it-works` and
+`/contact` keep their static heads.
+
+## 17. The vendor edits their own phone
+
+The number left the `vendors` row in `0023`, but the only way to set it was at signup or
+workspace activation. The vendor Profile tab (`/vendor?tab=profile`) now reads the owner's
+own row (`my-vendor-contact`) into a **Phone number** field and upserts
+`{ vendor_id, phone }` on save, invalidating the query afterwards.
+
+- The field says who can see it: "Private — only you, platform admins, and a couple or
+  planner with a booking with you can see it."
+- `isPlausiblePhone()` in `src/lib/vendor-contact.ts` accepts a blank (to clear the number),
+  digits with an optional `+`, spaces, dashes or brackets, and requires at least 7 digits.
+- No migration was needed: `0023` already grants the owner INSERT, UPDATE and DELETE on
+  their own `vendor_contacts` row, and `vendors_guard` does not see this table.
+- A failed contact write reports "Profile saved, but the phone number was not: …" instead of
+  silently losing the number behind a success toast.
+
+## 18. Pages promoted to the header
+
+`headerNavPages(pages, takenPaths)` returns the published pages with
+`nav_location = 'header'`, mapped through `contentPath()`, minus any path the built-in links
+already cover. `SiteHeader` renders them after `Home / About / How It Works / Vendors /
+Contact` in both the desktop and the mobile menu, so setting a page to "header" in the admin
+editor puts it in the header rather than only the footer list.
+
+The first version rendered them as plain anchors, which reloaded the whole app; `8055b4a`
+replaced that with `HeaderPageLink`, which uses the typed `Link` for the routes that exist
+(`/`, `/about`, `/how-it-works`, `/contact`, `/legal/$slug`) and falls back to an anchor
+only for a page whose route does not exist yet. Active styling is computed from the current
+pathname so the active page gets one text colour instead of two conflicting Tailwind
+classes. `/admin/content` — now **Pages & content** — also prints each page's real public
+URL via `contentPath()` instead of always showing `/legal/<slug>`.
+
+## 19. Deployment: the Vercel block and the public repository
+
+Five production deployments had been sitting in `BLOCKED` since `4801006`. They were not
+build failures: Vercel refused to create them with *"The deployment was blocked because the
+commit author doesn't have permission to create deployments for this project"*
+(`seatBlock.blockCode: TEAM_ACCESS_REQUIRED`, `gitUserId` for `codebuff-team`). On the Hobby
+plan, a private repository owned by a GitHub organisation can only be deployed by the team
+owner, so commits authored by the Codebuff bot never started a build.
+
+Making the repository public removed that check. `dpl_3DCbFxg3T2vG64ZjvG3tP99SL7ZB` — commit
+`8055b4a` — built in ~17 s, is `READY`, `PROMOTED`, and holds the production alias
+`9jaweddingplanner.vercel.app`; its git metadata records `githubRepoVisibility: "public"`.
+The blocked commits (`4801006`, `38cd672`, `776ccb5`, `34f47e0`, `2e05c0c`) are all
+ancestors of `8055b4a`, so they were **not** redeployed individually: replaying them would
+walk production backwards. An unauthenticated request to the deployment URL currently
+answers `302` to `vercel.com/sso-api`, i.e. Vercel Deployment Protection is on for this
+project.
+
+## Migrations and types
+
+| Migration | Purpose | Live |
+| :--- | :--- | :--- |
+| `0024_company_pages_content.sql` | seed the three `Company` pages and their seven sections (idempotent) | applied |
+
+`src/integrations/supabase/types.ts` did not change today: the tables were already added by
+`0023`. The new snapshot `meta/0024_snapshot.json` and the `_journal.json` entry chain onto
+`0023`; `npx drizzle-kit check` stays clean.
+
+## Verification performed — 3 December
+
+- `npm run build` → 0 and `npx tsc --noEmit` → 0 after every change, build first because it
+  regenerates `src/routeTree.gen.ts`.
+- `npx vitest run src/lib/content.test.ts src/lib/vendor-contact.test.ts` → 20/20:
+  `contentPath` (legal / landing / company), `contentMeta` (own title+summary, hero
+  preference with full-stop trimming, disabled hero → fallback), `headerNavPages` (order,
+  path, dedupe against taken paths, draft excluded) and `isPlausiblePhone`.
+- `npx drizzle-kit check` → clean with 24 migrations.
+- Live seed read-back: 3 `Company` pages with 2 / 3 / 2 sections in the expected kinds; 10
+  pages and 42 sections in total (7 legal + 1 landing + 3 company pages; 35 + 7 sections).
+- Server-rendered heads read with `curl` (see section 16); `/`, `/about`,
+  `/how-it-works`, `/contact`, `/legal` and `/legal/privacy-policy` all returned 200 on the
+  local dev server.
+- Vercel: deployment state, alias and build details read through the Vercel API
+  (section 19).
+
+## Not checked in a browser
+
+- **The admin editor** (`/admin/content`, "Pages & content") was never opened. The company
+  pages are known to be editable only from the seed rows and the shared form code.
+- **`/about`, `/how-it-works`, `/contact` rendering from the database** was not seen. The
+  routes answer 200 and the fallback copy is identical to the seeded copy, so a `curl`
+  cannot tell the two apart; the hand-off from the query to the layout is unverified
+  visually.
+- **The vendor Profile tab phone field** was not exercised: it needs a signed-in vendor, and
+  neither the read of `vendor_contacts` nor the upsert was run through the UI.
+- **A page promoted to the header** was not clicked. No page currently has
+  `nav_location = 'header'`, so the render and the client-side navigation were verified by
+  the route typing and the unit test, not by using it.
+- **The tab title and share card** were read from the SSR HTML only; no browser tab or
+  social preview was inspected.
+- **The deployed Vercel site** was not browsed: Deployment Protection redirects an
+  unauthenticated request to SSO.
+
+Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
+claim flow, or OTP/Google sign-in; no charts under production volume.
+
+## Still open — 3 December
+
+1. **A new content page has no route.** Pages created in the admin editor appear in the
+   header/footer, but unless a route exists (`/about`, `/how-it-works`, `/contact`,
+   `/legal/$slug`) the link is a plain anchor and lands on the 404. A generic `/p/$slug`
+   renderer would close this.
+2. **Header overflow.** The compact header has no overflow menu, so promoting several pages
+   wraps the nav rather than collapsing it.
+3. **Company pages are not in the footer.** They are published with `nav_location = 'none'`
+   because the header already links them; an admin who wants both must duplicate the link by
+   choosing `footer` and accepting the header duplicate is deduped by path.
+4. **Vercel Deployment Protection** is still on for production; whether that is intended for
+   a public launch is a dashboard decision.
+5. Carried over from 2 December: real escrow and paid tiers, delivery gateways (Termii SMS,
+   WhatsApp templates, email), vendor suspension, configurable budget weights, a planner
+   inquiry desk, and the Supabase dashboard auth/SMTP settings.
+
+## Earlier work — 1–2 December
+
+The rest of this document is the 1–2 December record carried over unchanged (its headings
+are one level down so it nests under this one). It covers onboarding, payouts, the admin
+portal, vendor search, deal tokens, workspace switching, payment schedules, the call sheet,
+the vendor-tagged timeline, the 50/30/20 template, the booking-scoped vendor phone and the
+first pass at editable legal copy.
+
+### At a glance — 1–2 December
 
 | Area | What shipped | Doc |
 | :--- | :--- | :--- |
@@ -30,7 +216,7 @@ summary) — 57 new files in all. The six feature commits (`3618498..96f56f0`) t
 files: +4,560 / −210 lines; the RFP conversion (`0018`), workspace switching (`0019`), the
 payment schedule (`0020`–`0021`) and the call sheet ship on top of them.
 
-## Commit timeline
+### Commit timeline — 1 December
 
 | Commit | Subject |
 | :--- | :--- |
@@ -41,7 +227,7 @@ payment schedule (`0020`–`0021`) and the call sheet ship on top of them.
 | `3e9f472` | Merge Lovable's dependency bump and regenerated Supabase types. |
 | `96f56f0` | Keep the RFP pitch readable when the couple sends the request. |
 
-## 1. Onboarding: three join paths
+### 1. Onboarding: three join paths
 
 `/register` now splits into `/register/couple`, `/register/vendor` and
 `/register/planner`. The planner route sends `account_type: "planner"`, and
@@ -56,7 +242,7 @@ by the `bookings_plan_attribution` trigger and frozen in `bookings_guard`, and
 and the vendor. `bookings.client_id` still records whichever account pressed
 **Request booking** — it is an audit trail, not the couple identity.
 
-## 2. Payout privacy and blackout dates (`0014`)
+### 2. Payout privacy and blackout dates (`0014`)
 
 Payout details moved off the publicly-readable `vendors` table into
 **`vendor_payout_accounts`** (NUBAN-checked account number). Anonymous has no privilege;
@@ -68,7 +254,7 @@ pay** table for contracted vendors only. The platform never holds funds.
 Public search reads the narrow **`vendor_busy_dates`** view (vendor + date, no reason) and
 drops vendors with a blackout on the selected date.
 
-## 3. Admin portal (`0015`)
+### 3. Admin portal (`0015`)
 
 `/admin` is a dedicated control room behind `system_admin`, with its own `AdminShell`:
 grouped drawer, global search across vendors/plans/profiles, quick actions, and
@@ -81,7 +267,7 @@ Reads rely on new `system_admin` SELECT policies on nine tables plus
 `admin_broadcast()` and `admin_reset_plan_edits()`. There is deliberately no direct
 table write for plans, bookings or profiles.
 
-## 4. Vendor search that matches the cards (`0016` + `34161a0`)
+### 4. Vendor search that matches the cards (`0016` + `34161a0`)
 
 One `Filters` state now drives both `/vendors` and the in-plan vendor tab: debounced
 keyword over name/description/service areas/city/price, category pills, state/city/area,
@@ -106,7 +292,7 @@ The card work closes the gap between filter and result:
 The keyword box keeps a local draft and commits after `KEYWORD_DEBOUNCE_MS` (350 ms), so
 a typed word costs one query instead of one per keystroke.
 
-## 5. Deal-token bridge for external vendors (`0017`)
+### 5. Deal-token bridge for external vendors (`0017`)
 
 The problem: Nigerian artisans answer WhatsApp and SMS, Google listings expose phone
 numbers, so a plain "Contact vendor" button leaked the deal off-platform.
@@ -152,7 +338,7 @@ platform vendor` and an **RFP link** button to re-send without recreating the re
 than errors. `96f56f0` fixed the couple-sent pitch so it introduces the organiser instead
 of inventing a planner name.
 
-## 6. Accepting a claimed vendor: booking + budget (`0018`)
+### 6. Accepting a claimed vendor: booking + budget (`0018`)
 
 A claim reserves the job; the planner still has to accept it. The dispatch row gains
 **Accept & book** once the request is claimed, and
@@ -180,7 +366,7 @@ names the RFP. The invite stores `booking_id`, `budget_item_id`, `agreed_amount`
 edits `bookings.agreed_fee`, the `sync_invite_booking_budget` trigger updates the linked
 expense and `agreed_amount` so the two never drift apart.
 
-## 7. Sign-up paths and workspace switching (`0019`)
+### 7. Sign-up paths and workspace switching (`0019`)
 
 All four registration pages now share one three-way selector (`RoleTabs` from
 `src/components/register-roles.tsx`) and the same guidance note: the choice is the
@@ -203,7 +389,7 @@ lists roles, stores `profiles.default_workspace`, and links payout details and p
 credentials; sign-in lands there through `landingPath()`, which ignores a vendor
 preference on accounts without the role.
 
-## 8. Payment schedules (`0020`–`0021`)
+### 8. Payment schedules (`0020`–`0021`)
 
 `booking_payments` splits an agreed fee into `deposit`, `milestone` and `balance` rows with
 `amount`, `paid`, `due_date`, `paid_at` and `sort`. RLS is the booking's participants plus
@@ -224,7 +410,7 @@ Active bookings. `src/lib/package.ts` gained a *Vendor payment schedule* table a
 the same balance line in the vendor's client dossier. Milestone states (`Paid`,
 `Part-paid`, `Overdue`, `Due`) come from `src/lib/payment-schedule.ts`.
 
-## 9. Printable day-of call sheet
+### 9. Printable day-of call sheet
 
 `src/lib/call-sheet.ts` turns the two existing records into one page for the wedding
 morning. `buildCallSheet()` is pure and tested: it keeps only `CONFIRMED`, `IN_PROGRESS`
@@ -240,7 +426,7 @@ print CSS: header, **Vendor arrivals** table, a detail card per vendor, and the 
 order**. Times print in Africa/Lagos wall-clock time. The **Print call sheet** button on
 Plan → Day-of timeline runs it and toasts the result.
 
-## 10. Vendor-tagged timeline (`0022`)
+### 10. Vendor-tagged timeline (`0022`)
 
 Section 9 could only print one plan-wide programme because `plan_timeline` had no vendor.
 Migration `0022` adds `vendor_id` and `booking_id`, plus the `plan_timeline_tag` trigger:
@@ -255,7 +441,7 @@ that vendor when only `vendor_id` is set. Each vendor card gains *Running order 
 <vendor>*; the separate **Whole-day running order** holds the untagged items (church
 service, MC script, family rites). `stats.tagged` counts what moved.
 
-## 11. Eloity, private phone numbers, no WhatsApp blocks (`0022`)
+### 11. Eloity, private phone numbers, no WhatsApp blocks (`0022`)
 
 `eloity.com` joins Instagram, TikTok and Facebook in `KNOWN_SOCIAL_HOSTS`, so an Eloity
 store link now starts the same 40-second auto-approval (the timer itself is DB-side and was
@@ -272,7 +458,7 @@ page's "Hotline / WhatsApp" became "Support hotline", and no working-hours field
 (there never was one; availability is blackout dates + calendar). Full record:
 [vendor-trust-and-contact.md](vendor-trust-and-contact.md).
 
-## 12. 50 / 30 / 20 milestone template (`0022`)
+### 12. 50 / 30 / 20 milestone template (`0022`)
 
 `seed_booking_milestones(_booking)` creates the Nigerian split from the agreed fee:
 procurement deposit 50% due today, progress payment 30% due 14 days before the wedding
@@ -284,7 +470,7 @@ platform records due dates and amounts received, and the UI says money moves bet
 and vendor directly. Product model and unpaid roadmap (couple pass, vendor Pro, real escrow,
 signup blueprint): [product-model-2026-12-02.md](product-model-2026-12-02.md).
 
-## 13. Vendor phone numbers become booking-scoped (`0023`)
+### 13. Vendor phone numbers become booking-scoped (`0023`)
 
 `0022` hid `vendors.phone` from the anon key, but any signed-in account could still read
 it with `select *`. `0023` finishes the job: the number moves to `vendor_contacts`, and the
@@ -301,7 +487,7 @@ table), the vendor's own client dossier, the admin vendor desk, the planner desk
 export. A saved vendor in the package now prints "—" until there is a booking, which is the
 intended behaviour rather than a regression.
 
-## 14. Legal pages and landing copy are editable (`0023`)
+### 14. Legal pages and landing copy are editable (`0023`)
 
 `content_pages`, `content_sections` and `platform_settings` are seeded with six legal pages
 (privacy, terms, cookies, payments & refunds, vendor terms, data protection), the four
@@ -315,7 +501,7 @@ nav placement, each section's copy, new pages and sections, and the JSON platfor
 Reads are public for published/enabled rows; writes are `system_admin` policies. Record:
 [content-and-legal.md](content-and-legal.md).
 
-## Migrations and types
+### Migrations and types
 
 | Migration | Purpose | Live |
 | :--- | :--- | :--- |
@@ -336,7 +522,7 @@ entry; `src/integrations/supabase/types.ts` is kept in sync by hand. `3e9f472` m
 Lovable's dependency bump and regenerated types, then re-applied the `0017` columns and
 function entries on top of the alphabetical reordering.
 
-## New files
+### New files
 
 - **Routes:** `register.planner.tsx`, `invites.$token.tsx`, and the seven `admin.*` desks.
 - **Components:** `admin-shell.tsx`, `admin-charts.tsx`, `vendor-blackouts.tsx`,
@@ -350,7 +536,7 @@ function entries on top of the alphabetical reordering.
   `call-sheet.md`, `vendor-trust-and-contact.md`, `product-model-2026-12-02.md`, and this
   summary.
 
-## Verification performed
+### Verification performed — 1–2 December
 
 - `npm run build` → 0; `npx tsc --noEmit` → 0 (build first, it regenerates
   `src/routeTree.gen.ts`).
@@ -399,7 +585,7 @@ Not checked: a signed-in click-through of the admin desks, the claim flow in a r
 browser, OTP/Google sign-in on the new project, and charts under production volume (the
 project has little data).
 
-## Still open
+### Still open — 2 December
 
 1. **Real escrow and paid tiers** — `seed_booking_milestones` records the 50/30/20 schedule
    but no money moves through the platform. A licensed PSP (Paystack/Flutterwave splits or
