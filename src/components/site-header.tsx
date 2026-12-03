@@ -20,8 +20,9 @@ const links = [
 const LINKED_PATHS = links.map((link) => link.to as string);
 
 /**
- * A header page stored in the database. The known public routes navigate through the
- * router; only a page whose route does not exist yet falls back to a full page load.
+ * A header page stored in the database. Every page has a route — the built-in ones, the
+ * legal pages and anything else through the generic `/$slug` route — so they all navigate
+ * client-side through the router.
  */
 function HeaderPageLink({
   page,
@@ -48,8 +49,8 @@ function HeaderPageLink({
   if (href === "/contact") return <Link to="/contact" className={classes} onClick={onClick}>{label}</Link>;
   if (href === "/") return <Link to="/" className={classes} onClick={onClick}>{label}</Link>;
 
-  // A page with no route of its own: keep the plain link so the header never dead-ends.
-  return <a href={href} className={classes} onClick={onClick}>{label}</a>;
+  // Everything else renders through the generic content route at `/<slug>`.
+  return <Link to="/$slug" params={{ slug: page.slug }} className={classes} onClick={onClick}>{label}</Link>;
 }
 
 const DEFAULT_TAGLINE = "Plan your Nigerian wedding smarter — budget, vendors and every detail in one place.";

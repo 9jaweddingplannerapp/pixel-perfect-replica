@@ -70,8 +70,22 @@ Section bodies are plain text with two conventions, both parsed and tested in
 | `/legal` | The published `Legal` pages, grouped and linked |
 | `/legal/$slug` | One page: title, summary, last-updated date and its sections |
 | `/about`, `/how-it-works`, `/contact` | The `intro` section as the page title, then the remaining sections in `sort` order in that page's layout |
+| `/$slug` | Any other published page whose public URL is its own slug — a page created in the admin editor, for example |
 | Header | The built-in links plus every published `header`-nav page, deduped by path |
 | Footer | Tagline and legal note from `platform_settings`; one grouped list of footer-nav pages |
+
+`src/routes/$slug.tsx` is the catch-all for pages that have no route of their own, so a
+page created in the editor renders instead of 404ing. Its loader throws `notFound()` unless
+`rendersAtSlug(page, slug)` is true, which requires the page to be published, its slug to
+match the URL segment, and `contentPath(page)` to be that same `/<slug>` path. Legal pages
+therefore stay at `/legal/<slug>` only, and the landing page stays at `/`; an unknown slug,
+a draft, or a legal slug typed at the top level gets the site's 404. The seeded Company
+routes keep their own layouts because TanStack ranks a static route (`/about`) above the
+dynamic one.
+
+The generic layout shows the page's `hero` as the title block (falling back to the page
+title and summary), `text` sections as prose, `features` and `cards` as a card grid, and
+`cta` as the emerald band; there is no per-page layout beyond that.
 
 Every page's `<head>` is built from the same rows by `contentMeta()` in `src/lib/content.ts`:
 `/legal/$slug` uses the page title and summary, and `/` uses the hero heading and body (a
@@ -82,11 +96,10 @@ page fails to load, the route keeps its static fallback meta and the page still 
 `SiteHeader` renders the built-in route list (`Home`, `About`, `How It Works`, `Vendors`,
 `Contact`) and then every published page with `nav_location = 'header'`, in `sort` order
 (`headerNavPages()`), skipping any path the built-in list already covers so a page promoted
-to the header is never listed twice. Header pages render through the router `Link` for the
-routes that exist (`/`, `/about`, `/how-it-works`, `/contact` and `/legal/$slug`), so they
-navigate client-side like the built-in links; only a page with no route yet falls back to a
-plain anchor. The compact header has no overflow menu, so a long list wraps rather than
-collapsing.
+to the header is never listed twice. Header pages render through the router `Link` — `/`,
+`/about`, `/how-it-works`, `/contact`, `/legal/$slug` and the catch-all `/$slug` — so every
+page navigates client-side like the built-in links. The compact header has no overflow menu,
+so a long list wraps rather than collapsing.
 
 `SiteFooter` reads `useContentNav()` + `usePlatformSettings()` and groups the footer-nav
 pages by their group name.
@@ -109,7 +122,12 @@ the public site and the editor agree on the next render.
 ## Verification
 
 - `npx vitest run src/lib/content.test.ts` — group order, nav filtering, card parsing,
-  paragraph/bullet rendering, enabled-section ordering, page paths, setting fallbacks.
+  paragraph/bullet rendering, enabled-section ordering, page paths, `rendersAtSlug`
+  (company page and admin-created page accepted; legal, landing, draft and mismatched slug
+  refused), setting fallbacks.
+- Server-render probe: a temporary published page inserted through the admin tables answered
+  `200` at `/<slug>` with its title in `<title>` and its body as the description;
+  `/no-such-page` and a bare legal slug answered `404`. The temporary page was deleted.
 - `npx drizzle-kit check` and `npm run build` after the migration snapshot.
 - Live probe (rolled back): the seeded pages count, a section body, and an anon read of a
   draft page being refused.

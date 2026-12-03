@@ -214,6 +214,19 @@ export function contentPath(page: Pick<ContentPage, "slug" | "group_name">): str
   return `/${page.slug}`;
 }
 
+/**
+ * True when a page belongs at the catch-all `/<slug>` route — the pages an admin creates in
+ * the editor, and the seeded Company pages. Legal pages live under `/legal/<slug>` and the
+ * landing page at `/`, so the bare slug only serves a page whose `contentPath()` agrees,
+ * which keeps one page from answering at two URLs.
+ */
+export function rendersAtSlug(
+  page: Pick<ContentPage, "slug" | "group_name" | "published">,
+  slug: string,
+): boolean {
+  return page.published && page.slug === slug && contentPath(page) === `/${slug}`;
+}
+
 const SITE_NAME = "9Ja Wedding Planner";
 
 type MetaSource = Pick<ContentPage, "title" | "summary">;

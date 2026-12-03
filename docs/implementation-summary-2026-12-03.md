@@ -13,6 +13,7 @@ point so one document covers the whole stretch. Everything described here is mer
 | Page head from content | `/legal/$slug` titles itself from the page title and describes itself with its summary; `/` uses the hero heading and body | [content-and-legal.md](content-and-legal.md) |
 | Vendor phone field | The owner reads and upserts their own `vendor_contacts` row on the vendor Profile tab | [vendor-trust-and-contact.md](vendor-trust-and-contact.md) |
 | Header navigation | Pages with `nav_location = 'header'` render in the site header and navigate client-side | [content-and-legal.md](content-and-legal.md) |
+| Generic content route | Any other published page renders at `/<slug>` through a catch-all route; unknown, draft and legal slugs 404 | [content-and-legal.md](content-and-legal.md) |
 | Deployment | The repository was made public, lifting Vercel's commit-author block; `8055b4a` built and was promoted | this page |
 
 ## Commits — 3 December
@@ -23,6 +24,7 @@ point so one document covers the whole stretch. Everything described here is mer
 | `34f47e0` | Build the legal and landing page head from their seeded content. |
 | `2e05c0c` | Let vendors edit their phone and put header-nav pages in the site header. |
 | `8055b4a` | Route header-nav pages through the router instead of reloading the app. |
+| `5ed4fb8` | Give a page created in the admin editor a route to render at. |
 
 ## 15. About, How It Works and Contact are content too (`0024`)
 
@@ -118,6 +120,36 @@ walk production backwards. An unauthenticated request to the deployment URL curr
 answers `302` to `vercel.com/sso-api`, i.e. Vercel Deployment Protection is on for this
 project.
 
+## 20. Every content page has a route
+
+A page created in the admin editor appeared in the header or footer but had nowhere to go:
+unless its slug was `about`, `how-it-works`, `contact` or a legal page, the link landed on
+the 404. `src/routes/$slug.tsx` closes that gap with one renderer for any page whose public
+URL is its own slug.
+
+- The loader primes `contentPageQuery(slug)` — so the head is still built from the rows — and
+  throws `notFound()` when `rendersAtSlug(page, slug)` is false, which shows the site's 404
+  instead of a blank page.
+- `rendersAtSlug()` in `src/lib/content.ts` accepts a page only when it is published, its slug
+  equals the URL segment, and `contentPath(page)` is that same `/<slug>` path. Legal pages
+  therefore stay at `/legal/<slug>` only and the landing page stays at `/`; a legal slug
+  typed bare 404s rather than answering at a second URL.
+- The generic layout renders the page's `hero` as the title block (falling back to the page
+  title and summary), `text` sections as prose, `features`/`cards` as a card grid and `cta`
+  as the emerald band. There is no per-page layout beyond that, and the seeded Company
+  routes keep theirs because TanStack ranks the static `/about` above `/$slug`.
+- `HeaderPageLink` now sends every header page through the router (the typed `Link` for `/`,
+  `/about`, `/how-it-works`, `/contact` and `/legal/$slug`, and `Link to="/$slug"` for
+  anything else), so a promoted page no longer reloads the whole app.
+
+Observed on the dev server against the server-rendered HTML: a temporary published page
+(`generic-route-check`, hero section, no route of its own) answered `200` at
+`/generic-route-check` with `<h1>Rendered from the admin editor</h1>`,
+`<title>Rendered from the admin editor — 9Ja Wedding Planner</title>` and the hero body as
+its meta description. `/no-such-page` and `/privacy-policy` both answered `404`, while
+`/about` and `/legal/privacy-policy` still answered `200`. The temporary page was deleted
+afterwards; the live tables are back to 10 pages and 42 sections with no leftover row.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -132,16 +164,21 @@ project.
 
 - `npm run build` → 0 and `npx tsc --noEmit` → 0 after every change, build first because it
   regenerates `src/routeTree.gen.ts`.
-- `npx vitest run src/lib/content.test.ts src/lib/vendor-contact.test.ts` → 20/20:
+- `npx vitest run src/lib/content.test.ts src/lib/vendor-contact.test.ts` → 23/23:
   `contentPath` (legal / landing / company), `contentMeta` (own title+summary, hero
   preference with full-stop trimming, disabled hero → fallback), `headerNavPages` (order,
-  path, dedupe against taken paths, draft excluded) and `isPlausiblePhone`.
+  path, dedupe against taken paths, draft excluded), `rendersAtSlug` (company and
+  admin-created pages accepted; legal, landing, draft and mismatched slug refused) and
+  `isPlausiblePhone`.
 - `npx drizzle-kit check` → clean with 24 migrations.
 - Live seed read-back: 3 `Company` pages with 2 / 3 / 2 sections in the expected kinds; 10
   pages and 42 sections in total (7 legal + 1 landing + 3 company pages; 35 + 7 sections).
 - Server-rendered heads read with `curl` (see section 16); `/`, `/about`,
   `/how-it-works`, `/contact`, `/legal` and `/legal/privacy-policy` all returned 200 on the
   local dev server.
+- Generic route (section 20): a temporary published page rendered `200` at its slug with its
+  own title, description and heading; `/no-such-page` and `/privacy-policy` returned `404`.
+  The temporary page and its section were deleted and the live counts re-read (10 / 42).
 - Vercel: deployment state, alias and build details read through the Vercel API
   (section 19).
 
@@ -162,16 +199,18 @@ project.
   social preview was inspected.
 - **The deployed Vercel site** was not browsed: Deployment Protection redirects an
   unauthenticated request to SSO.
+- **The generic `/$slug` route** was read from the server-rendered HTML only. No page created
+  in the editor was clicked through in a browser, and the header link to one was not clicked.
 
 Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
 claim flow, or OTP/Google sign-in; no charts under production volume.
 
 ## Still open — 3 December
 
-1. **A new content page has no route.** Pages created in the admin editor appear in the
-   header/footer, but unless a route exists (`/about`, `/how-it-works`, `/contact`,
-   `/legal/$slug`) the link is a plain anchor and lands on the 404. A generic `/p/$slug`
-   renderer would close this.
+1. ~~**A new content page has no route.**~~ **Closed on 3 December** — section 20 adds the
+   catch-all `/$slug` route, and `HeaderPageLink` links to it through the router. What is left
+   is layout: every editor-created page shares one generic hero/prose/card layout, so a page
+   that needs its own design still needs a route.
 2. **Header overflow.** The compact header has no overflow menu, so promoting several pages
    wraps the nav rather than collapsing it.
 3. **Company pages are not in the footer.** They are published with `nav_location = 'none'`

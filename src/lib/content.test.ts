@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentMeta, contentPath, describeBody, groupPages, headerNavPages, navPages, parseCards, settingText, type ContentPage, type ContentSection } from "./content";
+import { contentMeta, contentPath, describeBody, groupPages, headerNavPages, navPages, parseCards, rendersAtSlug, settingText, type ContentPage, type ContentSection } from "./content";
 
 function page(over: Partial<ContentPage>): ContentPage {
   return {
@@ -110,6 +110,23 @@ describe("contentPath", () => {
     expect(contentPath({ slug: "privacy-policy", group_name: "Legal" })).toBe("/legal/privacy-policy");
     expect(contentPath({ slug: "home", group_name: "Landing" })).toBe("/");
     expect(contentPath({ slug: "how-it-works", group_name: "Company" })).toBe("/how-it-works");
+  });
+});
+
+describe("rendersAtSlug", () => {
+  it("serves a company page and a page the admin creates at its bare slug", () => {
+    expect(rendersAtSlug(page({ slug: "about", group_name: "Company" }), "about")).toBe(true);
+    expect(rendersAtSlug(page({ slug: "press", group_name: "Company" }), "press")).toBe(true);
+  });
+
+  it("keeps legal pages, the landing page and unpublished pages off the bare slug", () => {
+    expect(rendersAtSlug(page({ slug: "privacy-policy" }), "privacy-policy")).toBe(false);
+    expect(rendersAtSlug(page({ slug: "home", group_name: "Landing" }), "home")).toBe(false);
+    expect(rendersAtSlug(page({ slug: "press", group_name: "Company", published: false }), "press")).toBe(false);
+  });
+
+  it("refuses a slug that does not match the page", () => {
+    expect(rendersAtSlug(page({ slug: "about", group_name: "Company" }), "press")).toBe(false);
   });
 });
 
