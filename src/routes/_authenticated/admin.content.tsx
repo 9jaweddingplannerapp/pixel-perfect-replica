@@ -15,6 +15,8 @@ import {
   NAV_LOCATIONS,
   contentPath,
   groupPages,
+  isReservedSlug,
+  slugHint,
   usePlatformSettings,
   type ContentPage,
   type ContentSection,
@@ -79,6 +81,13 @@ function PageForm({ page }: { page: ContentPage }) {
           {page.published ? "Published" : "Draft"}
         </span>
       </div>
+
+      {isReservedSlug(page.slug) && (
+        <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs text-muted-foreground">
+          <strong className="text-foreground">“/{page.slug}” is a built-in page of the app.</strong> This page is published at{" "}
+          {contentPath(page)} instead, so the built-in screen keeps its own URL. Links from the site header already point there.
+        </p>
+      )}
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><Label>Title</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></div>
@@ -263,7 +272,20 @@ function AddPage() {
     <form onSubmit={submit} className="rounded-2xl border border-dashed border-border bg-card/60 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold"><Plus className="h-4 w-4 text-gold" /> New page</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
-        <div><Label>Slug</Label><Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="community-guidelines" required /></div>
+        <div>
+          <Label>Slug</Label>
+          <Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="community-guidelines" required />
+          {form.slug.trim() && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Published at <code>{isReservedSlug(form.slug) ? `/p/${form.slug.trim().toLowerCase()}` : `/${form.slug.trim().toLowerCase()}`}</code>
+            </p>
+          )}
+          {slugHint(form.slug) && (
+            <p role="status" className="mt-2 rounded-lg border border-gold/50 bg-gold/10 px-2 py-1.5 text-[11px] text-foreground">
+              {slugHint(form.slug)}
+            </p>
+          )}
+        </div>
         <div><Label>Title</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></div>
         <div>
           <Label>Group</Label>

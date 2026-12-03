@@ -12,14 +12,19 @@ import { selectClass, useCategories } from "@/components/vendor-filters";
 import { NG_STATES } from "@/lib/ng";
 import { MAX_VENDOR_CATEGORIES } from "@/lib/booking-rules";
 import { validateSocialLinks } from "@/lib/vendor-verification";
-import { PLANNER_CATEGORY } from "@/lib/planner";
+import { PLANNER_CATEGORY, PLANNER_PACKAGES } from "@/lib/planner";
 
 export const Route = createFileRoute("/register/vendor")({
+  // `/register/planner` redirects here with the category preselected, so an Event Planner is
+  // one form with extra credential fields rather than a third sign-up journey.
+  validateSearch: (search: Record<string, unknown>): { category?: string } => ({
+    category: typeof search.category === "string" ? search.category : undefined,
+  }),
   head: () => ({
     meta: [
-      { title: "Join as a Vendor — 9Ja Wedding Planner" },
-      { name: "description", content: "List your wedding business and receive booking requests from couples across Nigeria." },
-      { property: "og:title", content: "Join as a Vendor" },
+      { title: "Join as a Vendor or Planner — 9Ja Wedding Planner" },
+      { name: "description", content: "List your wedding business — caterer, MC, photographer, decorator or event planner — and receive booking requests from couples across Nigeria." },
+      { property: "og:title", content: "Join as a Vendor or Planner" },
       { property: "og:description", content: "Reach couples planning weddings in Nigeria." },
     ],
   }),
@@ -29,15 +34,28 @@ export const Route = createFileRoute("/register/vendor")({
 function VendorRegister() {
   const p = usePendingEmail();
   const cats = useCategories();
-  const [f, setF] = useState({ full_name: "", email: "", phone: "", password: "", confirm: "", business_name: "", primary: "", city: "", state: "Lagos", service_areas: "", description: "", social: "" });
+  const { category } = Route.useSearch();
+  const [f, setF] = useState({
+    full_name: "", email: "", phone: "", password: "", confirm: "", business_name: "",
+    primary: category ?? "", city: "", state: "Lagos", service_areas: "", description: "", social: "",
+    cac: "", years: "",
+  });
   const [extra, setExtra] = useState<string[]>([]);
+  const [packages, setPackages] = useState<string[]>(["Full planning"]);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+
+  // Planner credentials appear for an Event Planner however they picked it.
+  const planner = f.primary === PLANNER_CATEGORY || extra.includes(PLANNER_CATEGORY);
 
   function toggleExtra(c: string) {
     if (extra.includes(c)) setExtra(extra.filter((x) => x !== c));
     else if (extra.length < MAX_VENDOR_CATEGORIES - 1) setExtra([...extra, c]);
     else toast.info("You can choose up to two additional categories.");
+  }
+
+  function togglePackage(name: string) {
+    setPackages((cur) => (cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name]));
   }
 
   async function submit(e: React.FormEvent) {
@@ -49,7 +67,14 @@ function VendorRegister() {
     if (links.length === 0) return toast.error("Add at least one Instagram, TikTok, Facebook, Eloity or website link.");
     if (invalid.length) return toast.error(`These links are not valid: ${invalid.join(", ")}`);
     if (f.description.length < 30) return toast.error("Please describe your business (at least 30 characters).");
+    const years = f.years.trim() === "" ? null : Number(f.years);
+    if (planner) {
+      if (years !== null && (!Number.isInteger(years) || years < 0 || years > 70)) return toast.error("Years in planning must be a whole number between 0 and 70.");
+      if (packages.length === 0) return toast.error("Choose at least one planning package you offer.");
+    }
+
     setBusy(true);
+    const categories = [...new Set([f.primary, ...extra])];
     const { data, error } = await supabase.auth.signUp({
       email: f.email.trim(),
       password: f.password,
@@ -57,8 +82,11 @@ function VendorRegister() {
         emailRedirectTo: window.location.origin + "/login",
         data: {
           role: "vendor", full_name: f.full_name, phone: f.phone, city: f.city, state: f.state,
-          business_name: f.business_name, categories: [f.primary, ...extra.filter((x) => x !== f.primary)],
+          business_name: f.business_name, categories,
           service_areas: f.service_areas, description: f.description, social_links: links,
+          ...(planner
+            ? { account_type: "planner", cac_number: f.cac.trim(), years_experience: years, planning_packages: packages }
+            : {}),
         },
       },
     });
@@ -71,7 +99,7 @@ function VendorRegister() {
   if (p.pending) return <AuthShell title="Application received"><CheckEmail email={p.pending} onReset={p.clear} /><p className="mt-4 text-center text-xs text-muted-foreground">After confirming your email, your profile will be reviewed before it appears in search.</p></AuthShell>;
 
   return (
-    <AuthShell title="Join as a Vendor" subtitle="Your profile is reviewed before going live.">
+    <AuthShell title="Join as a Vendor or Planner" subtitle="Your profile is reviewed before going live.">
       <RoleTabs current="vendor" />
       <RoleNote />
       <form onSubmit={submit} className="mt-5 space-y-3">
@@ -81,18 +109,46 @@ function VendorRegister() {
           <div><Label>Phone</Label><Input type="tel" value={f.phone} onChange={set("phone")} required /></div>
         </div>
         <div><Label>Business name</Label><Input value={f.business_name} onChange={set("business_name")} required /></div>
-        <div><Label>Primary category</Label>
+        <div>
+          <Label>Primary category</Label>
           <select className={selectClass} value={f.primary} onChange={set("primary")} required>
             <option value="">Choose…</option>
-            {cats.data?.filter((c) => c !== PLANNER_CATEGORY).map((c) => <option key={c}>{c}</option>)}
+            {cats.data?.map((c) => <option key={c}>{c}</option>)}
           </select>
           <p className="mt-1 text-xs text-muted-foreground">
-            Plan whole weddings? <Link to="/register/planner" className="text-primary underline">Join as an Event Planner</Link> instead.
-          </p></div>
+            Caterer, MC, photographer, decorator… or <strong>Event Planner</strong> if you run whole weddings for clients.
+          </p>
+        </div>
+
+        {planner && (
+          <div className="rounded-xl border border-gold/40 bg-gold/5 p-3">
+            <p className="text-sm font-semibold">Planner credentials</p>
+            <p className="text-xs text-muted-foreground">Shown to couples comparing planners. Optional except the packages you offer.</p>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <div><Label>CAC / RC number</Label><Input value={f.cac} onChange={set("cac")} placeholder="e.g. RC 1234567" /></div>
+              <div><Label>Years in planning</Label><Input type="number" min={0} max={70} value={f.years} onChange={set("years")} placeholder="e.g. 6" /></div>
+            </div>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Packages you offer</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {PLANNER_PACKAGES.map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  onClick={() => togglePackage(name)}
+                  aria-pressed={packages.includes(name)}
+                  className={`rounded-full border px-2.5 py-1 text-xs ${packages.includes(name) ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div>
           <Label>Additional categories (up to 2)</Label>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {cats.data?.filter((c) => c !== f.primary && c !== PLANNER_CATEGORY).map((c) => (
+            {cats.data?.filter((c) => c !== f.primary).map((c) => (
               <button type="button" key={c} onClick={() => toggleExtra(c)} className={`rounded-full border px-2.5 py-1 text-xs ${extra.includes(c) ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{c}</button>
             ))}
           </div>

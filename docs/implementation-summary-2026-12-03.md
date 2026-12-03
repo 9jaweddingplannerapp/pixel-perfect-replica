@@ -14,6 +14,10 @@ point so one document covers the whole stretch. Everything described here is mer
 | Vendor phone field | The owner reads and upserts their own `vendor_contacts` row on the vendor Profile tab | [vendor-trust-and-contact.md](vendor-trust-and-contact.md) |
 | Header navigation | Pages with `nav_location = 'header'` render in the site header and navigate client-side | [content-and-legal.md](content-and-legal.md) |
 | Generic content route | Any other published page renders at `/<slug>` through a catch-all route; unknown, draft and legal slugs 404 | [content-and-legal.md](content-and-legal.md) |
+| Reserved slugs | A page whose slug is an app route is published at `/p/<slug>` and the editor warns; a failed query is an error, not a 404 | [content-and-legal.md](content-and-legal.md) |
+| Two roles | Registration is Couple or Vendor & Planner; planners choose `Event Planner` inside the vendor form and `/register/planner` redirects there | [roles-governance-and-tiers.md](roles-governance-and-tiers.md) |
+| Vendor governance | `suspended` / `blacklisted` statuses with a required reason, admin actions, and no new booking requests for those vendors (`0025`) | [roles-governance-and-tiers.md](roles-governance-and-tiers.md) |
+| Paid tiers | `user_entitlements`, Couple Wedding Pass and Vendor Pro, with the edit/AI caps lifted, a 20-image portfolio and a Pro search boost (`0026`) | [roles-governance-and-tiers.md](roles-governance-and-tiers.md) |
 | Deployment | The repository was made public, lifting Vercel's commit-author block; `8055b4a` built and was promoted | this page |
 
 ## Commits — 3 December
@@ -25,6 +29,7 @@ point so one document covers the whole stretch. Everything described here is mer
 | `2e05c0c` | Let vendors edit their phone and put header-nav pages in the site header. |
 | `8055b4a` | Route header-nav pages through the router instead of reloading the app. |
 | `7021270` | Give a page created in the admin editor a route to render at. |
+| _this commit_ | Unify sign-up into two roles, warn about reserved content slugs, govern vendor status, and add paid tiers. |
 
 ## 15. About, How It Works and Contact are content too (`0024`)
 
@@ -150,15 +155,59 @@ its meta description. `/no-such-page` and `/privacy-policy` both answered `404`,
 `/about` and `/legal/privacy-policy` still answered `200`. The temporary page was deleted
 afterwards; the live tables are back to 10 pages and 42 sections with no leftover row.
 
+## 21. Two roles, reserved slugs, governance and paid tiers
+
+Four changes landed together; each has its own document, summarised here.
+
+**Reserved content slugs.** A page created with a slug the app already serves (`vendors`,
+`plans`, `login`…) linked to the built-in screen and never rendered, and a content query that
+*failed* was turned into a 404 for a page that exists. `RESERVED_SLUGS` + `slugHint()` in
+`src/lib/content.ts` name those URLs, `contentPath()` publishes such a page at `/p/<slug>`,
+and the new `src/routes/p.$slug.tsx` renders it there (`rendersAtPrefixedSlug()`), so no page
+fights a built-in route for its URL. The admin editor shows the URL a page will get while the
+slug is typed and repeats the warning on an existing colliding page. Both content routes now
+throw `notFound()` only for a genuinely missing, unpublished or differently-pathed row; a
+failed query reaches the route's `ContentPageError` panel, which offers “Try again”. The
+renderer moved to `src/components/content-page-view.tsx` so both routes share it.
+
+**Two roles.** `ROLE_OPTIONS` is now Couple (Client) and Wedding Vendor & Planner. The vendor
+form takes `?category=` and, when `Event Planner` is chosen, reveals the planner credentials
+(`cac_number`, `years_experience`, `planning_packages`) and sends `account_type: 'planner'`.
+`/register/planner` is a redirect to `/register/vendor?category=Event+Planner`. The homepage
+hero has two buttons and the fallback join cards are two.
+
+**Vendor governance (`0025`).** `suspended` (temporary) and `blacklisted` (permanent) join
+the statuses, with a required `status_reason` and a trigger-set `status_updated_at`. Only
+`system_admin` may set them. Public search still matches `approved` only, so those vendors
+disappear at once, and `bookings_vendor_accepting` plus the `bookings_guard` re-open check
+refuse *new* booking requests while existing bookings stay workable. The admin desk gained the
+filter pills and the suspend/blacklist/reinstate actions (reason prompt, and a confirmation
+for blacklisting); the vendor studio shows the reason, the date and the support email.
+
+**Paid tiers (`0026`).** `user_entitlements` records payments (owner + admin SELECT only, no
+client writes). `has_active_entitlement()` / `has_vendor_pro()` decide every privilege:
+the Couple Wedding Pass lifts the 10-edits and 30-AI-question daily caps, Vendor Pro raises a
+portfolio post to 20 images (`portfolio_images_limit`) and puts the vendor first in search via
+`pro_vendor_ids()` (ids only, granted to `anon`). `PricingPanel` shows both tiers with the
+exact price on `/plans` and in the vendor Payments tab; because there is no card gateway the
+button is the transfer instructions, and an administrator records the reference. The usage
+meters say “Unlimited” for pass holders instead of counting to a cap that no longer applies.
+
+Both migrations were applied to the live project. Sent in parallel they collide on the same
+migration timestamp (`schema_migrations_pkey`), so they must be applied one at a time.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
 | :--- | :--- | :--- |
 | `0024_company_pages_content.sql` | seed the three `Company` pages and their seven sections (idempotent) | applied |
+| `0025_vendor_governance.sql` | five vendor statuses, `status_reason`/`status_updated_at`, reason-enforcing `vendors_guard`, `bookings_vendor_accepting` | applied |
+| `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`/`has_vendor_pro`, limit bypasses, 20-image Pro portfolio, `pro_vendor_ids()` | applied |
 
-`src/integrations/supabase/types.ts` did not change today: the tables were already added by
-`0023`. The new snapshot `meta/0024_snapshot.json` and the `_journal.json` entry chain onto
-`0023`; `npx drizzle-kit check` stays clean.
+`src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
+new `vendors` columns and the three new functions; the tables for `0023` were already there.
+Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.json` /
+`meta/0026_snapshot.json` onto `0024`; `npx drizzle-kit check` stays clean.
 
 ## Verification performed — 3 December
 
@@ -179,6 +228,19 @@ afterwards; the live tables are back to 10 pages and 42 sections with no leftove
 - Generic route (section 20): a temporary published page rendered `200` at its slug with its
   own title, description and heading; `/no-such-page` and `/privacy-policy` returned `404`.
   The temporary page and its section were deleted and the live counts re-read (10 / 42).
+- Section 21: `npx vitest run src/lib/content.test.ts src/lib/entitlements.test.ts
+  src/lib/vendor-contact.test.ts` → 36/36 (reserved-slug paths, `rendersAtPrefixedSlug`,
+  `slugHint`, active/expired/cancelled entitlements, either Pro cadence, portfolio limits).
+- Section 21, live schema read-back after applying `0025` and `0026`: `user_entitlements`
+  exists with RLS on, the five new functions and both triggers exist, `vendors_status_check`
+  lists the five statuses, `portfolio_posts_check` is 1–20, and `pro_vendor_ids()` returns an
+  empty set (nobody has a tier yet, so no vendor is boosted).
+- Section 21, reserved-slug probe: a temporary published page with the slug `vendors`
+  answered `200` at `/p/vendors` with its own `<title>`, `/vendors` kept the built-in vendor
+  directory (`200`), `/p/about` answered `404` and `/about` `200`; the page was deleted and
+  `/p/vendors` then answered `404`. Live counts back to 10 pages / 42 sections.
+- Section 21, registration probes: `/register` → 200, `/register/planner` → 307 to
+  `/register/vendor?category=Event+Planner`, that URL → 200.
 - Vercel: deployment state, alias and build details read through the Vercel API
   (section 19).
 
@@ -201,6 +263,16 @@ afterwards; the live tables are back to 10 pages and 42 sections with no leftove
   unauthenticated request to SSO.
 - **The generic `/$slug` route** was read from the server-rendered HTML only. No page created
   in the editor was clicked through in a browser, and the header link to one was not clicked.
+- **The admin content editor's reserved-slug warning** was not seen: the markup and
+  `slugHint()` are unit-tested, but no admin session opened the form.
+- **Registration was not signed up for real**: the two-role form, the planner fields appearing
+  for `Event Planner`, and the planner signup payload were not exercised in a browser.
+- **The vendor governance actions** (suspend/blacklist/reinstate), the suspended-vendor
+  studio banner and the “no new booking requests” trigger were reviewed in code and exist on
+  the live schema, but no vendor was suspended in a signed-in session.
+- **Paid tiers were not purchased or granted**: no `user_entitlements` row exists, so the
+  pricing panel was never seen in its “Active” state and the Pro sort/badge was never seen
+  with a Pro vendor present.
 
 Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
 claim flow, or OTP/Google sign-in; no charts under production volume.
@@ -218,9 +290,13 @@ claim flow, or OTP/Google sign-in; no charts under production volume.
    choosing `footer` and accepting the header duplicate is deduped by path.
 4. **Vercel Deployment Protection** is still on for production; whether that is intended for
    a public launch is a dashboard decision.
-5. Carried over from 2 December: real escrow and paid tiers, delivery gateways (Termii SMS,
-   WhatsApp templates, email), vendor suspension, configurable budget weights, a planner
-   inquiry desk, and the Supabase dashboard auth/SMTP settings.
+5. **Paid tiers need an operations screen.** The entitlements table and every privilege exist,
+   but recording a payment is a database write today: an admin desk (amount, tier, reference,
+   expiry) is the missing piece. Exports and vendor revenue statements are not built and are
+   deliberately not sold in the pricing panel until they are.
+6. Carried over from 2 December: real escrow, delivery gateways (Termii SMS, WhatsApp
+   templates, email), configurable budget weights, a planner inquiry desk, and the Supabase
+   dashboard auth/SMTP settings. Vendor suspension itself now ships (section 21).
 
 ## Earlier work — 1–2 December
 

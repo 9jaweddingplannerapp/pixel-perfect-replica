@@ -12,6 +12,7 @@ import { daysUntil, money, niceDate } from "@/lib/ng";
 import { budgetTotals } from "@/lib/budget";
 import { TRADITIONS } from "@/lib/traditions";
 import { useAuth } from "@/hooks/use-auth";
+import { PricingPanel } from "@/components/entitlements";
 
 export const Route = createFileRoute("/_authenticated/plans/")({
   head: () => ({ meta: [{ title: "My Wedding Plans — 9Ja Wedding Planner" }, { name: "description", content: "Your wedding plans." }, { property: "og:title", content: "My Wedding Plans" }, { property: "og:description", content: "Your wedding plans." }] }),
@@ -132,6 +133,10 @@ function Plans() {
           <Stat label="Recorded as paid" value={money(combinedPaid, rows[0]?.plan.currency ?? "NGN")} hint="Payments you entered" />
         </div>
       )}
+
+      <div className="mt-6">
+        <PricingPanel audience="couple" />
+      </div>
 
       {empty ? (
         <div className="mt-8 space-y-6 rounded-3xl border border-dashed border-border bg-card/60 p-6 sm:p-8">

@@ -45,7 +45,9 @@ function Lightbox({ images, start, onClose }: { images: string[]; start: number;
   );
 }
 
-export function PortfolioGallery({ vendorId, editable = false, categories = [] }: { vendorId: string; editable?: boolean; categories?: string[] }) {
+// `maxImages` is the paid-tier limit for one post (10 free, 20 Vendor Pro); the database
+// trigger `portfolio_images_limit` enforces the same number.
+export function PortfolioGallery({ vendorId, editable = false, categories = [], maxImages = 10 }: { vendorId: string; editable?: boolean; categories?: string[]; maxImages?: number }) {
   const { data } = usePortfolio(vendorId);
   const [view, setView] = useState<{ images: string[]; i: number } | null>(null);
   const qc = useQueryClient();
@@ -73,7 +75,7 @@ export function PortfolioGallery({ vendorId, editable = false, categories = [] }
 
   return (
     <div>
-      {editable && <NewPost vendorId={vendorId} categories={categories} />}
+      {editable && <NewPost vendorId={vendorId} categories={categories} maxImages={maxImages} />}
       {editable && total < MIN_PORTFOLIO_IMAGES && (
         <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-sm">Add at least {MIN_PORTFOLIO_IMAGES} images to complete your portfolio ({total}/{MIN_PORTFOLIO_IMAGES}).</p>
       )}
@@ -114,7 +116,7 @@ export function PortfolioGallery({ vendorId, editable = false, categories = [] }
   );
 }
 
-function NewPost({ vendorId, categories }: { vendorId: string; categories: string[] }) {
+function NewPost({ vendorId, categories, maxImages }: { vendorId: string; categories: string[]; maxImages: number }) {
   const qc = useQueryClient();
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
@@ -124,7 +126,7 @@ function NewPost({ vendorId, categories }: { vendorId: string; categories: strin
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!files.length) return toast.error("Choose at least one image");
-    if (files.length > 10) return toast.error("Up to 10 images per post");
+    if (files.length > maxImages) return toast.error(`Up to ${maxImages} images per post`);
     const bad = files.find((f) => !f.type.startsWith("image/") || f.size > 5 * 1024 * 1024);
     if (bad) return toast.error(`${bad.name}: images only, up to 5 MB`);
     setBusy(true);
@@ -147,7 +149,7 @@ function NewPost({ vendorId, categories }: { vendorId: string; categories: strin
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
       <p className="font-semibold sm:col-span-2">New portfolio post</p>
-      <div className="sm:col-span-2"><Label>Images (up to 10, 5 MB each)</Label><Input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></div>
+      <div className="sm:col-span-2"><Label>Images (up to {maxImages}, 5 MB each)</Label><Input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></div>
       <div><Label>Caption</Label><Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="e.g. Yoruba traditional décor, Ikeja" /></div>
       <div><Label>Service category</Label>
         <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>

@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePlan } from "@/hooks/use-plan";
 import { PlanForm, toRow, type PlanInput } from "@/components/plan-form";
 import { DailyUsageMeter } from "@/components/daily-usage";
+import { useMyEntitlements } from "@/components/entitlements";
+import { hasCouplePass } from "@/lib/entitlements";
 import { DAILY_PLAN_EDITS, parseUsage } from "@/lib/usage";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId/edit")({ component: Edit });
@@ -14,6 +16,9 @@ function Edit() {
   const { data: p } = usePlan(planId);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  // A live Wedding Pass removes the daily cap in the database; the meter says so too.
+  const entitlements = useMyEntitlements();
+  const unlimited = hasCouplePass(entitlements.data);
   const usage = useQuery({
     queryKey: ["usage", planId],
     queryFn: async () => {
@@ -31,7 +36,7 @@ function Edit() {
   };
   return (
     <div className="max-w-2xl space-y-4">
-      {usage.data && <DailyUsageMeter used={usage.data.edits} limit={DAILY_PLAN_EDITS} noun="edits" />}
+      {usage.data && <DailyUsageMeter used={usage.data.edits} limit={DAILY_PLAN_EDITS} noun="edits" unlimited={unlimited} />}
       <div className="rounded-2xl border border-border bg-card p-6">
         <PlanForm initial={initial} submitLabel="Save changes" onSubmit={async (f) => {
           const { error } = await supabase.from("wedding_plans").update(toRow(f)).eq("id", planId);

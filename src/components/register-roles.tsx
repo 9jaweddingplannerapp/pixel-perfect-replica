@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Briefcase, Check, Heart, Lightbulb, Store, type LucideIcon } from "lucide-react";
+import { Check, Heart, Lightbulb, Store, type LucideIcon } from "lucide-react";
 
-export type RoleKey = "couple" | "planner" | "vendor";
+/** Two sign-up journeys: a couple planning their wedding, or a vendor selling to couples. */
+export type RoleKey = "couple" | "vendor";
 
 type RoleOption = {
   key: RoleKey;
@@ -13,7 +14,11 @@ type RoleOption = {
   icon: LucideIcon;
 };
 
-/** One source of truth for the three sign-up journeys, shared by the hub and every form. */
+/**
+ * One source of truth for the two sign-up journeys, shared by the hub and every form. Event
+ * planners register through the vendor form — they pick `Event Planner` as their category and
+ * the planner credential fields appear, because they receive the `vendor` role either way.
+ */
 export const ROLE_OPTIONS: RoleOption[] = [
   {
     key: "couple",
@@ -25,29 +30,24 @@ export const ROLE_OPTIONS: RoleOption[] = [
     icon: Heart,
   },
   {
-    key: "planner",
-    to: "/register/planner",
-    tab: "Event Planner",
-    title: "Event Planner",
-    tagline: "I plan weddings for clients",
-    unlocks: ["Multiple client wedding plans", "Handover codes for couples", "Vendor coordination & budgets"],
-    icon: Briefcase,
-  },
-  {
     key: "vendor",
     to: "/register/vendor",
-    tab: "Wedding Vendor",
-    title: "Wedding Vendor",
-    tagline: "Caterer, MC, photographer, decorator…",
-    unlocks: ["Public portfolio & service prices", "Booking requests and calendar", "Client chat and payout details"],
+    tab: "Vendor & Planner",
+    title: "Wedding Vendor & Planner",
+    tagline: "I sell wedding services or plan weddings",
+    unlocks: [
+      "Public portfolio & service prices",
+      "Booking requests and calendar",
+      "Planner tools for client weddings",
+    ],
     icon: Store,
   },
 ];
 
-/** Compact three-way toggle shown on every registration page. */
+/** Compact two-way toggle shown on every registration page. */
 export function RoleTabs({ current }: { current: RoleKey }) {
   return (
-    <div role="tablist" aria-label="Choose your workspace" className="grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-secondary/40 p-1.5">
+    <div role="tablist" aria-label="Choose your workspace" className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-secondary/40 p-1.5">
       {ROLE_OPTIONS.map((option) => {
         const active = option.key === current;
         const Icon = option.icon;
@@ -77,14 +77,14 @@ export function RoleNote({ className = "" }: { className?: string }) {
       <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
       <p>
         <strong className="text-foreground">This is your primary workspace when you sign in.</strong> You can switch
-        workspaces — for example planning your own wedding while running a vendor business — or activate another role
+        workspaces — for example planning your own wedding while running a vendor business — or activate the other one
         later from your profile menu.
       </p>
     </div>
   );
 }
 
-/** The hub on /register: the same three paths, with what each one unlocks. */
+/** The hub on /register: both paths, with what each one unlocks. */
 export function RoleCards() {
   return (
     <div className="grid gap-3">

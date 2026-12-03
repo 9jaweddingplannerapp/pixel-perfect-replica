@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, MapPin, Star } from "lucide-react";
+import { BadgeCheck, MapPin, Sparkles, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Filters } from "./vendor-filters";
 import { effectiveTier, ratingLabel, summariseRatings, PUBLIC_VENDOR_COLUMNS, type RatingSummary } from "@/lib/vendor-search";
 
 export type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
-export type RatedVendor = VendorRow & { rating?: RatingSummary | null };
+export type RatedVendor = VendorRow & { rating?: RatingSummary | null; pro?: boolean };
 
 async function fetchRatingSummaries(ids: string[]): Promise<Map<string, RatingSummary>> {
   if (!ids.length) return new Map();
@@ -58,10 +58,20 @@ export function useVendorSearch(f: Filters) {
       // than the table type; every field the card renders is in the list.
       const found = (data ?? []) as unknown as VendorRow[];
       const summaries = await fetchRatingSummaries(found.map((v) => v.id));
-      let rows: RatedVendor[] = found.map((v) => ({ ...v, rating: summaries.get(v.id) ?? null }));
+      // Vendor Pro sorts to the top. `pro_vendor_ids()` exposes ids only, so no billing data
+      // reaches the public search; a missing RPC just means nobody is boosted yet.
+      const { data: proRows } = await supabase.rpc("pro_vendor_ids");
+      const proIds = new Set((proRows ?? []) as string[]);
+      let rows: RatedVendor[] = found.map((v) => ({
+        ...v,
+        rating: summaries.get(v.id) ?? null,
+        pro: proIds.has(v.id),
+      }));
 
       if (f.priceTier) rows = rows.filter((v) => effectiveTier(v) === f.priceTier);
       if (f.minRating) rows = rows.filter((v) => (v.rating?.average ?? 0) >= f.minRating!);
+      // Stable sort, so the Pro group keeps the business-name order and the rest follows.
+      rows.sort((a, b) => Number(!!b.pro) - Number(!!a.pro));
       return rows;
     },
   });
@@ -101,6 +111,11 @@ export function VendorCard({
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
+        {(v as RatedVendor).pro && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-gold/25 px-2 py-0.5 text-[11px] font-semibold">
+            <Sparkles className="h-3.5 w-3.5" /> Pro
+          </span>
+        )}
         {v.social_verified && (
           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
             <BadgeCheck className="h-3.5 w-3.5" /> Verified

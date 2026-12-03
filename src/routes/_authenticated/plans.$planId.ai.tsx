@@ -10,6 +10,8 @@ import { chatWithPlanner } from "@/lib/ai.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DailyUsageMeter } from "@/components/daily-usage";
+import { useMyEntitlements } from "@/components/entitlements";
+import { hasCouplePass } from "@/lib/entitlements";
 import { DAILY_AI_QUESTIONS, parseUsage } from "@/lib/usage";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId/ai")({ component: AiPage });
@@ -20,6 +22,9 @@ function AiPage() {
   const { planId } = Route.useParams();
   const qc = useQueryClient();
   const chat = useServerFn(chatWithPlanner);
+  // A live Wedding Pass removes the daily AI cap in the database; the meter says so too.
+  const entitlements = useMyEntitlements();
+  const unlimited = hasCouplePass(entitlements.data);
   const [convId, setConvId] = useState<string | undefined>();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,7 +72,7 @@ function AiPage() {
 
   return (
     <div className="space-y-4">
-      {usage.data && <DailyUsageMeter used={usage.data.ai} limit={DAILY_AI_QUESTIONS} noun="AI questions" />}
+      {usage.data && <DailyUsageMeter used={usage.data.ai} limit={DAILY_AI_QUESTIONS} noun="AI questions" unlimited={unlimited} />}
       <div className="grid gap-6 md:grid-cols-[240px_1fr]">
         <aside className="space-y-2">
           <Button className="w-full" variant="outline" onClick={() => setConvId(undefined)}><Plus /> New conversation</Button>

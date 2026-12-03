@@ -1032,6 +1032,42 @@ export type Database = {
           },
         ]
       }
+      user_entitlements: {
+        Row: {
+          amount_paid: number
+          created_at: string
+          expires_at: string | null
+          id: string
+          payment_reference: string | null
+          starts_at: string
+          status: string
+          tier: string
+          user_id: string
+        }
+        Insert: {
+          amount_paid?: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          payment_reference?: string | null
+          starts_at?: string
+          status?: string
+          tier: string
+          user_id: string
+        }
+        Update: {
+          amount_paid?: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          payment_reference?: string | null
+          starts_at?: string
+          status?: string
+          tier?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -1272,6 +1308,8 @@ export type Database = {
           social_verified: boolean
           state: string | null
           status: string
+          status_reason: string | null
+          status_updated_at: string | null
           user_id: string
           years_experience: number | null
         }
@@ -1293,6 +1331,8 @@ export type Database = {
           social_verified?: boolean
           state?: string | null
           status?: string
+          status_reason?: string | null
+          status_updated_at?: string | null
           user_id: string
           years_experience?: number | null
         }
@@ -1314,6 +1354,8 @@ export type Database = {
           social_verified?: boolean
           state?: string | null
           status?: string
+          status_reason?: string | null
+          status_updated_at?: string | null
           user_id?: string
           years_experience?: number | null
         }
@@ -1467,6 +1509,9 @@ export type Database = {
       decline_external_invite: { Args: { _token: string }; Returns: Json }
       get_external_invite: { Args: { _token: string }; Returns: Json }
       get_platform_analytics: { Args: never; Returns: Json }
+      has_active_entitlement: { Args: { _user: string; _tier: string }; Returns: boolean }
+      has_vendor_pro: { Args: { _user: string }; Returns: boolean }
+      pro_vendor_ids: { Args: never; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

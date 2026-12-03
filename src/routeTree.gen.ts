@@ -25,6 +25,7 @@ import { Route as ClaimCodeRouteImport } from './routes/claim.$code'
 import { Route as InvitesTokenRouteImport } from './routes/invites.$token'
 import { Route as LegalIndexRouteImport } from './routes/legal.index'
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
+import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as RegisterIndexRouteImport } from './routes/register.index'
 import { Route as RegisterCoupleRouteImport } from './routes/register.couple'
 import { Route as RegisterPlannerRouteImport } from './routes/register.planner'
@@ -133,6 +134,11 @@ const LegalIndexRoute = LegalIndexRouteImport.update({
 const LegalSlugRoute = LegalSlugRouteImport.update({
   id: '/legal/$slug',
   path: '/legal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PSlugRoute = PSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
@@ -322,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/p/$slug': typeof PSlugRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
@@ -368,6 +375,7 @@ export interface FileRoutesByTo {
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/p/$slug': typeof PSlugRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
@@ -416,6 +424,7 @@ export interface FileRoutesById {
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/p/$slug': typeof PSlugRoute
   '/register/couple': typeof RegisterCoupleRoute
   '/register/planner': typeof RegisterPlannerRoute
   '/register/vendor': typeof RegisterVendorRoute
@@ -465,6 +474,7 @@ export interface FileRouteTypes {
     | '/claim/$code'
     | '/invites/$token'
     | '/legal/$slug'
+    | '/p/$slug'
     | '/register/couple'
     | '/register/planner'
     | '/register/vendor'
@@ -511,6 +521,7 @@ export interface FileRouteTypes {
     | '/claim/$code'
     | '/invites/$token'
     | '/legal/$slug'
+    | '/p/$slug'
     | '/register/couple'
     | '/register/planner'
     | '/register/vendor'
@@ -558,6 +569,7 @@ export interface FileRouteTypes {
     | '/claim/$code'
     | '/invites/$token'
     | '/legal/$slug'
+    | '/p/$slug'
     | '/register/couple'
     | '/register/planner'
     | '/register/vendor'
@@ -604,6 +616,7 @@ export interface RootRouteChildren {
   ClaimCodeRoute: typeof ClaimCodeRoute
   InvitesTokenRoute: typeof InvitesTokenRoute
   LegalSlugRoute: typeof LegalSlugRoute
+  PSlugRoute: typeof PSlugRoute
   RegisterCoupleRoute: typeof RegisterCoupleRoute
   RegisterPlannerRoute: typeof RegisterPlannerRoute
   RegisterVendorRoute: typeof RegisterVendorRoute
@@ -725,6 +738,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/$slug'
       fullPath: '/legal/$slug'
       preLoaderRoute: typeof LegalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$slug': {
+      id: '/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof PSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/': {
@@ -1042,6 +1062,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClaimCodeRoute: ClaimCodeRoute,
   InvitesTokenRoute: InvitesTokenRoute,
   LegalSlugRoute: LegalSlugRoute,
+  PSlugRoute: PSlugRoute,
   RegisterCoupleRoute: RegisterCoupleRoute,
   RegisterPlannerRoute: RegisterPlannerRoute,
   RegisterVendorRoute: RegisterVendorRoute,

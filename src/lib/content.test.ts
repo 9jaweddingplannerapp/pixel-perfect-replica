@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { contentMeta, contentPath, describeBody, groupPages, headerNavPages, navPages, parseCards, rendersAtSlug, settingText, type ContentPage, type ContentSection } from "./content";
+import {
+  COMPANY_CONTENT_SLUGS,
+  contentMeta,
+  contentPath,
+  describeBody,
+  groupPages,
+  headerNavPages,
+  isReservedSlug,
+  navPages,
+  parseCards,
+  rendersAtPrefixedSlug,
+  rendersAtSlug,
+  settingText,
+  slugHint,
+  type ContentPage,
+  type ContentSection,
+} from "./content";
 
 function page(over: Partial<ContentPage>): ContentPage {
   return {
@@ -127,6 +143,38 @@ describe("rendersAtSlug", () => {
 
   it("refuses a slug that does not match the page", () => {
     expect(rendersAtSlug(page({ slug: "about", group_name: "Company" }), "press")).toBe(false);
+  });
+});
+
+describe("reserved slugs", () => {
+  it("publishes a page whose slug is already an app route at /p/<slug>", () => {
+    expect(contentPath(page({ slug: "vendors", group_name: "Company" }))).toBe("/p/vendors");
+    expect(isReservedSlug("vendors")).toBe(true);
+    expect(isReservedSlug("  Login ")).toBe(true);
+    expect(isReservedSlug("press")).toBe(false);
+  });
+
+  it("keeps the bare URL for the company pages and the legal pages", () => {
+    for (const slug of COMPANY_CONTENT_SLUGS) {
+      expect(contentPath(page({ slug, group_name: "Company" }))).toBe(`/${slug}`);
+      expect(isReservedSlug(slug)).toBe(false);
+    }
+    expect(contentPath(page({ slug: "privacy-policy" }))).toBe("/legal/privacy-policy");
+  });
+
+  it("renders a reserved slug only at /p/<slug>, never at the built-in route", () => {
+    const collided = page({ slug: "vendors", group_name: "Company" });
+    expect(rendersAtSlug(collided, "vendors")).toBe(false);
+    expect(rendersAtPrefixedSlug(collided, "vendors")).toBe(true);
+    expect(rendersAtPrefixedSlug(page({ slug: "about", group_name: "Company" }), "about")).toBe(false);
+    expect(rendersAtPrefixedSlug(collided, "press")).toBe(false);
+    expect(rendersAtPrefixedSlug(page({ slug: "vendors", group_name: "Company", published: false }), "vendors")).toBe(false);
+  });
+
+  it("explains the collision in the editor, and stays quiet for a free slug", () => {
+    expect(slugHint("vendor")).toContain("/p/vendor");
+    expect(slugHint("press")).toBeNull();
+    expect(slugHint("")).toBeNull();
   });
 });
 

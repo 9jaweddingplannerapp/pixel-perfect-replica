@@ -45,10 +45,11 @@ const FALLBACK_FEATURES: ContentCard[] = [
   { title: "Stay organised", text: "Checklist, guest list, wedding team and booking requests — one plan at a time.", label: null, href: null },
 ];
 
+// Two paths only: couples plan, vendors and planners sell. Planners register as vendors and
+// pick `Event Planner` as their category, so they share one journey.
 const FALLBACK_JOIN: ContentCard[] = [
   { title: "For couples", text: "Create a wedding plan, get AI guidance, track spending and request bookings from vendors.", label: "Plan my wedding", href: "/register/couple" },
-  { title: "For event planners", text: "Run whole weddings for clients with multi-client plans, budgets and handover codes.", label: "Join as an event planner", href: "/register/planner" },
-  { title: "For vendors", text: "Showcase your services to couples planning across Nigeria and manage booking requests.", label: "List my business", href: "/register/vendor" },
+  { title: "For vendors & planners", text: "Showcase your services to couples across Nigeria, manage booking requests, and run whole weddings for clients.", label: "List your business", href: "/register/vendor" },
 ];
 
 function Hero({ eyebrow, heading, body, cta }: { eyebrow: string; heading: string; body: string; cta: { label: string; href: string } }) {
@@ -68,9 +69,8 @@ function Hero({ eyebrow, heading, body, cta }: { eyebrow: string; heading: strin
           <p className="mt-5 max-w-md text-base opacity-85">{body}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button asChild variant="gold" size="lg"><a href={cta.href}>{cta.label}</a></Button>
-            <Button asChild variant="ivory" size="lg"><a href="/register/planner">JOIN AS AN EVENT PLANNER</a></Button>
             <Button asChild variant="outline" size="lg" className="border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10">
-              <a href="/register/vendor">LIST MY BUSINESS</a>
+              <a href="/register/vendor">LIST YOUR BUSINESS</a>
             </Button>
           </div>
         </div>
@@ -108,20 +108,20 @@ function JoinGrid({ heading, cards }: { heading: string; cards: ContentCard[] })
     <section className="mx-auto max-w-6xl px-4 pb-16">
       <h2 className="text-center text-3xl font-semibold">{heading}</h2>
       <p className="mt-2 text-center text-sm text-muted-foreground">One account, and you can add another workspace later.</p>
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
+      <div className={`mt-8 grid gap-5 ${cards.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         {cards.map((card, index) => {
-          const tone =
-            index === 1
+          const last = index === cards.length - 1;
+          const tone = last
+            ? "rounded-2xl bg-gradient-emerald p-8 text-primary-foreground"
+            : index === 1
               ? "rounded-2xl border border-gold/40 p-8"
-              : index === 2
-                ? "rounded-2xl bg-gradient-emerald p-8 text-primary-foreground"
-                : "rounded-2xl bg-secondary p-8";
+              : "rounded-2xl bg-secondary p-8";
           return (
             <div key={card.title} className={tone}>
               <h3 className="text-3xl font-semibold">{card.title}</h3>
-              <p className={`mt-2 ${index === 2 ? "opacity-85" : "text-muted-foreground"}`}>{card.text}</p>
+              <p className={`mt-2 ${last ? "opacity-85" : "text-muted-foreground"}`}>{card.text}</p>
               {card.label && card.href && (
-                <Button asChild className="mt-6" variant={index === 1 ? "outline" : index === 2 ? "gold" : "default"}>
+                <Button asChild className="mt-6" variant={last ? "gold" : index === 1 ? "outline" : "default"}>
                   <a href={card.href}>{card.label}</a>
                 </Button>
               )}

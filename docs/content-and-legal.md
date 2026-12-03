@@ -71,17 +71,33 @@ Section bodies are plain text with two conventions, both parsed and tested in
 | `/legal/$slug` | One page: title, summary, last-updated date and its sections |
 | `/about`, `/how-it-works`, `/contact` | The `intro` section as the page title, then the remaining sections in `sort` order in that page's layout |
 | `/$slug` | Any other published page whose public URL is its own slug — a page created in the admin editor, for example |
+| `/p/$slug` | A page whose slug is already an app route (`vendors`, `plans`, `login`…), so it cannot own `/vendors` but still has a public URL |
 | Header | The built-in links plus every published `header`-nav page, deduped by path |
 | Footer | Tagline and legal note from `platform_settings`; one grouped list of footer-nav pages |
 
 `src/routes/$slug.tsx` is the catch-all for pages that have no route of their own, so a
-page created in the editor renders instead of 404ing. Its loader throws `notFound()` unless
-`rendersAtSlug(page, slug)` is true, which requires the page to be published, its slug to
-match the URL segment, and `contentPath(page)` to be that same `/<slug>` path. Legal pages
-therefore stay at `/legal/<slug>` only, and the landing page stays at `/`; an unknown slug,
-a draft, or a legal slug typed at the top level gets the site's 404. The seeded Company
-routes keep their own layouts because TanStack ranks a static route (`/about`) above the
-dynamic one.
+page created in the editor renders instead of 404ing. Its loader throws `notFound()` only
+when the page is genuinely missing, unpublished or belongs at another URL; a query that
+*failed* (a cold database, a network blip) is left to bubble up to the route's
+error panel, which offers “Try again”. An outage must never tell a visitor their page does
+not exist.
+
+`rendersAtSlug(page, slug)` requires the page to be published, its slug to match the URL
+segment, and `contentPath(page)` to be that same `/<slug>` path. Legal pages therefore stay
+at `/legal/<slug>` only, and the landing page stays at `/`; an unknown slug, a draft, or a
+legal slug typed at the top level gets the site's 404. The seeded Company routes keep their
+own layouts because TanStack ranks a static route (`/about`) above the dynamic one.
+
+**Reserved slugs.** `RESERVED_SLUGS` in `src/lib/content.ts` lists the top-level URLs the
+app itself serves (`vendors`, `plans`, `login`, `register`, `admin`, `legal`, `vendor`,
+`settings`, `p`, `claim`, `invites`, the two password routes). A page may hold one of those
+slugs, but the built-in route always answers first, so `contentPath()` publishes it at
+`/p/<slug>` instead and `src/routes/p.$slug.tsx` renders it there with
+`rendersAtPrefixedSlug()`. `/about`, `/how-it-works` and `/contact` are *not* reserved: they
+are content pages with a route of their own, so they keep `/<slug>`. The admin editor warns
+while the slug is typed, shows the URL the page will be published at, and repeats the warning
+on any existing page whose slug collides, so a page is never created onto a route that would
+hide it.
 
 The generic layout shows the page's `hero` as the title block (falling back to the page
 title and summary), `text` sections as prose, `features` and `cards` as a card grid, and
@@ -97,8 +113,8 @@ page fails to load, the route keeps its static fallback meta and the page still 
 `Contact`) and then every published page with `nav_location = 'header'`, in `sort` order
 (`headerNavPages()`), skipping any path the built-in list already covers so a page promoted
 to the header is never listed twice. Header pages render through the router `Link` — `/`,
-`/about`, `/how-it-works`, `/contact`, `/legal/$slug` and the catch-all `/$slug` — so every
-page navigates client-side like the built-in links. The compact header has no overflow menu,
+`/about`, `/how-it-works`, `/contact`, `/legal/$slug`, `/p/$slug` for a reserved slug and the
+catch-all `/$slug` — so every page navigates client-side like the built-in links. The compact header has no overflow menu,
 so a long list wraps rather than collapsing.
 
 `SiteFooter` reads `useContentNav()` + `usePlatformSettings()` and groups the footer-nav
@@ -128,6 +144,13 @@ the public site and the editor agree on the next render.
 - Server-render probe: a temporary published page inserted through the admin tables answered
   `200` at `/<slug>` with its title in `<title>` and its body as the description;
   `/no-such-page` and a bare legal slug answered `404`. The temporary page was deleted.
+- Reserved-slug probe: a temporary published page with the slug `vendors` answered `200` at
+  `/p/vendors` with its own `<title>`, while `/vendors` kept the built-in vendor directory;
+  after deletion `/p/vendors` answered `404`. `/p/about` answered `404` because `about`
+  renders at `/about` (`200`). The temporary page and its section were deleted (live counts
+  back to 10 pages / 42 sections).
+- A failed content query was not simulated; the loader now lets the error through to
+  `ContentPageError` instead of converting it to `notFound()` (reviewed in code, not exercised).
 - `npx drizzle-kit check` and `npm run build` after the migration snapshot.
 - Live probe (rolled back): the seeded pages count, a section body, and an anon read of a
   draft page being refused.

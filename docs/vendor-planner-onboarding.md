@@ -4,22 +4,31 @@ This is the implementation record for the vendor/planner work that followed the
 30 Nov 2026 Supabase switch. It covers the split registration flow, Nigerian payout
 details, and three-way booking attribution.
 
-## 1. Three join paths
+## 1. Two join paths (planner merged into the vendor form, 3 December 2026)
 
-`/register` now offers three journeys instead of two:
+> **Changed on 3 December 2026.** The planner journey below was folded into the vendor form,
+> so `/register` offers **two** journeys again: Couple (Client) and Wedding Vendor & Planner.
+> `/register/vendor` now *offers* `Event Planner` as a category and reveals the planner
+> credentials (CAC/RC, years in planning, packages) when it is chosen; `/register/planner` is
+> a redirect to `/register/vendor?category=Event+Planner`. Everything downstream — the
+> `vendor` role, the guaranteed `Event Planner` category, `account_type: "planner"` — is
+> unchanged. See [roles-governance-and-tiers.md](roles-governance-and-tiers.md#1-two-roles-couple-and-vendor).
+> The table below records the original three-route build.
+
+`/register` originally offered three journeys instead of two:
 
 | Route | What it creates | Notes |
 | :--- | :--- | :--- |
 | `/register/couple` | `user_roles.role = 'client'` | Unchanged. Couples plan their own wedding. |
-| `/register/vendor` | `user_roles.role = 'vendor'` + a `vendors` row | Primary service category. The `Event Planner` entry is filtered out of this form. |
-| `/register/planner` | `user_roles.role = 'vendor'` + a `vendors` row with the `Event Planner` category | Collects CAC/RC number, years in planning, package types and up to two extra categories. |
+| `/register/vendor` | `user_roles.role = 'vendor'` + a `vendors` row | Primary service category; `Event Planner` was filtered out of this form (no longer). |
+| `/register/planner` | `user_roles.role = 'vendor'` + a `vendors` row with the `Event Planner` category | Collected CAC/RC number, years in planning, package types and up to two extra categories; now a redirect. |
 
-All three journeys are presented by one shared selector (`RoleTabs` on each form,
+All the journeys are presented by one shared selector (`RoleTabs` on each form,
 `RoleCards` on `/register`) plus a note that the choice only sets the primary workspace —
 the same vendor/planner workspace can also be activated later on an existing account. See
 [workspace-switching.md](workspace-switching.md).
 
-The planner route sends `account_type: "planner"` in the signup metadata.
+A planner signup sends `account_type: "planner"` in the signup metadata.
 `handle_new_user()` reads it and guarantees `Event Planner` is in `vendors.categories`,
 so planner-only UI (`Client Wedding Plans` tab, `/plans/new?client=true`) unlocks
 without an admin step. RLS and the daily plan-edit limit are unchanged.

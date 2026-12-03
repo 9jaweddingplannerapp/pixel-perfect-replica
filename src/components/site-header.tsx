@@ -6,7 +6,7 @@ import { useAuth, homePathFor } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
 import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, SOCIAL_LINKS, SUPPORT_HOURS } from "@/lib/contact";
-import { groupPages, headerNavPages, navPages, settingText, useContentNav, usePlatformSettings } from "@/lib/content";
+import { groupPages, headerNavPages, isReservedSlug, navPages, settingText, useContentNav, usePlatformSettings } from "@/lib/content";
 
 const links = [
   { to: "/", label: "Home" },
@@ -20,9 +20,9 @@ const links = [
 const LINKED_PATHS = links.map((link) => link.to as string);
 
 /**
- * A header page stored in the database. Every page has a route — the built-in ones, the
- * legal pages and anything else through the generic `/$slug` route — so they all navigate
- * client-side through the router.
+ * A header page stored in the database. Every page has a route — the built-in ones, the legal
+ * pages at `/legal/<slug>`, pages whose slug is already an app route at `/p/<slug>`, and
+ * anything else through the generic `/$slug` route — so they all navigate client-side.
  */
 function HeaderPageLink({
   page,
@@ -43,6 +43,9 @@ function HeaderPageLink({
 
   if (page.group_name === "Legal") {
     return <Link to="/legal/$slug" params={{ slug: page.slug }} className={classes} onClick={onClick}>{label}</Link>;
+  }
+  if (isReservedSlug(page.slug)) {
+    return <Link to="/p/$slug" params={{ slug: page.slug }} className={classes} onClick={onClick}>{label}</Link>;
   }
   if (href === "/about") return <Link to="/about" className={classes} onClick={onClick}>{label}</Link>;
   if (href === "/how-it-works") return <Link to="/how-it-works" className={classes} onClick={onClick}>{label}</Link>;

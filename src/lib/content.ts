@@ -205,13 +205,55 @@ export function usePlatformSettings() {
 }
 
 /**
- * Public URL of a page: legal pages live under `/legal/<slug>`, the landing page is `/`,
- * and the other groups (the seeded company pages) render at `/<slug>`.
+ * Top-level URLs the app itself owns. A page may hold one of these slugs, but the built-in
+ * route always answers first at `/<slug>`, so such a page is published at `/p/<slug>` and the
+ * admin editor says so — otherwise the page would be created and then never reachable.
+ */
+export const RESERVED_SLUGS = [
+  "admin",
+  "claim",
+  "forgot-password",
+  "invites",
+  "legal",
+  "login",
+  "p",
+  "plans",
+  "register",
+  "reset-password",
+  "settings",
+  "vendor",
+  "vendors",
+] as const;
+
+/** True for a slug a built-in route already serves, so `/<slug>` cannot be a content page. */
+export function isReservedSlug(slug: string): boolean {
+  return (RESERVED_SLUGS as readonly string[]).includes(slug.trim().toLowerCase());
+}
+
+/** The seeded Company pages, which have a route of their own at `/<slug>`. */
+export const COMPANY_CONTENT_SLUGS = ["about", "how-it-works", "contact"] as const;
+
+/**
+ * Public URL of a page: legal pages live under `/legal/<slug>`, the landing page is `/`, the
+ * seeded company pages render at `/<slug>`, and a page whose slug is already a built-in route
+ * renders at `/p/<slug>` so the two never fight over one URL.
  */
 export function contentPath(page: Pick<ContentPage, "slug" | "group_name">): string {
-  if (page.group_name === "Legal") return `/legal/${page.slug}`;
-  if (page.group_name === "Landing" || page.slug === "home") return "/";
-  return `/${page.slug}`;
+  const slug = page.slug.trim().toLowerCase();
+  if (page.group_name === "Legal") return `/legal/${slug}`;
+  if (page.group_name === "Landing" || slug === "home") return "/";
+  if (isReservedSlug(slug)) return `/p/${slug}`;
+  return `/${slug}`;
+}
+
+/**
+ * Why a slug needs the `/p/<slug>` URL, or `null` when the bare slug is free. The admin editor
+ * shows this as the slug is typed so a page is never created onto a route that would hide it.
+ */
+export function slugHint(slug: string): string | null {
+  const clean = slug.trim().toLowerCase();
+  if (!clean || clean === "home" || !isReservedSlug(clean)) return null;
+  return `“/${clean}” is a built-in page of the app, so this page will be published at /p/${clean}. The built-in /${clean} keeps its own screen.`;
 }
 
 /**
@@ -225,6 +267,17 @@ export function rendersAtSlug(
   slug: string,
 ): boolean {
   return page.published && page.slug === slug && contentPath(page) === `/${slug}`;
+}
+
+/**
+ * The same check for the `/p/<slug>` route, which serves the pages whose slug is a built-in
+ * route. A page only ever renders at the one URL `contentPath()` gives it.
+ */
+export function rendersAtPrefixedSlug(
+  page: Pick<ContentPage, "slug" | "group_name" | "published">,
+  slug: string,
+): boolean {
+  return page.published && page.slug === slug && contentPath(page) === `/p/${slug}`;
 }
 
 const SITE_NAME = "9Ja Wedding Planner";

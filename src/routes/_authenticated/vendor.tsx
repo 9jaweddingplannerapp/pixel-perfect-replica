@@ -27,6 +27,8 @@ import { WorkspaceActivation } from "@/components/workspace-activation";
 import { selectClass } from "@/components/vendor-filters";
 import { PRICE_TIERS } from "@/lib/vendor-search";
 import { isPlausiblePhone } from "@/lib/vendor-contact";
+import { PricingPanel, useMyEntitlements } from "@/components/entitlements";
+import { hasVendorPro, portfolioImageLimit } from "@/lib/entitlements";
 import type { Database } from "@/integrations/supabase/types";
 
 export const VENDOR_TABS = ["bookings", "calendar", "clients", "payments", "services", "portfolio", "reviews", "profile"] as const;
@@ -184,6 +186,10 @@ function VendorDash() {
     );
   }
 
+  // Paid tier: the search boost, the Pro badge and the larger portfolio all read this.
+  const entitlements = useMyEntitlements();
+  const pro = hasVendorPro(entitlements.data);
+
   const bookingRows = (bookings.data ?? []) as BookingRow[];
   const paymentRows = bookingRows.map((b) => ({
     id: b.id,
@@ -259,18 +265,44 @@ function VendorDash() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">{isPlanner ? "Planner dashboard" : "Vendor dashboard"}</p>
-          <h1 className="text-4xl font-semibold">{v.business_name}</h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-4xl font-semibold">
+            {v.business_name}
+            {pro && (
+              <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-foreground">Pro</span>
+            )}
+          </h1>
         </div>
         <Button variant="outline" onClick={() => downloadVendorPackage(v.id).catch((e) => toast.error(e.message))}>
           <Download className="h-4 w-4" /> Download client package
         </Button>
       </div>
-      <div className={`mt-3 rounded-xl px-4 py-3 text-sm ${v.status === "approved" ? "bg-accent" : "bg-secondary"}`}>
-        {v.status === "approved" && "Your profile is approved and visible to couples."}
-        {v.status === "pending" && !v.social_verified && "Your application is pending. Add a valid Instagram, TikTok, Facebook, Eloity or website link and save your profile to start the 40-second verification."}
-        {v.status === "pending" && v.social_verified && v.auto_approval_at && "Your profile is in the final verification window and will be approved automatically."}
-        {v.status === "declined" && `Your application was declined${v.decline_reason ? `: ${v.decline_reason}` : "."}`}
-      </div>
+      {v.status === "suspended" || v.status === "blacklisted" ? (
+        <div role="alert" className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+          <p className="font-semibold text-destructive">
+            {v.status === "blacklisted" ? "This business has been blacklisted" : "This business is suspended"}
+          </p>
+          <p className="mt-1">
+            Your profile is hidden from couples, and new booking requests are blocked. Existing bookings, chats and
+            payments stay visible so open work can be finished.
+          </p>
+          <p className="mt-2 text-sm">
+            <span className="font-semibold">Reason:</span> {v.status_reason ?? "Not recorded"}
+            {v.status_updated_at && <> · {niceDate(v.status_updated_at)}</>}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            To appeal or ask for reinstatement, email{" "}
+            <a href="mailto:9jaweddingplanner@gmail.com" className="text-primary underline">9jaweddingplanner@gmail.com</a>{" "}
+            with your business name and any evidence.
+          </p>
+        </div>
+      ) : (
+        <div className={`mt-3 rounded-xl px-4 py-3 text-sm ${v.status === "approved" ? "bg-accent" : "bg-secondary"}`}>
+          {v.status === "approved" && "Your profile is approved and visible to couples."}
+          {v.status === "pending" && !v.social_verified && "Your application is pending. Add a valid Instagram, TikTok, Facebook, Eloity or website link and save your profile to start the 40-second verification."}
+          {v.status === "pending" && v.social_verified && v.auto_approval_at && "Your profile is in the final verification window and will be approved automatically."}
+          {v.status === "declined" && `Your application was declined${v.decline_reason ? `: ${v.decline_reason}` : "."}`}
+        </div>
+      )}
       {v.status === "pending" && v.social_verified && v.auto_approval_at && (
         <VerificationCountdown
           key={v.auto_approval_at}
@@ -366,6 +398,7 @@ function VendorDash() {
             <p className="mt-1 text-xs text-muted-foreground">Printed on your client package and shown to the couples you book. 9Ja Wedding Planner does not collect or hold funds.</p>
           </div>
           <PaymentTracker title="Client payments" rows={paymentRows} empty="No client fees yet. Agree a fee on a booking to start tracking payments." />
+          <PricingPanel audience="vendor" />
           <div className="grid gap-3 sm:grid-cols-2">
             {bookingRows.map((b) => (
               <div key={b.id} className="rounded-2xl border border-border bg-card p-4">
@@ -387,7 +420,7 @@ function VendorDash() {
         </TabsContent>
 
         <TabsContent value="services" className="pt-4"><ServicesList vendorId={v.id} editable categories={v.categories} /></TabsContent>
-        <TabsContent value="portfolio" className="pt-4"><PortfolioGallery vendorId={v.id} editable categories={v.categories} /></TabsContent>
+        <TabsContent value="portfolio" className="pt-4"><PortfolioGallery vendorId={v.id} editable categories={v.categories} maxImages={portfolioImageLimit(pro)} /></TabsContent>
         <TabsContent value="reviews" className="pt-4"><ReviewsList vendorId={v.id} canReply /></TabsContent>
         <TabsContent value="profile" className="pt-4">
           <form onSubmit={saveProfile} className="grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">

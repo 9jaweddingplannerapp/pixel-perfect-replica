@@ -6,9 +6,9 @@ export const Route = createFileRoute("/register/")({
   head: () => ({
     meta: [
       { title: "Register — 9Ja Wedding Planner" },
-      { name: "description", content: "Join as a couple, an event planner, or a wedding vendor. One account, switchable workspaces." },
+      { name: "description", content: "Join as a couple planning a wedding, or as a wedding vendor or event planner. One account, switchable workspaces." },
       { property: "og:title", content: "Join 9Ja Wedding Planner" },
-      { property: "og:description", content: "Register as a couple, an event planner, or a wedding vendor." },
+      { property: "og:description", content: "Register as a couple, or as a wedding vendor or planner." },
     ],
   }),
   component: () => (

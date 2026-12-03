@@ -176,6 +176,20 @@
       "when": 1796467200000,
       "tag": "0024_company_pages_content",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796553600000,
+      "tag": "0025_vendor_governance",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796640000000,
+      "tag": "0026_monetisation_entitlements",
+      "breakpoints": true
     }
   ]
 }

@@ -16,7 +16,24 @@ export const Route = createFileRoute("/_authenticated/admin/vendors")({
   component: VendorDesk,
 });
 
-const STATUSES = ["all", "pending", "approved", "declined"] as const;
+const STATUSES = ["all", "pending", "approved", "declined", "suspended", "blacklisted"] as const;
+
+// `suspended` is a temporary hold and `blacklisted` a permanent revocation; both need a reason
+// (enforced again by vendors_guard) and both take the vendor out of public search immediately.
+type GovernedStatus = "approved" | "declined" | "pending" | "suspended" | "blacklisted";
+
+const REASON_PROMPT: Partial<Record<GovernedStatus, string>> = {
+  declined: "Reason for declining (the vendor is notified)",
+  suspended: "Reason for suspending this vendor (shown in their studio)",
+  blacklisted: "Reason for blacklisting this vendor (shown in their studio)",
+};
+
+const STATUS_TONE: Record<string, string> = {
+  approved: "bg-accent",
+  declined: "bg-destructive/10 text-destructive",
+  suspended: "bg-gold/20 text-foreground",
+  blacklisted: "bg-destructive/15 text-destructive",
+};
 
 function VendorDesk() {
   const { q, status = "all" } = Route.useSearch();
@@ -41,20 +58,35 @@ function VendorDesk() {
   });
   const payoutFor = (vendorId: string) => payouts.data?.find((p) => p.vendor_id === vendorId);
 
-  async function setStatus(id: string, next: "approved" | "declined" | "pending") {
-    const reason = next === "declined" ? prompt("Reason for declining (the vendor is notified)") : null;
-    if (next === "declined" && !reason) return;
-    const { error } = await supabase.from("vendors").update({ status: next, decline_reason: reason }).eq("id", id);
+  async function setStatus(id: string, next: GovernedStatus) {
+    const needsReason = next === "declined" || next === "suspended" || next === "blacklisted";
+    let reason: string | null = null;
+    if (needsReason) {
+      const answer = prompt(REASON_PROMPT[next] ?? "Reason");
+      if (!answer || !answer.trim()) return;
+      reason = answer.trim();
+    }
+    if (next === "blacklisted") {
+      const sure = confirm(
+        "Blacklist this vendor? They disappear from search and cannot receive new booking requests until an administrator reinstates them.",
+      );
+      if (!sure) return;
+    }
+    const { error } = await supabase
+      .from("vendors")
+      .update({ status: next, decline_reason: next === "declined" ? reason : null, status_reason: reason })
+      .eq("id", id);
     if (error) return toast.error(error.message);
     toast.success(`Vendor set to ${next}`);
     qc.invalidateQueries({ queryKey: ["admin-vendors"] });
     qc.invalidateQueries({ queryKey: ["platform-analytics"] });
+    qc.invalidateQueries({ queryKey: ["vendors"] });
   }
 
   return (
     <AdminPage
       title="Vendors & verification"
-      subtitle="Approve, decline or reopen applications. Payout accounts are visible only to admins, the owner, and couples who booked them."
+      subtitle="Approve, decline, suspend or blacklist a vendor. A suspended or blacklisted vendor leaves public search at once and cannot receive new booking requests. Payout accounts are visible only to admins, the owner, and couples who booked them."
       actions={
         <Input
           defaultValue={q ?? ""}
@@ -86,6 +118,7 @@ function VendorDesk() {
       <div className="space-y-3">
         {vendors.data?.map((v) => {
           const payout = payoutFor(v.id);
+          const off = v.status === "suspended" || v.status === "blacklisted";
           return (
             <div key={v.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -100,8 +133,14 @@ function VendorDesk() {
                     {v.years_experience != null && ` · ${v.years_experience} yrs`}
                   </p>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${v.status === "approved" ? "bg-accent" : v.status === "declined" ? "bg-destructive/10 text-destructive" : "bg-secondary"}`}>{v.status}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONE[v.status] ?? "bg-secondary"}`}>{v.status}</span>
               </div>
+              {off && v.status_reason && (
+                <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs">
+                  <span className="font-semibold">{v.status === "blacklisted" ? "Blacklisted" : "Suspended"}:</span> {v.status_reason}
+                  {v.status_updated_at && <> · {niceDate(v.status_updated_at)}</>}
+                </p>
+              )}
               {v.description && <p className="mt-2 line-clamp-2 text-sm">{v.description}</p>}
               {!!v.social_links?.length && (
                 <div className="mt-1 flex flex-wrap gap-2 text-xs">
@@ -114,8 +153,11 @@ function VendorDesk() {
                 </p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
-                {v.status !== "approved" && <Button size="sm" onClick={() => setStatus(v.id, "approved")}>Approve</Button>}
+                {off && <Button size="sm" onClick={() => setStatus(v.id, "approved")}>Reinstate</Button>}
+                {v.status !== "approved" && !off && <Button size="sm" onClick={() => setStatus(v.id, "approved")}>Approve</Button>}
                 {v.status !== "declined" && <Button size="sm" variant="outline" onClick={() => setStatus(v.id, "declined")}>Decline</Button>}
+                {v.status !== "suspended" && <Button size="sm" variant="outline" onClick={() => setStatus(v.id, "suspended")}>Suspend</Button>}
+                {v.status !== "blacklisted" && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setStatus(v.id, "blacklisted")}>Blacklist</Button>}
                 {v.status !== "pending" && <Button size="sm" variant="ghost" onClick={() => setStatus(v.id, "pending")}>Reopen</Button>}
               </div>
             </div>
