@@ -160,8 +160,8 @@ function EntitlementsDesk() {
       _user: account.user_id,
       _tier: tier,
       _amount: value,
-      _reference: reference.trim() || null,
-      _months: paidMonths,
+      ...(reference.trim() ? { _reference: reference.trim() } : {}),
+      ...(paidMonths !== null ? { _months: paidMonths } : {}),
     });
     if (error) {
       setBusy(false);

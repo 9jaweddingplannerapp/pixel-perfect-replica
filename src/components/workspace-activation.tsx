@@ -50,9 +50,9 @@ export function WorkspaceActivation({
       _business_name: form.business_name.trim(),
       _category: form.kind === "planner" ? PLANNER_CATEGORY : form.category,
       _planner: form.kind === "planner",
-      _city: form.city.trim() || null,
-      _state: form.state || null,
-      _phone: form.phone.trim() || null,
+      ...(form.city.trim() ? { _city: form.city.trim() } : {}),
+      ...(form.state ? { _state: form.state } : {}),
+      ...(form.phone.trim() ? { _phone: form.phone.trim() } : {}),
     });
     setBusy(false);
     if (error) return toast.error(error.message);

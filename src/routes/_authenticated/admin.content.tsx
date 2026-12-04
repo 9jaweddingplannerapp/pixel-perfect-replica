@@ -316,6 +316,7 @@ function SettingRow({ row }: { row: { key: string; label: string; group_name: st
     } catch {
       return toast.error("That is not valid JSON. Wrap plain text in quotes.");
     }
+    if (parsed === null) return toast.error("Setting values cannot be null.");
     setBusy(true);
     const { error } = await supabase.from("platform_settings").update({ value: parsed }).eq("key", row.key);
     setBusy(false);
