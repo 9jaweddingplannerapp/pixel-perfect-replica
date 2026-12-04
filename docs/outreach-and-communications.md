@@ -62,13 +62,16 @@ Migration `0029` also adds `user_roles.granted_at` and three definer functions:
 
 | Function | What it does |
 | :--- | :--- |
-| `admin_list_admins()` | admin id, email, profile name, date the role was recorded |
-| `admin_grant_admin_role(_email)` | finds the existing account by email, inserts `system_admin` (an existing admin keeps their original date), returns the id |
+| `admin_list_admins()` | admin id, email, profile name, date the role was recorded and whether it predates tracking |
+| `admin_grant_admin_role(_email)` | finds the existing account by email, inserts `system_admin` marked as tracked (an existing admin keeps their original row), returns the id |
 | `admin_revoke_admin_role(_user_id)` | deletes the role; refuses self-revocation and refuses an account that is not an admin |
 
 `/admin/admins` lists the team, promotes an email and revokes with a confirmation. The role is
 never written from the browser: `user_roles` still has only its owner-read policy, and adding an
-administrator no longer means running a SQL migration.
+administrator no longer means running a SQL migration. Migration `0030` marks the grants that
+predate role tracking (`granted_before_tracking`, backfilled for every admin row that existed at
+the time), so the desk shows a **Before tracking** pill and “exact date not recorded” rather than
+presenting the `0029` migration date as a grant date.
 
 ## Files
 

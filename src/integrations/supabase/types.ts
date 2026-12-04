@@ -1186,6 +1186,7 @@ export type Database = {
       user_roles: {
         Row: {
           granted_at: string
+          granted_before_tracking: boolean
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
@@ -1193,12 +1194,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           granted_at?: string
+          granted_before_tracking?: boolean
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           granted_at?: string
+          granted_before_tracking?: boolean
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
@@ -1647,6 +1650,7 @@ export type Database = {
           email: string
           full_name: string
           granted_at: string
+          granted_before_tracking: boolean
           user_id: string
         }[]
       }

@@ -174,19 +174,21 @@ and three definer functions:
 
 | Function | What it does |
 | :--- | :--- |
-| `admin_list_admins()` | admin id, email, profile name and the date the role was recorded, oldest first |
-| `admin_grant_admin_role(_email)` | finds the existing account by email and inserts `system_admin`; promoting an existing admin leaves their original date alone |
+| `admin_list_admins()` | admin id, email, profile name, the date the role was recorded and the pre-tracking flag, untracked rows first |
+| `admin_grant_admin_role(_email)` | finds the existing account by email and inserts `system_admin` with `granted_before_tracking = false`; promoting an existing admin leaves their row alone |
 | `admin_revoke_admin_role(_user_id)` | deletes the role, refuses self-revocation and refuses an account that is not an admin |
 
 `/admin/admins` is the only UI: a list, an email field with a **Grant admin access** button and a
 **Revoke** button with a confirmation. `user_roles` is still read-only to clients — its only
 policy is the owner read — so the role cannot be granted from the browser; the functions are
 gated on `has_role(auth.uid(), 'system_admin')` and run as the definer because they read
-`auth.users`. `granted_at` is when the role was recorded, not necessarily when access was first
-given: grants made through the desk are exact, but the administrators who already held the role
-when `0029` ran carry that migration's timestamp because their original grant date was never
-stored. The desk therefore says “on record since”, and no row is labelled with a grant date the
-database cannot prove.
+`auth.users`. `granted_at` is when the role was recorded. The administrators who already held
+the role when `0029` ran carry that migration's timestamp, so `0030` adds
+granted_before_tracking, backfills it for every admin row that existed at the time, and returns
+it from `admin_list_admins`. The desk shows a **Before tracking** pill and says “exact date not
+recorded” instead of presenting the migration date as a grant date; new grants are
+`false` and show their real date. Migration `0030` is the only place that sets the flag to
+true.
 
 Vendor outreach (templates, Resend/Termii delivery and the daily caps) is documented in
 [outreach-and-communications.md](outreach-and-communications.md).
@@ -200,13 +202,14 @@ Vendor outreach (templates, Resend/Termii delivery and the daily caps) is docume
 | `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
 | `0028_entitlement_audit.sql` | acting-admin columns (`recorded_by` / `extended_by` / `revoked_by` with email snapshots and timestamps) and the three write functions rewritten to stamp them | applied |
 | `0029_admin_outreach.sql` | `user_roles.granted_at`, admin-role functions, `client_outreach_logs`, daily caps and outreach functions, seeded RFP templates | applied |
+| `0030_admin_grant_tracking.sql` | `user_roles.granted_before_tracking`, backfill for pre-tracking admin grants, `admin_list_admins` returning the flag | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns, and the three new functions, plus the four admin entitlement functions
 from `0027`, the eight audit columns from `0028`, and the three admin-role functions plus the
-outreach functions and `user_roles.granted_at` from `0029`. Snapshots `meta/0025_snapshot.json`
-through `meta/0028_snapshot.json` chain onto `0024`; `npx drizzle-kit check` stays clean with
-28 migrations.
+outreach functions and `user_roles.granted_at` from `0029`, and the pre-tracking flag from
+`0030`. Snapshots `meta/0025_snapshot.json` through `meta/0030_snapshot.json` chain onto `0024`;
+`npx drizzle-kit check` stays clean with 30 migrations.
 
 The two migrations were applied as separate tracked versions. Sent in parallel they collide
 on the same migration timestamp (`schema_migrations_pkey`), so apply them one at a time.

@@ -234,7 +234,7 @@ did, and no other client path changes a vendor's status.
 
 The `0025` and `0026` migrations were applied to the live project. Sent in parallel they
 collide on the same migration timestamp (`schema_migrations_pkey`), so they must be applied one
-at a time; `0027`, `0028` and `0029` were applied one at a time too.
+at a time; `0027` through `0030` were applied one at a time too.
 
 ## 22. Hero CTA, admin money, admin team and vendor outreach (`0027`–`0029`)
 
@@ -257,7 +257,9 @@ search until approved” — the difference between paying and being boosted.
 `admin_list_admins`, `admin_grant_admin_role(_email)` and `admin_revoke_admin_role(_user_id)`
 let `/admin/admins` promote an existing account by email and revoke access. The functions are
 definer, gated on `system_admin`, and refuse self-revocation; `user_roles` keeps its owner-read
-policy only.
+policy only. `0030` then adds `granted_before_tracking`, backfilled for every admin row that
+existed when it ran, because those rows only carry the `0029` migration timestamp: the desk shows
+a **Before tracking** pill and “exact date not recorded” instead of a grant date it cannot prove.
 
 **Vendor outreach (`0029`).** The mailbox can now deliver the RFP itself. Email goes through
 Resend and SMS through Termii's DND route from two server functions
@@ -285,6 +287,7 @@ SMS one-tap actions, and attempts the Termii SMS/WhatsApp alert automatically on
 | `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
 | `0028_entitlement_audit.sql` | acting-admin columns on `user_entitlements` (recorder, extender, revoker with email snapshots and timestamps) and the three write functions restamped | applied |
 | `0029_admin_outreach.sql` | `user_roles.granted_at`, admin role functions, `client_outreach_logs` + caps + `outreach_quota`/`log_outreach`, seeded RFP templates | applied |
+| `0030_admin_grant_tracking.sql` | `user_roles.granted_before_tracking`, backfilled for pre-tracking admin grants, `admin_list_admins` returning the flag | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
@@ -325,7 +328,11 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
 - Section 21, registration probes: `/register` → 200, `/register/planner` → 307 to
   `/register/vendor?category=Event+Planner`, that URL → 200.
 - Section 22: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 116/116,
-  `npx drizzle-kit check` → clean with 27 migrations (28 with `0028`, 29 with `0029`).
+  `npx drizzle-kit check` → clean with 27 migrations (28 with `0028`, 29 with `0029`, 30 with
+  `0030`).
+- Section 22, grant tracking (`0030`): both live `system_admin` rows came back flagged
+  `granted_before_tracking = true`; in a rolled-back transaction a fresh grant to a client was
+  `false` while re-granting an existing pre-tracking admin left theirs `true`.
 - Section 22 outreach (`0029`): `npm run build` → 0, `npx tsc --noEmit` → 0,
   `npx vitest run` → 128/128 (12 new template tests), `npx drizzle-kit check` → clean with 29
   migrations. Live: the six new functions, the two SELECT-only policies on
