@@ -67,6 +67,22 @@ export function readCreateInvite(raw: unknown): CreateInviteResult {
   return { ok: true, id, email: str(row.email), token, expiresAt: str(row.expires_at) };
 }
 
+export type AccountLookup =
+  | { ok: true; email: string; exists: boolean; isAdmin: boolean }
+  | { ok: false; error: string };
+
+/**
+ * Reads `admin_account_lookup` (migration `0033`). The desk asks the database whether an
+ * account exists before it tries to promote one, instead of matching the English text of a
+ * "No account uses the email" exception.
+ */
+export function readAccountLookup(raw: unknown): AccountLookup {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "Could not check that email address." };
+  const row = raw as Record<string, unknown>;
+  if (row.ok !== true) return { ok: false, error: str(row.error) || "Could not check that email address." };
+  return { ok: true, email: str(row.email), exists: row.exists === true, isAdmin: row.is_admin === true };
+}
+
 /** "Expires in 6 days", "Expires today", "Expired 2 days ago". */
 export function expiresInLabel(expiresAt: string, now: number = Date.now()): string {
   const end = Date.parse(expiresAt);

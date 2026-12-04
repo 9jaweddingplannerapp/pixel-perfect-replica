@@ -5,6 +5,7 @@ import {
   inviteUrl,
   isInviteToken,
   maskEmail,
+  readAccountLookup,
   readCreateInvite,
   readInvitePreview,
 } from "./admin-invitations";
@@ -121,5 +122,30 @@ describe("invitation email", () => {
     expect(html).toContain("9Ja Wedding Planner");
     expect(html).toContain(`admin-invite/${TOKEN}`);
     expect(html).toContain("works once");
+  });
+});
+
+describe("readAccountLookup", () => {
+  it("reports an existing non-admin account as promotable", () => {
+    const lookup = readAccountLookup({ ok: true, email: "ada@example.com", exists: true, is_admin: false });
+    expect(lookup).toEqual({ ok: true, email: "ada@example.com", exists: true, isAdmin: false });
+  });
+
+  it("reports a missing account so the desk offers an invitation", () => {
+    const lookup = readAccountLookup({ ok: true, email: "new@example.com", exists: false, is_admin: false });
+    expect(lookup.ok && lookup.exists).toBe(false);
+  });
+
+  it("flags an address that is already an administrator", () => {
+    const lookup = readAccountLookup({ ok: true, email: "boss@example.com", exists: true, is_admin: true });
+    expect(lookup.ok && lookup.isAdmin).toBe(true);
+  });
+
+  it("passes the database's reason through, and never guesses on an empty payload", () => {
+    expect(readAccountLookup({ ok: false, error: "Enter a valid email address." })).toEqual({
+      ok: false,
+      error: "Enter a valid email address.",
+    });
+    expect(readAccountLookup(null).ok).toBe(false);
   });
 });

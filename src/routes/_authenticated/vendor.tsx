@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Download, Plus } from "lucide-react";
@@ -28,6 +29,7 @@ import { selectClass } from "@/components/vendor-filters";
 import { PRICE_TIERS } from "@/lib/vendor-search";
 import { isPlausiblePhone } from "@/lib/vendor-contact";
 import { PricingPanel, useMyEntitlements } from "@/components/entitlements";
+import { sendLifecycleEmail } from "@/lib/lifecycle-email.functions";
 import { hasVendorPro, portfolioImageLimit } from "@/lib/entitlements";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -116,6 +118,7 @@ function VerificationCountdown({ vendorId, deadline, onApproved }: { vendorId: s
 function VendorDash() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const alertParticipants = useServerFn(sendLifecycleEmail);
   const { tab } = Route.useSearch();
   const navigate = useNavigate();
   const vendor = useQuery({
@@ -252,6 +255,15 @@ function VendorDash() {
     const note = status === "DECLINED" || status === "RESCHEDULE_REQUESTED" ? prompt("Add a note for the client (optional)") : null;
     const { error } = await supabase.from("bookings").update({ status, ...(note ? { vendor_note: note } : {}) }).eq("id", id);
     if (error) return toast.error(error.message);
+    // The couple may be offline when the vendor accepts or declines; email them as well.
+    void alertParticipants({
+      data: {
+        bookingId: id,
+        kind: status === "DECLINED" ? "cancellation" : "booking",
+        dedupeKey: `booking-${id}-${status}-${Date.now()}`,
+        ...(note ? { detail: note } : {}),
+      },
+    }).catch(() => {});
     toast.success("Booking updated");
     qc.invalidateQueries({ queryKey: ["vendor-bookings"] });
   }

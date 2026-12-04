@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { selectClass } from "./vendor-filters";
 import { SERVICE_METHODS } from "@/lib/ng";
 import { useAuth } from "@/hooks/use-auth";
+import { sendLifecycleEmail } from "@/lib/lifecycle-email.functions";
 
 type V = { id: string; business_name: string; categories: string[] };
 
@@ -55,6 +57,7 @@ export function VendorActions({ vendor, planId }: { vendor: V; planId?: string }
 
 function BookingDialog({ vendor, planId, plan }: { vendor: V; planId: string; plan?: { couple_names: string; wedding_date: string | null; guest_count: number | null; venue: string | null } }) {
   const { user } = useAuth();
+  const alertParticipants = useServerFn(sendLifecycleEmail);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ service: vendor.categories[0] ?? "", when: "", location: plan?.venue ?? "", method: "EVENT/VENUE SERVICE", guests: String(plan?.guest_count ?? ""), details: "", notes: "" });
@@ -64,16 +67,20 @@ function BookingDialog({ vendor, planId, plan }: { vendor: V; planId: string; pl
     e.preventDefault();
     if (!user || busy) return;
     setBusy(true);
-    const { error } = await supabase.from("bookings").insert({
+    const { data: created, error } = await supabase.from("bookings").insert({
       plan_id: planId, client_id: user.id, vendor_id: vendor.id,
       couple_names: plan?.couple_names, wedding_date: plan?.wedding_date,
       service: form.service, requested_at: form.when ? new Date(form.when).toISOString() : null,
       location: form.location, service_method: form.method,
       guest_count: form.guests ? Number(form.guests) : null, details: form.details, notes: form.notes,
-    });
+    }).select("id").single();
     setBusy(false);
     if (error?.code === "23505") return toast.info("You already have a pending request for this service.");
     if (error) return toast.error(error.message);
+    // The vendor may be offline; the in-app row already exists, this adds the email that reaches them.
+    if (created?.id) {
+      void alertParticipants({ data: { bookingId: created.id, kind: "booking", dedupeKey: `booking-new-${created.id}` } }).catch(() => {});
+    }
     toast.success("Request sent. Waiting for the vendor to confirm.");
     setOpen(false);
   }

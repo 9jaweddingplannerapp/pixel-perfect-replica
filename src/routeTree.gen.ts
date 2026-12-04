@@ -47,6 +47,8 @@ import { Route as AuthenticatedAdminWeddingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authenticated/plans.index'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
 import { Route as AuthenticatedPlansNewRouteImport } from './routes/_authenticated/plans.new'
+import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
+import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
 import { Route as AuthenticatedPlansPlanIdIndexRouteImport } from './routes/_authenticated/plans.$planId.index'
 import { Route as AuthenticatedPlansPlanIdAiRouteImport } from './routes/_authenticated/plans.$planId.ai'
 import { Route as AuthenticatedPlansPlanIdAsoEbiRouteImport } from './routes/_authenticated/plans.$planId.aso-ebi'
@@ -261,6 +263,17 @@ const AuthenticatedPlansNewRoute = AuthenticatedPlansNewRouteImport.update({
   path: '/plans/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  id: '/api/ai/chat',
+  path: '/api/ai/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaystackWebhookRoute =
+  ApiPublicPaystackWebhookRouteImport.update({
+    id: '/api/public/paystack-webhook',
+    path: '/api/public/paystack-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedPlansPlanIdIndexRoute =
   AuthenticatedPlansPlanIdIndexRouteImport.update({
     id: '/',
@@ -376,6 +389,8 @@ export interface FileRoutesByFullPath {
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/plans/new': typeof AuthenticatedPlansNewRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
   '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
@@ -426,6 +441,8 @@ export interface FileRoutesByTo {
   '/admin/vendors': typeof AuthenticatedAdminVendorsRoute
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/plans/new': typeof AuthenticatedPlansNewRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
   '/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
@@ -480,6 +497,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/_authenticated/plans/new': typeof AuthenticatedPlansNewRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
   '/_authenticated/plans/$planId/ai': typeof AuthenticatedPlansPlanIdAiRoute
@@ -534,6 +553,8 @@ export interface FileRouteTypes {
     | '/admin/weddings'
     | '/plans/$planId'
     | '/plans/new'
+    | '/api/ai/chat'
+    | '/api/public/paystack-webhook'
     | '/admin/'
     | '/plans/'
     | '/plans/$planId/ai'
@@ -584,6 +605,8 @@ export interface FileRouteTypes {
     | '/admin/vendors'
     | '/admin/weddings'
     | '/plans/new'
+    | '/api/ai/chat'
+    | '/api/public/paystack-webhook'
     | '/admin'
     | '/plans'
     | '/plans/$planId/ai'
@@ -637,6 +660,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/weddings'
     | '/_authenticated/plans/$planId'
     | '/_authenticated/plans/new'
+    | '/api/ai/chat'
+    | '/api/public/paystack-webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/plans/'
     | '/_authenticated/plans/$planId/ai'
@@ -676,6 +701,8 @@ export interface RootRouteChildren {
   LegalIndexRoute: typeof LegalIndexRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
   VendorsIndexRoute: typeof VendorsIndexRoute
+  ApiAiChatRoute: typeof ApiAiChatRoute
+  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -946,6 +973,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/ai/chat': {
+      id: '/api/ai/chat'
+      path: '/api/ai/chat'
+      fullPath: '/api/ai/chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paystack-webhook': {
+      id: '/api/public/paystack-webhook'
+      path: '/api/public/paystack-webhook'
+      fullPath: '/api/public/paystack-webhook'
+      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/plans/$planId/': {
       id: '/_authenticated/plans/$planId/'
       path: '/'
@@ -1157,6 +1198,8 @@ const rootRouteChildren: RootRouteChildren = {
   LegalIndexRoute: LegalIndexRoute,
   RegisterIndexRoute: RegisterIndexRoute,
   VendorsIndexRoute: VendorsIndexRoute,
+  ApiAiChatRoute: ApiAiChatRoute,
+  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

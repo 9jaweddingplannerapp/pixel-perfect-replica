@@ -600,6 +600,61 @@ export type Database = {
           },
         ]
       }
+      email_outbox: {
+        Row: {
+          body: string
+          booking_id: string | null
+          created_at: string
+          dedupe_key: string
+          error: string | null
+          id: string
+          kind: string
+          link: string | null
+          provider: string
+          recipient_id: string
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string
+          to_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          booking_id?: string | null
+          created_at?: string
+          dedupe_key: string
+          error?: string | null
+          id?: string
+          kind: string
+          link?: string | null
+          provider?: string
+          recipient_id: string
+          sent_at?: string | null
+          sent_by?: string | null
+          status?: string
+          subject: string
+          to_email: string
+        }
+        Update: {
+          body?: string
+          booking_id?: string | null
+          created_at?: string
+          dedupe_key?: string
+          error?: string | null
+          id?: string
+          kind?: string
+          link?: string | null
+          provider?: string
+          recipient_id?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          status?: string
+          subject?: string
+          to_email?: string
+        }
+        Relationships: []
+      }
       external_vendor_invites: {
         Row: {
           agreed_amount: number | null
@@ -801,6 +856,61 @@ export type Database = {
           link?: string | null
           read_at?: string | null
           title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_intents: {
+        Row: {
+          access_code: string | null
+          amount_kobo: number
+          authorization_url: string | null
+          created_at: string
+          currency: string
+          gateway: string
+          gateway_message: string | null
+          id: string
+          paid_at: string | null
+          reference: string
+          settled_at: string | null
+          status: string
+          tier: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_code?: string | null
+          amount_kobo: number
+          authorization_url?: string | null
+          created_at?: string
+          currency?: string
+          gateway?: string
+          gateway_message?: string | null
+          id?: string
+          paid_at?: string | null
+          reference?: string
+          settled_at?: string | null
+          status?: string
+          tier: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_code?: string | null
+          amount_kobo?: number
+          authorization_url?: string | null
+          created_at?: string
+          currency?: string
+          gateway?: string
+          gateway_message?: string | null
+          id?: string
+          paid_at?: string | null
+          reference?: string
+          settled_at?: string | null
+          status?: string
+          tier?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -1673,12 +1783,40 @@ export type Database = {
           status: string
         }[]
       }
+      admin_account_lookup: { Args: { _email: string }; Returns: Json }
       admin_revoke_invitation: { Args: { _id: string }; Returns: boolean }
       get_admin_invitation_preview: { Args: { _token: string }; Returns: Json }
       admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
       admin_revoke_admin_role: { Args: { _user_id: string }; Returns: boolean }
       admin_revoke_entitlement: { Args: { _id: string }; Returns: boolean }
       approve_verified_vendor: { Args: { _vendor: string }; Returns: string }
+      attach_payment_intent_link: {
+        Args: { _access_code: string | null; _reference: string; _url: string }
+        Returns: boolean
+      }
+      booking_participant_contacts: {
+        Args: { _booking: string }
+        Returns: { email: string; full_name: string; side: string; user_id: string }[]
+      }
+      create_payment_intent: { Args: { _tier: string }; Returns: Json }
+      finish_lifecycle_email: {
+        Args: { _dedupe: string; _error?: string; _status: string }
+        Returns: boolean
+      }
+      log_lifecycle_email: {
+        Args: {
+          _body: string
+          _booking: string
+          _dedupe: string
+          _kind: string
+          _link: string
+          _recipient: string
+          _subject: string
+          _to: string
+        }
+        Returns: boolean
+      }
+      payment_intent_status: { Args: { _reference: string }; Returns: Json }
       booking_plan: { Args: { _booking: string }; Returns: string }
       claim_external_invite: { Args: { _token: string }; Returns: Json }
       claim_plan: { Args: { _code: string }; Returns: string }
@@ -1758,6 +1896,11 @@ export type Database = {
       plan_handoff_preview: { Args: { _code: string }; Returns: Json }
       pro_vendor_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       seed_booking_milestones: { Args: { _booking: string }; Returns: number }
+      settle_payment_intent: {
+        Args: { _gateway_message?: string; _paid_amount_kobo: number; _reference: string }
+        Returns: Json
+      }
+      tier_price_kobo: { Args: { _tier: string }; Returns: number }
     }
     Enums: {
       app_role: "client" | "vendor" | "system_admin"

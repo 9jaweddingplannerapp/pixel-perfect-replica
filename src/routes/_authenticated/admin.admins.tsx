@@ -10,7 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { niceDate } from "@/lib/ng";
-import { expiresInLabel, invitationIsLive, inviteUrl, readCreateInvite } from "@/lib/admin-invitations";
+import {
+  expiresInLabel,
+  invitationIsLive,
+  inviteUrl,
+  readAccountLookup,
+  readCreateInvite,
+} from "@/lib/admin-invitations";
 import { sendAdminInviteEmail } from "@/lib/admin-invite.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/admins")({
@@ -91,16 +97,33 @@ function AdminsDesk() {
     const address = email.trim().toLowerCase();
     if (!address) return toast.error("Enter the email address of the account to promote or invite.");
     setBusy(true);
+
+    // Ask the database explicitly whether the address has an account (`0033`). The desk used
+    // to infer it from the English text of the grant function's exception, so a reworded
+    // error silently turned the invitation offer off.
+    const { data: lookupRaw, error: lookupError } = await supabase.rpc("admin_account_lookup", { _email: address });
+    if (lookupError) {
+      setBusy(false);
+      return toast.error(lookupError.message);
+    }
+    const lookup = readAccountLookup(lookupRaw);
+    if (!lookup.ok) {
+      setBusy(false);
+      return toast.error(lookup.error);
+    }
+    if (!lookup.exists) {
+      setBusy(false);
+      setInviteFor(lookup.email || address);
+      return;
+    }
+    if (lookup.isAdmin) {
+      setBusy(false);
+      return toast.info(`${lookup.email || address} is already a system administrator.`);
+    }
+
     const { error } = await supabase.rpc("admin_grant_admin_role", { _email: address });
     setBusy(false);
-    if (error) {
-      // The definer function refuses an address with no account; that is the invitation cue.
-      if (/No account uses the email/i.test(error.message)) {
-        setInviteFor(address);
-        return;
-      }
-      return toast.error(error.message);
-    }
+    if (error) return toast.error(error.message);
     toast.success(`${address} is now a system administrator`);
     setEmail("");
     setInviteFor(null);
@@ -197,8 +220,8 @@ function AdminsDesk() {
         {inviteFor && (
           <div className="mt-3 rounded-xl border border-gold/50 bg-gold/10 p-4">
             <p className="text-sm font-medium">
-              No existing account found for {inviteFor}. Send an official invitation link for them to set up their
-              password and join the admin team?
+              No account uses {inviteFor}. Send an official invitation link for them to set up their password and join
+              the admin team?
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               The link is single-use, tied to that email address and expires after 7 days. Email delivery needs

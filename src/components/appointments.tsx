@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppointmentChat } from "./booking-chat";
+import { sendLifecycleEmail } from "@/lib/lifecycle-email.functions";
 
 export const APPT_TYPES = ["Consultation", "Site visit", "Tasting", "Fitting", "Rehearsal", "Trial session", "Payment meeting", "Other"];
 const STATUS_LABEL: Record<string, string> = { scheduled: "Scheduled", rescheduled: "Rescheduled", cancelled: "Cancelled", completed: "Completed" };
@@ -49,6 +51,7 @@ function ApptForm({ initial, onSave, onCancel }: { initial?: Appt; onSave: (v: {
 
 export function AppointmentsPanel({ bookingId, audience = "client" }: { bookingId: string; audience?: "client" | "vendor" }) {
   const qc = useQueryClient();
+  const alertParticipants = useServerFn(sendLifecycleEmail);
   const key = ["appointments", bookingId];
   const { data } = useQuery({
     queryKey: key,
@@ -70,8 +73,19 @@ export function AppointmentsPanel({ bookingId, audience = "client" }: { bookingI
   }, [bookingId, qc]);
 
   async function create(v: { starts_at: string; location: string; type: string; notes: string }) {
-    const { error } = await supabase.from("appointments").insert({ booking_id: bookingId, ...v });
+    const { data: created, error } = await supabase.from("appointments").insert({ booking_id: bookingId, ...v }).select("id").single();
     if (error) { toast.error(`Appointment not saved: ${error.message}`); return false; }
+    // A scheduled appointment is worth an email: the other side may not be watching the calendar.
+    if (created?.id) {
+      void alertParticipants({
+        data: {
+          bookingId,
+          kind: "appointment",
+          dedupeKey: `appt-new-${created.id}`,
+          detail: `${v.type} · ${new Date(v.starts_at).toLocaleString()}${v.location ? ` · ${v.location}` : ""}`,
+        },
+      }).catch(() => {});
+    }
     toast.success("Appointment saved");
     qc.invalidateQueries({ queryKey: ["appointments"] });
     return true;

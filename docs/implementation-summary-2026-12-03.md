@@ -339,6 +339,121 @@ returns `/admin` for a stored `admin` workspace, but only while the account hold
 `0032` widens the `profiles_default_workspace_check` constraint to `couple | vendor | admin`
 (`admin` is written only by the acceptance function).
 
+## 25. The admin desk asks whether an account exists (`0033`)
+
+The invitation flow worked, but the desk decided to offer it by matching the English text of the
+exception `admin_grant_admin_role` raised — `/No account uses the email/i`. Rewording that
+message, or translating it, would have silently switched the offer off and left an admin staring
+at a raw error. `admin_account_lookup(_email)` answers the question directly: a definer,
+`system_admin`-gated function returning `{ ok, email, exists, is_admin }`.
+
+The desk now calls it before writing anything and branches three ways — no account → offer the
+single-use invitation, already an administrator → say so, otherwise promote. The browser still
+never reads `auth.users`; `readAccountLookup()` in `src/lib/admin-invitations.ts` parses the
+payload and is unit-tested, and any other failure surfaces as the database's own message.
+
+**The accept path was proved end to end in a rolled-back SQL transaction.** With a real
+`system_admin` JWT the probe created an invitation for `accept-probe@example.com`, inserted a
+temporary `auth.users` row for that address (`3809173a…`), read the public preview anonymously
+(`ok: true`, invited address returned), then claimed the invitation as that account:
+`accept_ok=true`, `has_role=true`, `profiles.default_workspace = 'admin'`, the row
+`status = 'accepted'` with `accepted_by` equal to the temp user, and a second claim refused with
+*"This invitation has already been used"*. The transaction was rolled back: `probe_users 0`,
+`admins 2`, `payment_intents 0`, `email_outbox 0`. The one remaining invitation row is the real
+pending one created from the desk at 07:31, not a test left behind.
+
+## 26. Card checkout through Paystack (`0034`)
+
+A paid tier could only be activated by an administrator recording a bank transfer. `0034` adds
+the self-serve path without ever letting the browser grant itself a tier.
+
+| Step | Where | What happens |
+| :--- | :--- | :--- |
+| Start | `create_payment_intent(tier)` | The amount comes from `tier_price_kobo()`, never the request; a new `9ja_…` reference is created and the previous pending intent for that tier is abandoned |
+| Gateway | `startPaystackCheckout` (server fn) | Calls Paystack `/transaction/initialize` with `PAYSTACK_SECRET_KEY`, then stores the hosted URL via `attach_payment_intent_link` |
+| Return | `/plans?payment=<reference>` | `PaystackReturn` polls `payment_intent_status` and refreshes the entitlements when the webhook settles it |
+| Settle | `/api/public/paystack-webhook` | Verifies Paystack's `x-paystack-signature` (HMAC SHA-512 over the raw body), then calls `settle_payment_intent()` with the service-role key |
+
+`payment_intents` is owner-read only — RLS on with a SELECT policy for the owner and one for
+admins, and no client write policy of any kind. `settle_payment_intent()` is revoked from `anon`
+and `authenticated` and granted to `service_role` alone: the account that paid cannot mark its
+own payment paid, and a short payment is marked `failed` instead of granted. Settlement is
+idempotent (Paystack retries), and a renewal while the tier is still live starts from the
+existing expiry instead of discarding the days already paid for. The entitlement row carries
+`recorded_by_email = 'Paystack (card checkout)'` so the ledger still names who moved the money.
+
+The panel now offers **Pay with card** (monthly or annual for vendors) next to the transfer
+route, which never disappears: without `PAYSTACK_SECRET_KEY` the checkout returns
+`configured: false` with the reference to quote, exactly like Resend and Termii.
+
+## 27. Lifecycle email, not just in-app rows (`0035`)
+
+Booking requests, accepts and declines, appointment changes and chat messages already became
+`notifications` rows, which only exist while the other side is looking at the app. `email_outbox`
+records every alert actually sent — recipient, booking, kind, subject, body, link, provider,
+status and error — with `dedupe_key` unique per (event, recipient).
+
+The sender is the account that caused the event (`sendLifecycleEmail`), so no cron reads other
+people's data: the recipient list comes from `booking_participant_contacts()` (the hired vendor,
+the requester, the plan owner, the linked couple account and the lead planner), the actor is
+always removed, and `log_lifecycle_email()` refuses a caller who is not part of the booking.
+`finish_lifecycle_email()` closes the row as `sent`, `failed` or `skipped`. A missing
+`RESEND_API_KEY` records `skipped`, so the ledger never claims an email that was not sent.
+
+Wired at four points: requesting a booking, the vendor accepting or declining (with the note),
+scheduling an appointment, and sending a booking message. Subjects and bodies live in
+`src/lib/lifecycle-email.ts` (pure, tested), every one carries the in-app link and the "money
+moves directly between you" line, and the HTML escapes a vendor note or chat message so it cannot
+inject markup.
+
+## 28. The AI planner streams (`/api/ai/chat`)
+
+`chatWithPlanner` awaited the entire completion and returned one payload, so a full Nigerian
+wedding plan sat on a spinner and then appeared at once. The planner is now a real server route:
+`streamText` over the Responses surface, forwarded as server-sent events (`{delta}` per token,
+`{conversationId}` first, `{done}` at the end), with the finished assistant message written to
+`ai_messages` when the stream closes. The page renders the answer as it grows.
+
+Authentication is the caller's Supabase access token, verified with `getClaims()`, and every read
+and write runs on that token — RLS still decides which plan the account may talk about. The
+prompt, the model id and the plan-context string moved to `src/lib/ai.ts`; the model is
+`openai/gpt-6.1-sol` on the gateway standard, overridable with `AI_MODEL` without editing the
+prompt. Failures arrive as an `{error}` event with the same friendly wording as before.
+
+## Verification performed — 4 December
+
+- `npm run build` → 0 (the route tree now contains `/api/ai/chat` and
+  `/api/public/paystack-webhook`), `npx tsc --noEmit` → 0,
+  `npx vitest run` → **171/171 across 18 files** (24 new: Paystack tier/pricing/status/webhook
+  outcome, lifecycle recipients/subjects/escaping/truncation, `readAccountLookup`),
+  `npx drizzle-kit check` → clean with **35 migrations**.
+- `0033`, `0034` and `0035` were applied to the live project one at a time (parallel application
+  collides on the migration timestamp, as before). Read-back: all nine new functions exist,
+  `payment_intents` and `email_outbox` have RLS enabled, and the new tables are empty
+  (`intents 0`, `outbox_rows 0`).
+- **The invitation accept path was run for real, inside a transaction that was rolled back.** See
+  section 25: a temporary `auth.users` row claimed a real invitation, got `system_admin` and the
+  `admin` landing workspace, and a second claim was refused. Afterwards `probe_users 0`,
+  `admins 2` — no test user and no test invitation were left behind.
+
+## Not checked — 4 December
+
+- **No card payment was made.** `PAYSTACK_SECRET_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are not set
+  on this deployment, so the checkout was exercised only through the code path and the unit
+  tests; the hosted page, the webhook delivery and the entitlement it creates were not seen.
+- **No lifecycle email was delivered.** `RESEND_API_KEY` is still unset, so the sender records a
+  `skipped` row; the outbox written by a real booking request, accept, appointment or message was
+  not observed.
+- **The AI stream was not watched.** `LOVABLE_API_KEY` is not available here, so the planner's
+  `{delta}` frames and the incremental rendering were verified by building the route, not by
+  sending a message. Whether the gateway accepts `openai/gpt-6.1-sol` is unconfirmed — if it
+  rejects the id, set `AI_MODEL` to the model the gateway lists.
+- **Nothing was clicked in a browser**: `/admin/admins` with the new lookup, the pricing panel's
+  card button, the payment return card and the streaming answer were all reviewed in code and by
+  type/build only.
+- **`/plans?payment=` is only read on mount**; a buyer who lands on another route will not see the
+  return card, though the entitlement still activates through the webhook.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -352,6 +467,9 @@ returns `/admin` for a stored `admin` workspace, but only while the account hold
 | `0030_admin_grant_tracking.sql` | `user_roles.granted_before_tracking`, backfilled for pre-tracking admin grants, `admin_list_admins` returning the flag | applied |
 | `0031_platform_social_settings.sql` | `social.*` URLs and show/hide flags under `group_name = 'Social'` | applied |
 | `0032_admin_invitations.sql` | `admin_invitations`, create/list/revoke/email/preview/accept definer functions, `admin` landing workspace | applied |
+| `0033_admin_account_lookup.sql` | `admin_account_lookup(_email)` — explicit `exists` / `is_admin` for the admin desk | applied |
+| `0034_paystack_checkout.sql` | `payment_intents` + owner read, `tier_price_kobo`, create/attach/status functions, service-role-only `settle_payment_intent` | applied |
+| `0035_lifecycle_emails.sql` | `email_outbox`, `booking_participant_contacts`, `log_lifecycle_email`, `finish_lifecycle_email` | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
@@ -815,7 +933,7 @@ nav placement, each section's copy, new pages and sections, and the JSON platfor
 Reads are public for published/enabled rows; writes are `system_admin` policies. Record:
 [content-and-legal.md](content-and-legal.md).
 
-### Migrations and types
+## Migrations and types
 
 | Migration | Purpose | Live |
 | :--- | :--- | :--- |

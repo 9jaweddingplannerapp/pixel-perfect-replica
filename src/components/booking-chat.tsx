@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { CalendarClock, ImagePlus, MessageSquare, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { sendLifecycleEmail } from "@/lib/lifecycle-email.functions";
 
 function MsgImage({ path }: { path: string }) {
   const { data } = useQuery({
@@ -22,6 +24,7 @@ function MsgImage({ path }: { path: string }) {
 export function BookingChat({ bookingId, prefill }: { bookingId: string; prefill?: string }) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const alertParticipants = useServerFn(sendLifecycleEmail);
   const key = ["booking-messages", bookingId];
   const [text, setText] = useState(prefill ?? "");
   const [busy, setBusy] = useState(false);
@@ -59,9 +62,25 @@ export function BookingChat({ bookingId, prefill }: { bookingId: string; prefill
       const up = await supabase.storage.from("message-images").upload(image_path, image);
       if (up.error) { setBusy(false); return toast.error(up.error.message); }
     }
-    const { error } = await supabase.from("booking_messages").insert({ booking_id: bookingId, body: text.trim(), image_path });
+    const body = text.trim();
+    const { data: created, error } = await supabase
+      .from("booking_messages")
+      .insert({ booking_id: bookingId, body, image_path })
+      .select("id")
+      .single();
     setBusy(false);
     if (error) return toast.error(error.message);
+    // Chat is answered in the app, but a message the other side never sees is a lost deal.
+    if (created?.id) {
+      void alertParticipants({
+        data: {
+          bookingId,
+          kind: "message",
+          dedupeKey: `msg-${created.id}`,
+          detail: body || "Sent a photo",
+        },
+      }).catch(() => {});
+    }
     setText("");
     qc.invalidateQueries({ queryKey: key });
   }
