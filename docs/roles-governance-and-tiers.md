@@ -158,6 +158,14 @@ by … · Extended … by … · Revoked … by …"); rows recorded before `002
 "Recorder not recorded". These columns are not client-writable — `authenticated` still holds
 SELECT only, and every write goes through a `system_admin`-gated function.
 
+The vendor (`/admin/vendors`) and planner (`/admin/planners`) desks show the same tier, so an
+admin can see at a glance who is paying and why a listing ranks first: `useVendorProTiers()` in
+`src/lib/pro-vendors.ts` reads the live Pro rows under the admin SELECT policy (a 60-second
+stale window, and the paid-tier desk invalidates it after a write) and `ProPill` prints
+"Pro · monthly / annual · until <date>" beside the status. A paid vendor whose status is not
+`approved` is labelled "paid, not in search until approved" — that is the exact distinction
+between paying and being boosted, since `pro_vendor_ids()` only counts approved vendors.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |

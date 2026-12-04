@@ -19,7 +19,7 @@ import {
   tierLabel,
   type EntitlementTier,
 } from "@/lib/entitlements";
-import { PRO_VENDOR_QUERY_KEY } from "@/lib/pro-vendors";
+import { ADMIN_PRO_QUERY_KEY, PRO_VENDOR_QUERY_KEY } from "@/lib/pro-vendors";
 
 export const Route = createFileRoute("/_authenticated/admin/entitlements")({
   component: EntitlementsDesk,
@@ -134,6 +134,7 @@ function EntitlementsDesk() {
       qc.invalidateQueries({ queryKey: ["admin-entitlements"] }),
       qc.invalidateQueries({ queryKey: ["admin-accounts"] }),
       qc.invalidateQueries({ queryKey: PRO_VENDOR_QUERY_KEY }),
+      qc.invalidateQueries({ queryKey: ADMIN_PRO_QUERY_KEY }),
       qc.invalidateQueries({ queryKey: ["vendors"] }),
       qc.invalidateQueries({ queryKey: ["admin-vendors"] }),
       qc.invalidateQueries({ queryKey: ["platform-analytics"] }),

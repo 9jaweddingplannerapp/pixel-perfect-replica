@@ -3,9 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminPage } from "@/components/admin-shell";
+import { ProPill } from "@/components/pro-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { niceDate } from "@/lib/ng";
+import { proTierFor, useVendorProTiers } from "@/lib/pro-vendors";
 import { vendorPhone, VENDOR_CONTACT_SELECT } from "@/lib/vendor-contact";
 
 export const Route = createFileRoute("/_authenticated/admin/vendors")({
@@ -51,6 +53,9 @@ function VendorDesk() {
       return data;
     },
   });
+
+  // Who is paying for Vendor Pro, so an approved vendor's boost is explained on this desk.
+  const proTiers = useVendorProTiers();
 
   const payouts = useQuery({
     queryKey: ["admin-payouts"],
@@ -119,6 +124,7 @@ function VendorDesk() {
         {vendors.data?.map((v) => {
           const payout = payoutFor(v.id);
           const off = v.status === "suspended" || v.status === "blacklisted";
+          const pro = proTierFor(proTiers.data, v.user_id);
           return (
             <div key={v.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -133,7 +139,10 @@ function VendorDesk() {
                     {v.years_experience != null && ` · ${v.years_experience} yrs`}
                   </p>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONE[v.status] ?? "bg-secondary"}`}>{v.status}</span>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {pro && <ProPill pro={pro} boosted={v.status === "approved"} />}
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONE[v.status] ?? "bg-secondary"}`}>{v.status}</span>
+                </div>
               </div>
               {off && v.status_reason && (
                 <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs">

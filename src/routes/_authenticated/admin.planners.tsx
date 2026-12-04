@@ -2,8 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminPage } from "@/components/admin-shell";
+import { ProPill } from "@/components/pro-pill";
 import { niceDate } from "@/lib/ng";
 import { PLANNER_CATEGORY } from "@/lib/planner";
+import { proTierFor, useVendorProTiers } from "@/lib/pro-vendors";
 import { vendorPhone, VENDOR_CONTACT_SELECT } from "@/lib/vendor-contact";
 
 export const Route = createFileRoute("/_authenticated/admin/planners")({
@@ -16,13 +18,15 @@ function PlannerHub() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("vendors")
-        .select(`id, business_name, status, city, state, cac_number, years_experience, planning_packages, social_links, ${VENDOR_CONTACT_SELECT}`)
+        .select(`id, user_id, business_name, status, city, state, cac_number, years_experience, planning_packages, social_links, ${VENDOR_CONTACT_SELECT}`)
         .contains("categories", [PLANNER_CATEGORY])
         .order("business_name");
       if (error) throw error;
       return data;
     },
   });
+
+  const proTiers = useVendorProTiers();
 
   const plans = useQuery({
     queryKey: ["admin-planner-plans"],
@@ -66,6 +70,7 @@ function PlannerHub() {
         {planners.data?.map((p) => {
           const clientPlans = plansFor(p.id);
           const pendingClaims = clientPlans.filter((plan) => !plan.couple_user_id);
+          const pro = proTierFor(proTiers.data, p.user_id);
           return (
             <div key={p.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -78,7 +83,10 @@ function PlannerHub() {
                     CAC {p.cac_number ?? "not provided"} · {p.years_experience ?? "?"} years · {p.status}
                   </p>
                 </div>
-                <span className="rounded-full bg-accent px-2 py-0.5 text-xs">{clientPlans.length} client plans</span>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {pro && <ProPill pro={pro} boosted={p.status === "approved"} />}
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs">{clientPlans.length} client plans</span>
+                </div>
               </div>
               {!!p.planning_packages?.length && (
                 <div className="mt-2 flex flex-wrap gap-1">

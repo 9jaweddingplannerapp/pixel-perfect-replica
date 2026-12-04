@@ -214,6 +214,14 @@ so a later address change cannot rewrite history. The desk prints the trail unde
 row and in the recent list; rows recorded before `0028` read "Recorder not recorded" because
 there is no honest way to recover who took them.
 
+**Pro is visible on the vendor desks.** `/admin/vendors` and `/admin/planners` now show the live
+Pro tier and its paid-until date on each row (`useVendorProTiers()` / `proTierFor()` in
+`src/lib/pro-vendors.ts`, reading `user_entitlements` under the admin SELECT policy, plus the
+shared `ProPill`), so an admin can see who is paying and which approved vendors are being
+boosted; a paid vendor that is not approved carries the note "paid, not in search until
+approved". The paid-tier desk invalidates that query after a write, so a new grant shows up on
+the next visit to either desk.
+
 **Pro lookup is cached.** `useVendorSearch` used to call `pro_vendor_ids()` inside every
 search; it now reads the shared `PRO_VENDOR_QUERY_KEY` query in `src/lib/pro-vendors.ts`
 (five-minute stale window), so changing a filter or typing a keyword no longer asks the
