@@ -62,7 +62,7 @@ Migration `0029` also adds `user_roles.granted_at` and three definer functions:
 
 | Function | What it does |
 | :--- | :--- |
-| `admin_list_admins()` | admin id, email, profile name, granted date |
+| `admin_list_admins()` | admin id, email, profile name, date the role was recorded |
 | `admin_grant_admin_role(_email)` | finds the existing account by email, inserts `system_admin` (an existing admin keeps their original date), returns the id |
 | `admin_revoke_admin_role(_user_id)` | deletes the role; refuses self-revocation and refuses an account that is not an admin |
 

@@ -174,7 +174,7 @@ and three definer functions:
 
 | Function | What it does |
 | :--- | :--- |
-| `admin_list_admins()` | admin id, email, profile name and granted date, oldest first |
+| `admin_list_admins()` | admin id, email, profile name and the date the role was recorded, oldest first |
 | `admin_grant_admin_role(_email)` | finds the existing account by email and inserts `system_admin`; promoting an existing admin leaves their original date alone |
 | `admin_revoke_admin_role(_user_id)` | deletes the role, refuses self-revocation and refuses an account that is not an admin |
 
@@ -182,8 +182,11 @@ and three definer functions:
 **Revoke** button with a confirmation. `user_roles` is still read-only to clients — its only
 policy is the owner read — so the role cannot be granted from the browser; the functions are
 gated on `has_role(auth.uid(), 'system_admin')` and run as the definer because they read
-`auth.users`. Rows created by the signup trigger carry the migration/creation time, and the desk
-labels the date as granted when access was given, not when the account signed up.
+`auth.users`. `granted_at` is when the role was recorded, not necessarily when access was first
+given: grants made through the desk are exact, but the administrators who already held the role
+when `0029` ran carry that migration's timestamp because their original grant date was never
+stored. The desk therefore says “on record since”, and no row is labelled with a grant date the
+database cannot prove.
 
 Vendor outreach (templates, Resend/Termii delivery and the daily caps) is documented in
 [outreach-and-communications.md](outreach-and-communications.md).

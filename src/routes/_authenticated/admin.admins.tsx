@@ -88,7 +88,7 @@ function AdminsDesk() {
           <ShieldCheck className="h-4 w-4 text-gold" /> Admin team
         </h2>
         <p className="text-xs text-muted-foreground">
-          {team.data?.length ?? 0} account{team.data?.length === 1 ? "" : "s"} with full platform access. Dates marked “before tracking” were granted before migration 0029.
+          {team.data?.length ?? 0} account{team.data?.length === 1 ? "" : "s"} with full platform access.
         </p>
         {team.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading…</p>}
         {team.error && <p className="mt-3 text-sm text-destructive">Could not load the admin team.</p>}
@@ -101,7 +101,7 @@ function AdminsDesk() {
                   {row.user_id === user?.id && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold uppercase">You</span>}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {row.full_name || "Unnamed profile"} · granted {niceDate(row.granted_at)}
+                  {row.full_name || "Unnamed profile"} · on record since {niceDate(row.granted_at)}
                 </p>
               </div>
               <Button
