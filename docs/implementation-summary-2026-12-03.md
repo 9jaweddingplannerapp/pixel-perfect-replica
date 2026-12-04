@@ -294,9 +294,10 @@ and footer update immediately; the raw JSON list below it now hides the `social.
 `src/lib/contact.ts` owns the resolution: `getPlatformSocials(values)` normalises each URL
 (bare domains accepted, `http(s)` only), drops blank or switched-off channels, and uses built-in
 fallbacks only while the settings are still loading, so a deliberately blank row is respected.
-`src/components/social-brand.tsx` renders a `BrandPill` with `BrandIcon`; the Eloity mark is a
-hand-drawn 24px SVG (gradient chat bubble with circuit traces) because Lucide has no Eloity
-icon — replacing that one component swaps in the official logo when it is available.
+`src/components/social-brand.tsx` renders a `BrandPill` with `BrandIcon`; Lucide has no Eloity
+icon, so `EloityMark` renders the brand's real app icon from `src/assets/eloity-mark.jpg`
+(512×512, saved into the project rather than hotlinked) at the same CSS size as the other
+brand icons.
 
 Vendor links are branded too: `detectSocialBrand()` in `src/lib/vendor-verification.ts` maps a
 link to Eloity, Instagram, TikTok, Facebook, X, YouTube or the plain website domain (with the
@@ -423,7 +424,7 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
   instead of the screens.
 - **The Social channels editor and the branded pills were not seen**: no admin session opened
   `/admin/content`, and the storefront pills were not looked at in a browser. The Eloity mark is
-  a hand-drawn approximation, not the supplied asset (no file was available in the workspace).
+  the real icon asset, but its 14px pill rendering was not inspected visually.
 
 Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
 claim flow, or OTP/Google sign-in; no charts under production volume.
