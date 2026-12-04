@@ -22,6 +22,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -55,6 +56,7 @@ export type Database = {
           plan_id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -104,6 +106,7 @@ export type Database = {
           updated_at: string
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           client_id?: string | null
@@ -172,6 +175,7 @@ export type Database = {
           price: number
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           created_at?: string
@@ -218,6 +222,7 @@ export type Database = {
           read_at: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           booking_id: string
@@ -260,6 +265,7 @@ export type Database = {
           sort: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           booking_id: string
@@ -320,6 +326,7 @@ export type Database = {
           vendor_note: string | null
           wedding_date: string | null
         }
+        ComputedFields: never
         Insert: {
           agreed_fee?: number | null
           amount_received?: number
@@ -390,6 +397,57 @@ export type Database = {
           },
         ]
       }
+      budget_items: {
+        Row: {
+          achieved: boolean
+          actual: number
+          category: string
+          created_at: string
+          description: string | null
+          estimated: number
+          expense_date: string | null
+          id: string
+          notes: string | null
+          paid: number
+          plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          achieved?: boolean
+          actual?: number
+          category: string
+          created_at?: string
+          description?: string | null
+          estimated?: number
+          expense_date?: string | null
+          id?: string
+          notes?: string | null
+          paid?: number
+          plan_id: string
+        }
+        Update: {
+          achieved?: boolean
+          actual?: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          estimated?: number
+          expense_date?: string | null
+          id?: string
+          notes?: string | null
+          paid?: number
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_pages: {
         Row: {
           group_name: string
@@ -404,6 +462,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           group_name?: string
           id?: string
@@ -447,6 +506,7 @@ export type Database = {
           sort: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           cta_href?: string | null
@@ -485,56 +545,6 @@ export type Database = {
           },
         ]
       }
-      budget_items: {
-        Row: {
-          achieved: boolean
-          actual: number
-          category: string
-          created_at: string
-          description: string | null
-          estimated: number
-          expense_date: string | null
-          id: string
-          notes: string | null
-          paid: number
-          plan_id: string
-        }
-        Insert: {
-          achieved?: boolean
-          actual?: number
-          category: string
-          created_at?: string
-          description?: string | null
-          estimated?: number
-          expense_date?: string | null
-          id?: string
-          notes?: string | null
-          paid?: number
-          plan_id: string
-        }
-        Update: {
-          achieved?: boolean
-          actual?: number
-          category?: string
-          created_at?: string
-          description?: string | null
-          estimated?: number
-          expense_date?: string | null
-          id?: string
-          notes?: string | null
-          paid?: number
-          plan_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "budget_items_plan_id_fkey"
-            columns: ["plan_id"]
-            isOneToOne: false
-            referencedRelation: "wedding_plans"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       external_vendor_invites: {
         Row: {
           agreed_amount: number | null
@@ -565,6 +575,7 @@ export type Database = {
           viewed_at: string | null
           wedding_date: string | null
         }
+        ComputedFields: never
         Insert: {
           agreed_amount?: number | null
           booking_id?: string | null
@@ -625,6 +636,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "external_vendor_invites_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_vendor_invites_budget_item_id_fkey"
+            columns: ["budget_item_id"]
+            isOneToOne: false
+            referencedRelation: "budget_items"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "external_vendor_invites_claimed_vendor_id_fkey"
             columns: ["claimed_vendor_id"]
             isOneToOne: false
@@ -653,6 +678,7 @@ export type Database = {
           plan_id: string
           rsvp_status: string
         }
+        ComputedFields: never
         Insert: {
           contact?: string | null
           created_at?: string
@@ -699,6 +725,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -730,6 +757,7 @@ export type Database = {
           plan_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -768,6 +796,7 @@ export type Database = {
           title: string
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           ceremony?: string
@@ -822,6 +851,31 @@ export type Database = {
           },
         ]
       }
+      platform_settings: {
+        Row: {
+          group_name: string
+          key: string
+          label: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          group_name?: string
+          key: string
+          label: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          group_name?: string
+          key?: string
+          label?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       portfolio_posts: {
         Row: {
           caption: string
@@ -831,6 +885,7 @@ export type Database = {
           images: string[]
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string
           category?: string | null
@@ -857,30 +912,6 @@ export type Database = {
           },
         ]
       }
-      platform_settings: {
-        Row: {
-          group_name: string
-          key: string
-          label: string
-          updated_at: string
-          value: Json
-        }
-        Insert: {
-          group_name?: string
-          key: string
-          label: string
-          updated_at?: string
-          value: Json
-        }
-        Update: {
-          group_name?: string
-          key?: string
-          label?: string
-          updated_at?: string
-          value?: Json
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           city: string | null
@@ -891,6 +922,7 @@ export type Database = {
           phone: string | null
           state: string | null
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           created_at?: string
@@ -918,6 +950,7 @@ export type Database = {
           plan_id: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -959,6 +992,7 @@ export type Database = {
           plan_id: string
           priority: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1002,6 +1036,7 @@ export type Database = {
           responsibilities: string | null
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           contact?: string | null
           created_at?: string
@@ -1052,6 +1087,7 @@ export type Database = {
           tier: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           created_at?: string
@@ -1098,6 +1134,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1117,6 +1154,7 @@ export type Database = {
           name: string
           sort: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           id?: number
@@ -1137,6 +1175,7 @@ export type Database = {
           updated_at: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           phone?: string | null
           updated_at?: string
@@ -1165,6 +1204,7 @@ export type Database = {
           updated_at: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -1202,6 +1242,7 @@ export type Database = {
           vendor_id: string
           vendor_reply: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           client_id: string
@@ -1253,6 +1294,7 @@ export type Database = {
           price: string | null
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1289,6 +1331,7 @@ export type Database = {
           reason: string | null
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -1337,6 +1380,7 @@ export type Database = {
           user_id: string
           years_experience: number | null
         }
+        ComputedFields: never
         Insert: {
           auto_approval_at?: string | null
           business_name: string
@@ -1411,6 +1455,7 @@ export type Database = {
           wedding_date: string | null
           wedding_type: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           city?: string | null
@@ -1478,6 +1523,7 @@ export type Database = {
           date: string | null
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           date?: string | null
           vendor_id?: string | null
@@ -1501,11 +1547,11 @@ export type Database = {
       activate_vendor_workspace: {
         Args: {
           _business_name: string
-          _category?: string | null
-          _planner?: boolean | null
-          _city?: string | null
-          _state?: string | null
-          _phone?: string | null
+          _category?: string
+          _city?: string
+          _phone?: string
+          _planner?: boolean
+          _state?: string
         }
         Returns: Json
       }
@@ -1514,25 +1560,25 @@ export type Database = {
         Returns: number
       }
       admin_extend_entitlement: {
-        Args: { _id: string; _months?: number | null }
+        Args: { _id: string; _months?: number }
         Returns: string
       }
       admin_find_accounts: {
         Args: { _q: string }
         Returns: {
-          user_id: string
+          active_tiers: string[]
           email: string
           full_name: string
-          active_tiers: string[]
+          user_id: string
         }[]
       }
       admin_grant_entitlement: {
         Args: {
-          _user: string
+          _amount?: number
+          _months?: number
+          _reference?: string
           _tier: string
-          _amount?: number | null
-          _reference?: string | null
-          _months?: number | null
+          _user: string
         }
         Returns: string
       }
@@ -1544,22 +1590,26 @@ export type Database = {
       claim_plan: { Args: { _code: string }; Returns: string }
       convert_external_invite_to_booking: {
         Args: {
+          _agreed_amount?: number
           _invite: string
-          _service?: string | null
-          _agreed_amount?: number | null
-          _requested_at?: string | null
-          _service_method?: string | null
-          _notes?: string | null
+          _notes?: string
+          _requested_at?: string
+          _service?: string
+          _service_method?: string
         }
         Returns: Json
       }
       create_plan_handoff: { Args: { _plan: string }; Returns: Json }
       decline_external_invite: { Args: { _token: string }; Returns: Json }
       get_external_invite: { Args: { _token: string }; Returns: Json }
-      get_platform_analytics: { Args: never; Returns: Json }
-      has_active_entitlement: { Args: { _user: string; _tier: string }; Returns: boolean }
-      has_vendor_pro: { Args: { _user: string }; Returns: boolean }
-      pro_vendor_ids: { Args: never; Returns: string[] }
+      get_platform_analytics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      has_active_entitlement: {
+        Args: { _tier: string; _user: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1567,9 +1617,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_vendor_pro: { Args: { _user: string }; Returns: boolean }
       is_booking_participant: { Args: { _booking: string }; Returns: boolean }
       is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
-      lagos_day_start: { Args: never; Returns: string }
+      lagos_day_start: { Args: Record<PropertyKey, never>; Returns: string }
       mark_external_invite_viewed: { Args: { _token: string }; Returns: Json }
       my_usage_today: { Args: { _plan: string }; Returns: Json }
       notify: {
@@ -1595,6 +1646,7 @@ export type Database = {
       }
       owns_plan: { Args: { _plan: string }; Returns: boolean }
       plan_handoff_preview: { Args: { _code: string }; Returns: Json }
+      pro_vendor_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       seed_booking_milestones: { Args: { _booking: string }; Returns: number }
     }
     Enums: {

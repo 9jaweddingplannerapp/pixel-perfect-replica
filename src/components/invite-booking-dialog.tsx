@@ -56,10 +56,10 @@ export function ConvertInviteDialog({
     const { data, error } = await supabase.rpc("convert_external_invite_to_booking", {
       _invite: invite.id,
       _service: form.service,
-      _agreed_amount: form.amount === "" ? null : Number(form.amount),
-      _requested_at: form.when ? new Date(form.when).toISOString() : null,
       _service_method: form.method,
-      _notes: form.notes || null,
+      ...(form.amount !== "" ? { _agreed_amount: Number(form.amount) } : {}),
+      ...(form.when ? { _requested_at: new Date(form.when).toISOString() } : {}),
+      ...(form.notes ? { _notes: form.notes } : {}),
     });
     setBusy(false);
     if (error) return toast.error(error.message);
