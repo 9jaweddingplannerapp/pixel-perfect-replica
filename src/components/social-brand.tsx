@@ -3,6 +3,9 @@ import { cn } from "@/lib/utils";
 import { brandTone, type SocialBrandKey } from "@/lib/vendor-verification";
 import eloityMark from "@/assets/eloity-mark.jpg";
 
+/** One size for every brand mark, so the logo and the Lucide icons line up at 20px. */
+const ICON_SIZE = "h-5 w-5";
+
 /**
  * Eloity's real app icon: the 512×512 asset saved at `src/assets/eloity-mark.jpg` (from the
  * brand's own Play Store listing, the same mark as the supplied logo). It renders at the same
@@ -19,7 +22,7 @@ export function EloityMark({ className }: { className?: string }) {
       height={512}
       loading="lazy"
       decoding="async"
-      className={cn("h-3.5 w-3.5 shrink-0 rounded-[3px] object-contain", className)}
+      className={cn(ICON_SIZE, "shrink-0 rounded-[4px] object-contain", className)}
     />
   );
 }
@@ -34,9 +37,9 @@ const ICONS = {
 } as const;
 
 export function BrandIcon({ brand, className }: { brand: SocialBrandKey; className?: string }) {
-  if (brand === "eloity") return <EloityMark className={cn("h-3.5 w-3.5", className)} />;
+  if (brand === "eloity") return <EloityMark className={cn(ICON_SIZE, className)} />;
   const Icon = ICONS[brand] ?? Globe;
-  return <Icon className={cn("h-3.5 w-3.5", className)} />;
+  return <Icon className={cn(ICON_SIZE, "shrink-0", className)} strokeWidth={1.8} />;
 }
 
 /**
@@ -55,7 +58,7 @@ export function BrandPill({
   className?: string;
 }) {
   const classes = cn(
-    "inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:brightness-110",
+    "inline-flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium leading-tight transition hover:brightness-110",
     brandTone(network),
     className,
   );

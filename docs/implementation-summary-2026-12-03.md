@@ -296,8 +296,9 @@ and footer update immediately; the raw JSON list below it now hides the `social.
 fallbacks only while the settings are still loading, so a deliberately blank row is respected.
 `src/components/social-brand.tsx` renders a `BrandPill` with `BrandIcon`; Lucide has no Eloity
 icon, so `EloityMark` renders the brand's real app icon from `src/assets/eloity-mark.jpg`
-(512×512, saved into the project rather than hotlinked) at the same CSS size as the other
-brand icons.
+(512×512, saved into the project rather than hotlinked). Every brand mark renders at the same
+20px (`ICON_SIZE`), so the detailed logo stays legible and still lines up with the Lucide
+icons; pills use 13px labels with tighter padding to keep the wider icons balanced.
 
 Vendor links are branded too: `detectSocialBrand()` in `src/lib/vendor-verification.ts` maps a
 link to Eloity, Instagram, TikTok, Facebook, X, YouTube or the plain website domain (with the
