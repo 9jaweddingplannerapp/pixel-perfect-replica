@@ -111,7 +111,60 @@ export function previewValues(): TemplateValues {
   };
 }
 
+/** Sample values for the invitation preview at `/admin/admins`. */
+export function adminInvitePreviewValues(): TemplateValues {
+  return {
+    inviter_name: "Adaeze Okafor",
+    invite_url: "https://9jaweddingplanner.com/admin-invite/adm_preview0000000000000000000000000000",
+    expires_in: "7 days",
+  };
+}
+
 /** SMS is billed per segment; the desk warns before an admin saves something expensive. */
 export function smsSegments(text: string): number {
   return Math.max(1, Math.ceil(text.length / 160));
+}
+
+/* ----------------------------------------------------------------------------------------
+ * Administrator invitations (`0032`). A fixed template, not a platform setting: the wording
+ * is a security message (one use, email-pinned, expiring) and should not drift per tenant.
+ * -------------------------------------------------------------------------------------- */
+
+export const ADMIN_INVITE_PLACEHOLDERS = ["inviter_name", "invite_url", "expires_in"] as const;
+
+export const DEFAULT_ADMIN_INVITE_SUBJECT =
+  "You have been invited as a Platform Administrator — 9Ja Wedding Planner";
+
+export const DEFAULT_ADMIN_INVITE_BODY = `Hello,
+
+{{inviter_name}} has invited you to join the platform administrator team at 9Ja Wedding Planner.
+
+Create your password and activate your access here:
+{{invite_url}}
+
+This link can only be used once and expires in {{expires_in}}. It is tied to the email address that received it, so please do not forward it.
+
+If you were not expecting this message, you can ignore it — no account is created until the link is opened and a password is set.
+
+Welcome aboard,
+9Ja Wedding Planner`;
+
+/** The gold-and-emerald chrome, with an invitation heading instead of the vendor brief. */
+export function adminInviteHtml(body: string, values: TemplateValues): string {
+  const paragraphs = renderTemplate(body, values)
+    .split(/\n{2,}/)
+    .map((block) => `<p style="margin:0 0 14px;line-height:1.55">${escapeHtml(block).replace(/\n/g, "<br />")}</p>`)
+    .join("");
+  return `<!doctype html><html><body style="margin:0;background:#f6f3ec;font-family:Georgia,'Times New Roman',serif;color:#14261f">
+<div style="max-width:560px;margin:0 auto;padding:28px 22px">
+  <p style="font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#a8862c;margin:0 0 6px">9Ja Wedding Planner</p>
+  <h1 style="font-size:22px;margin:0 0 18px;color:#0f5132">Platform administrator invitation</h1>
+  <div style="background:#ffffff;border:1px solid #e4ddcc;border-radius:14px;padding:20px;font-size:15px">${paragraphs}</div>
+  <p style="margin:18px 0 0;font-size:12px;color:#6b6b63">For your security this link works once, only for the invited email address, and expires automatically. The platform team will never ask for your password by email.</p>
+</div></body></html>`;
+}
+
+/** The plain-text alternative, so the message is readable without HTML. */
+export function adminInviteText(body: string, values: TemplateValues): string {
+  return renderTemplate(body, values);
 }

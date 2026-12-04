@@ -1644,6 +1644,9 @@ export type Database = {
         }
         Returns: string
       }
+      accept_admin_invitation: { Args: { _token: string }; Returns: Json }
+      admin_create_invitation: { Args: { _email: string }; Returns: Json }
+      admin_invitation_email: { Args: { _id: string }; Returns: Json }
       admin_list_admins: {
         Args: never
         Returns: {
@@ -1654,6 +1657,24 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_list_invitations: {
+        Args: never
+        Returns: {
+          accepted_at: string | null
+          accepted_by: string | null
+          accepted_email: string
+          email: string
+          expires_at: string
+          id: string
+          invite_token: string
+          invited_at: string
+          invited_by: string
+          inviter_name: string
+          status: string
+        }[]
+      }
+      admin_revoke_invitation: { Args: { _id: string }; Returns: boolean }
+      get_admin_invitation_preview: { Args: { _token: string }; Returns: Json }
       admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
       admin_revoke_admin_role: { Args: { _user_id: string }; Returns: boolean }
       admin_revoke_entitlement: { Args: { _id: string }; Returns: boolean }

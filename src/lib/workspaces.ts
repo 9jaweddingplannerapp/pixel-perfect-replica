@@ -7,7 +7,7 @@ export const WORKSPACE_LABEL: Record<Workspace, string> = {
   admin: "Administrator",
 };
 
-/** The landing route for each personal workspace; admin is separate and never a default. */
+/** The landing route for each personal workspace; `admin` is only a stored invitation preference. */
 export const WORKSPACE_HOME: Record<"couple" | "vendor", "/plans" | "/vendor"> = {
   couple: "/plans",
   vendor: "/vendor",
@@ -27,7 +27,9 @@ export function workspaceForPath(pathname: string): Workspace {
 export function landingPath(
   roles: readonly string[],
   defaultWorkspace: string | null | undefined,
-): "/plans" | "/vendor" {
+): "/plans" | "/vendor" | "/admin" {
+  // Set by `accept_admin_invitation`; the role check stops a stale preference dead-ending.
+  if (defaultWorkspace === "admin" && roles.includes("system_admin")) return "/admin";
   if (defaultWorkspace === "vendor" && roles.includes("vendor")) return "/vendor";
   return "/plans";
 }

@@ -225,6 +225,13 @@
       "when": 1797072000000,
       "tag": "0031_platform_social_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797158400000,
+      "tag": "0032_admin_invitations",
+      "breakpoints": true
     }
   ]
 }

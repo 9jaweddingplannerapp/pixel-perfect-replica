@@ -21,6 +21,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
+import { Route as AdminInviteTokenRouteImport } from './routes/admin-invite.$token'
 import { Route as ClaimCodeRouteImport } from './routes/claim.$code'
 import { Route as InvitesTokenRouteImport } from './routes/invites.$token'
 import { Route as LegalIndexRouteImport } from './routes/legal.index'
@@ -118,6 +119,11 @@ const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
   id: '/vendor',
   path: '/vendor',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AdminInviteTokenRoute = AdminInviteTokenRouteImport.update({
+  id: '/admin-invite/$token',
+  path: '/admin-invite/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ClaimCodeRoute = ClaimCodeRouteImport.update({
   id: '/claim/$code',
@@ -346,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRoute
   '/vendor': typeof AuthenticatedVendorRoute
+  '/admin-invite/$token': typeof AdminInviteTokenRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
   '/legal/$slug': typeof LegalSlugRoute
@@ -396,6 +403,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/vendor': typeof AuthenticatedVendorRoute
+  '/admin-invite/$token': typeof AdminInviteTokenRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
   '/legal/$slug': typeof LegalSlugRoute
@@ -448,6 +456,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
+  '/admin-invite/$token': typeof AdminInviteTokenRoute
   '/claim/$code': typeof ClaimCodeRoute
   '/invites/$token': typeof InvitesTokenRoute
   '/legal/$slug': typeof LegalSlugRoute
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/settings'
     | '/vendor'
+    | '/admin-invite/$token'
     | '/claim/$code'
     | '/invites/$token'
     | '/legal/$slug'
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/vendor'
+    | '/admin-invite/$token'
     | '/claim/$code'
     | '/invites/$token'
     | '/legal/$slug'
@@ -602,6 +613,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/settings'
     | '/_authenticated/vendor'
+    | '/admin-invite/$token'
     | '/claim/$code'
     | '/invites/$token'
     | '/legal/$slug'
@@ -652,6 +664,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  AdminInviteTokenRoute: typeof AdminInviteTokenRoute
   ClaimCodeRoute: typeof ClaimCodeRoute
   InvitesTokenRoute: typeof InvitesTokenRoute
   LegalSlugRoute: typeof LegalSlugRoute
@@ -750,6 +763,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/vendor'
       preLoaderRoute: typeof AuthenticatedVendorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/admin-invite/$token': {
+      id: '/admin-invite/$token'
+      path: '/admin-invite/$token'
+      fullPath: '/admin-invite/$token'
+      preLoaderRoute: typeof AdminInviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/claim/$code': {
       id: '/claim/$code'
@@ -1125,6 +1145,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  AdminInviteTokenRoute: AdminInviteTokenRoute,
   ClaimCodeRoute: ClaimCodeRoute,
   InvitesTokenRoute: InvitesTokenRoute,
   LegalSlugRoute: LegalSlugRoute,

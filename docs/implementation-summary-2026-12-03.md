@@ -234,7 +234,7 @@ did, and no other client path changes a vendor's status.
 
 The `0025` and `0026` migrations were applied to the live project. Sent in parallel they
 collide on the same migration timestamp (`schema_migrations_pkey`), so they must be applied one
-at a time; `0027` through `0031` were applied one at a time too.
+at a time; `0027` through `0032` were applied one at a time too.
 
 ## 22. Hero CTA, admin money, admin team and vendor outreach (`0027`–`0029`)
 
@@ -306,6 +306,39 @@ same tailwind tone), and the public storefront prints those pills instead of und
 Registration and the vendor Profile tab now lead with Eloity in their placeholder and helper
 copy, alongside the existing 40-second verification sentence.
 
+## 24. Administrator invitations (`0032`)
+
+`admin_grant_admin_role` could only promote an account that already existed, so a new moderator
+had to sign up as a couple or vendor first. `0032` adds `admin_invitations`: a pending row with
+a 32-character `adm_…` token, a 7-day expiry and the inviter's id. RLS is on with **no policies**,
+so the table is unreachable from the browser at all; every path is a definer function gated on
+`has_role(auth.uid(), 'system_admin')`.
+
+When the desk's email lookup finds no account, the grant call fails with "No account uses the
+email" and the form offers an invitation instead. `admin_create_invitation` refuses an existing
+account (promote it), cancels any previous pending row for that address so only one link is live,
+and returns the token. The desk immediately calls `sendAdminInviteEmail`, which takes the
+invitation **id** and reads recipient, token and expiry back through `admin_invitation_email` —
+the Resend key can never be pointed at an arbitrary address. Without `RESEND_API_KEY` the row
+still exists and the function returns `configured: false` with the setup link, so the desk can
+copy it for WhatsApp or Slack.
+
+The public page is `/admin-invite/$token`. `get_admin_invitation_preview` returns the invited
+address and inviter name (never ids) or a plain reason the link is dead. A signed-out visitor
+with a matching email sets a name and password through `supabase.auth.signUp`; if the project
+requires email confirmation, the account is created but the claim waits until the same link is
+opened while signed in. `accept_admin_invitation(_token)` derives the account from `auth.uid()`
+— it deliberately does **not** accept a client-supplied user id — requires `auth.users.email` to
+equal the invited address, marks the row accepted, inserts `system_admin` with
+`granted_before_tracking = false` and sets `profiles.default_workspace = 'admin'`. The page then
+full-loads `/admin`, so `useAuth` sees the new role before the guard runs.
+
+The desk gained a **Pending invitations** section: expiry countdown, inviter, Resend email,
+Copy link and Revoke, with accepted/revoked rows kept as the audit trail. `landingPath()` now
+returns `/admin` for a stored `admin` workspace, but only while the account holds `system_admin`;
+`0032` widens the `profiles_default_workspace_check` constraint to `couple | vendor | admin`
+(`admin` is written only by the acceptance function).
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -318,6 +351,7 @@ copy, alongside the existing 40-second verification sentence.
 | `0029_admin_outreach.sql` | `user_roles.granted_at`, admin role functions, `client_outreach_logs` + caps + `outreach_quota`/`log_outreach`, seeded RFP templates | applied |
 | `0030_admin_grant_tracking.sql` | `user_roles.granted_before_tracking`, backfilled for pre-tracking admin grants, `admin_list_admins` returning the flag | applied |
 | `0031_platform_social_settings.sql` | `social.*` URLs and show/hide flags under `group_name = 'Social'` | applied |
+| `0032_admin_invitations.sql` | `admin_invitations`, create/list/revoke/email/preview/accept definer functions, `admin` landing workspace | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
@@ -364,6 +398,13 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
   social tests: URL normalisation, blank/disabled omission, loading fallbacks, brand detection),
   `npx drizzle-kit check` clean with 31 migrations. Live read-back: all 12 `Social` rows with the
   seeded URLs, the blank X/YouTube URLs and their `enabled` flags.
+- Section 24: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 147/147 (11 new
+  invitation tests: token shape, setup URL, preview parsing, masking, expiry labels, template
+  rendering), `npx drizzle-kit check` clean with 32 migrations. Rolled-back SQL test with admin
+  claims: create → list showed the pending row → anonymous preview returned the address →
+  accepting as a mismatched account was refused with "This invitation is for …" → revoke made
+  the preview say revoked. The transaction was rolled back (`admin_invitations` 0 rows, admins
+  still 2), and the live catalog showed all six functions, RLS on and the widened workspace check.
 - Section 22, grant tracking (`0030`): both live `system_admin` rows came back flagged
   `granted_before_tracking = true`; in a rolled-back transaction a fresh grant to a client was
   `false` while re-granting an existing pre-tracking admin left theirs `true`.
@@ -425,7 +466,12 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
   instead of the screens.
 - **The Social channels editor and the branded pills were not seen**: no admin session opened
   `/admin/content`, and the storefront pills were not looked at in a browser. The Eloity mark is
-  the real icon asset, but its 14px pill rendering was not inspected visually.
+  the real icon asset, but its 20px pill rendering was not inspected visually.
+- **No invitation was sent or claimed end to end**: `RESEND_API_KEY` is not set on this
+  deployment, so delivery falls back to the copyable link, and no real signup/password form was
+  submitted (no browser, and creating a test account would leave a real user behind). The accept
+  path was only exercised by the rolled-back mismatch check; a genuine first-time claim, the
+  confirmation-required branch and the desk's copy/resend buttons were not clicked.
 
 Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
 claim flow, or OTP/Google sign-in; no charts under production volume.
