@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Check, Copy, Mail, MessageCircle, Send, Smartphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { selectClass } from "./vendor-filters";
 import { validateInvite } from "@/lib/external-invites";
 import { inviteUrl, newInviteToken, rfpPitch, smsAlert, smsLink, whatsappLink } from "@/lib/invite-links";
+import { dispatchVendorAlert, sendVendorRfpEmail, type DeliveryResult } from "@/lib/outreach.functions";
 import { niceDate } from "@/lib/ng";
 import type { ExternalVendor } from "@/lib/external-directory";
 
@@ -26,12 +28,13 @@ type MailboxPlan = {
 
 type Dispatch = { token: string; link: string; pitch: string; whatsapp: string; sms: string };
 
-type Channel = "whatsapp" | "sms" | "link";
+type Channel = "whatsapp" | "sms" | "link" | "email";
 
 const CHANNEL_LABEL: Record<Channel, string> = {
   whatsapp: "WhatsApp",
   sms: "SMS",
   link: "Copied link",
+  email: "Email",
 };
 
 // Slide-out mailbox drawer for an external (not registered) vendor recommendation.
@@ -57,6 +60,11 @@ export function ExternalVendorMailbox({
   const [busy, setBusy] = useState(false);
   const [dispatch, setDispatch] = useState<Dispatch | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
+  const sendEmail = useServerFn(sendVendorRfpEmail);
+  const dispatchAlert = useServerFn(dispatchVendorAlert);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailResult, setEmailResult] = useState<DeliveryResult | null>(null);
+  const [alertResults, setAlertResults] = useState<DeliveryResult[]>([]);
   const locationText = [plan?.venue, plan?.city, plan?.state].filter(Boolean).join(", ");
   const [form, setForm] = useState({
     couple_names: plan?.couple_names ?? "",
@@ -125,8 +133,45 @@ export function ExternalVendorMailbox({
       sms: smsLink(vendor.phone, smsAlert(details)),
     });
     setChannels([]);
+    setEmailResult(null);
+    setAlertResults([]);
     toast.success(`Request saved for ${vendor.name}. Send the RFP link now.`);
     qc.invalidateQueries({ queryKey: ["external-invites", planId] });
+    // Automatic gateway attempt. If Termii is not configured this resolves with
+    // `configured: false` and the one-tap WhatsApp / SMS buttons stay in charge.
+    void attemptGatewayAlert(token);
+  }
+
+  async function attemptGatewayAlert(token: string) {
+    try {
+      const results = await dispatchAlert({ data: { token, channels: ["sms", "whatsapp"] } });
+      setAlertResults(results);
+      const sent = results.filter((r) => r.ok);
+      if (sent.length) toast.success(`Gateway alert sent: ${sent.map((r) => CHANNEL_LABEL[r.channel]).join(", ")}`);
+    } catch (error) {
+      const message = String((error as Error)?.message ?? error);
+      setAlertResults([{ channel: "sms", ok: false, configured: true, message, remaining: null }]);
+    }
+  }
+
+  async function emailBrief() {
+    if (!dispatch) return;
+    setEmailBusy(true);
+    try {
+      const result = await sendEmail({ data: { token: dispatch.token } });
+      setEmailResult(result);
+      if (result.ok) {
+        setChannels((prev) => Array.from(new Set([...prev, "email" as Channel])));
+        toast.success(result.message);
+      } else {
+        toast.error(result.message);
+      }
+    } catch (error) {
+      const message = String((error as Error)?.message ?? error);
+      setEmailResult({ channel: "email", ok: false, configured: true, message, remaining: null });
+      toast.error(message);
+    }
+    setEmailBusy(false);
   }
 
   async function record(channel: Channel) {
@@ -193,6 +238,9 @@ export function ExternalVendorMailbox({
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2">
+              <Button type="button" className="sm:col-span-2" onClick={emailBrief} disabled={emailBusy || !vendor.email}>
+                <Mail className="h-4 w-4" /> {emailBusy ? "Emailing the brief…" : `Email the brief to ${vendor.name.split(" ")[0]}`}
+              </Button>
               <Button type="button" onClick={() => sendOn("whatsapp")}>
                 <MessageCircle className="h-4 w-4" /> WhatsApp {vendor.name.split(" ")[0]}
               </Button>
@@ -200,6 +248,19 @@ export function ExternalVendorMailbox({
                 <Smartphone className="h-4 w-4" /> Send by SMS
               </Button>
             </div>
+
+            {emailResult && (
+              <p className={`text-xs ${emailResult.ok ? "text-primary" : "text-muted-foreground"}`}>{emailResult.message}</p>
+            )}
+            {alertResults.length > 0 && (
+              <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+                {alertResults.map((r) => (
+                  <li key={r.channel}>
+                    <span className="font-semibold capitalize text-foreground">{r.channel}:</span> {r.message}
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <div className="rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
               <p className="font-semibold text-foreground">Message preview</p>
@@ -218,8 +279,9 @@ export function ExternalVendorMailbox({
             )}
 
             <p className="text-xs text-muted-foreground">
-              Email delivery is not connected on this deployment — WhatsApp and SMS reach Nigerian artisans faster. Every
-              open, claim and decline is tracked on the dispatch list.
+              Email, WhatsApp and SMS all carry the same deal link. Sends are counted against your daily allowance (5 emails and
+              10 SMS by default, resetting at Lagos midnight); when a gateway is not funded the one-tap buttons above still work and
+              nothing is lost. Every open, claim and decline is tracked on the dispatch list.
             </p>
             <Button type="button" variant="ghost" className="w-full" onClick={() => setDispatch(null)}>
               Send another request

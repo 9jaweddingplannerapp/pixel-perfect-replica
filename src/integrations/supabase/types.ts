@@ -545,6 +545,61 @@ export type Database = {
           },
         ]
       }
+      client_outreach_logs: {
+        Row: {
+          channel: string
+          client_id: string
+          created_at: string
+          detail: string | null
+          id: string
+          invite_id: string | null
+          plan_id: string | null
+          provider: string | null
+          recipient: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          client_id: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          invite_id?: string | null
+          plan_id?: string | null
+          provider?: string | null
+          recipient: string
+          status?: string
+        }
+        Update: {
+          channel?: string
+          client_id?: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          invite_id?: string | null
+          plan_id?: string | null
+          provider?: string | null
+          recipient?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_outreach_logs_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "external_vendor_invites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_outreach_logs_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       external_vendor_invites: {
         Row: {
           agreed_amount: number | null
@@ -1130,17 +1185,20 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          granted_at: string
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          granted_at?: string
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
+          granted_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
@@ -1572,6 +1630,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_grant_admin_role: { Args: { _email: string }; Returns: string }
       admin_grant_entitlement: {
         Args: {
           _amount?: number
@@ -1582,7 +1641,17 @@ export type Database = {
         }
         Returns: string
       }
+      admin_list_admins: {
+        Args: never
+        Returns: {
+          email: string
+          full_name: string
+          granted_at: string
+          user_id: string
+        }[]
+      }
       admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
+      admin_revoke_admin_role: { Args: { _user_id: string }; Returns: boolean }
       admin_revoke_entitlement: { Args: { _id: string }; Returns: boolean }
       approve_verified_vendor: { Args: { _vendor: string }; Returns: string }
       booking_plan: { Args: { _booking: string }; Returns: string }
@@ -1618,6 +1687,22 @@ export type Database = {
         Returns: boolean
       }
       has_vendor_pro: { Args: { _user: string }; Returns: boolean }
+      log_outreach: {
+        Args: {
+          _channel: string
+          _detail?: string | null
+          _invite?: string | null
+          _plan?: string | null
+          _provider?: string | null
+          _recipient: string
+          _status?: string
+        }
+        Returns: number
+      }
+      outreach_quota: {
+        Args: { _channel: string }
+        Returns: { cap: number; remaining: number; used: number }[]
+      }
       is_booking_participant: { Args: { _booking: string }; Returns: boolean }
       is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
       lagos_day_start: { Args: Record<PropertyKey, never>; Returns: string }

@@ -234,7 +234,46 @@ did, and no other client path changes a vendor's status.
 
 The `0025` and `0026` migrations were applied to the live project. Sent in parallel they
 collide on the same migration timestamp (`schema_migrations_pkey`), so they must be applied one
-at a time; `0027` and `0028` were applied one at a time too.
+at a time; `0027`, `0028` and `0029` were applied one at a time too.
+
+## 22. Hero CTA, admin money, admin team and vendor outreach (`0027`–`0029`)
+
+**Hero CTA.** The secondary hero button used `variant="outline"`, whose solid `bg-background`
+combined with `text-primary-foreground` to render white on white over the emerald gradient. It
+now uses the translucent `ivory` variant with `border-primary-foreground/40`, so the border and
+text are legible. The pair is “Plan My Wedding” (`/register/couple`, still editable as content)
+and “Join as a Vendor” (`/register/vendor`).
+
+**Money has a name (`0028`).** Every grant, extension and revocation stamps the acting
+administrator (`recorded_by` / `extended_by` / `revoked_by`, with email snapshots and
+timestamps) from `auth.uid()` inside the `system_admin`-gated functions, and the ledger prints
+the trail. Rows written before `0028` read “Recorder not recorded”.
+
+**Pro is visible to admins.** `/admin/vendors` and `/admin/planners` read the live Pro rows and
+show the tier and paid-until date, marking a paid vendor that is not approved as “paid, not in
+search until approved” — the difference between paying and being boosted.
+
+**Administrators without migrations (`0029`).** `user_roles.granted_at` plus
+`admin_list_admins`, `admin_grant_admin_role(_email)` and `admin_revoke_admin_role(_user_id)`
+let `/admin/admins` promote an existing account by email and revoke access. The functions are
+definer, gated on `system_admin`, and refuse self-revocation; `user_roles` keeps its owner-read
+policy only.
+
+**Vendor outreach (`0029`).** The mailbox can now deliver the RFP itself. Email goes through
+Resend and SMS through Termii's DND route from two server functions
+(`src/lib/outreach.functions.ts`); the subject, body and SMS are stored in `platform_settings`
+and edited at `/admin/communications`, with live `{{placeholder}}` previews and an SMS segment
+count. Every attempt is written to `client_outreach_logs` by `log_outreach()`, and
+`outreach_quota()` counts only `sent` rows since Lagos midnight against
+`max_external_emails_per_day` (5) and `max_external_sms_per_day` (10). A missing Resend/Termii
+key is not an error: the functions return `configured: false` and the drawer keeps the one-tap
+WhatsApp and SMS fallback, so an unfunded gateway never loses a lead. See
+[outreach-and-communications.md](outreach-and-communications.md).
+
+**Card actions.** The external card still opens the mailbox rather than firing a message
+directly: the deal link only exists after the brief is saved, so both the email and the WhatsApp
+message need that step first. The mailbox itself carries the email button plus the WhatsApp and
+SMS one-tap actions, and attempts the Termii SMS/WhatsApp alert automatically on save.
 
 ## Migrations and types
 
@@ -245,6 +284,7 @@ at a time; `0027` and `0028` were applied one at a time too.
 | `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`/`has_vendor_pro`, limit bypasses, 20-image Pro portfolio, `pro_vendor_ids()` | applied |
 | `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
 | `0028_entitlement_audit.sql` | acting-admin columns on `user_entitlements` (recorder, extender, revoker with email snapshots and timestamps) and the three write functions restamped | applied |
+| `0029_admin_outreach.sql` | `user_roles.granted_at`, admin role functions, `client_outreach_logs` + caps + `outreach_quota`/`log_outreach`, seeded RFP templates | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
@@ -285,7 +325,15 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
 - Section 21, registration probes: `/register` → 200, `/register/planner` → 307 to
   `/register/vendor?category=Event+Planner`, that URL → 200.
 - Section 22: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 116/116,
-  `npx drizzle-kit check` → clean with 27 migrations (28 with `0028`).
+  `npx drizzle-kit check` → clean with 27 migrations (28 with `0028`, 29 with `0029`).
+- Section 22 outreach (`0029`): `npm run build` → 0, `npx tsc --noEmit` → 0,
+  `npx vitest run` → 128/128 (12 new template tests), `npx drizzle-kit check` → clean with 29
+  migrations. Live: the six new functions, the two SELECT-only policies on
+  `client_outreach_logs`, and the four seeded settings (caps as JSON numbers, email template as
+  an object, SMS template as a string) all read back. A rolled-back transaction as an admin
+  showed self-revocation refused, a granted role carrying `granted_at`, a revocation succeeding;
+  as a client it logged one email and `outreach_quota('email')` reported `used 1 / cap 5 /
+  remaining 4`, with `leaked_logs` 0 and the admin count unchanged afterwards.
 - Section 22, audit (`0028`): the eight new columns are live; a rolled-back `system_admin`
   transaction granted, extended and revoked a `vendor_pro_monthly` and each step carried the
   acting admin (`recorded_by`, `extended_by` and `revoked_by` all the same id and
@@ -325,7 +373,15 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
   the live schema, but no vendor was suspended in a signed-in session.
 - **Paid tiers were not purchased or granted**: no `user_entitlements` row exists, so the
   pricing panel was never seen in its “Active” state and the Pro sort/badge was never seen
-  with a Pro vendor present.
+  with a Pro vendor present. The admin Pro pill therefore has not been seen rendered either.
+- **The hero fix was not looked at**: the button change is a class/variant swap and the build
+  passes, but no browser was opened to confirm the contrast on the emerald gradient.
+- **No email or SMS was actually sent**: `RESEND_API_KEY` and the Termii keys are not set in
+  `.env`, so the server functions were exercised only for their unconfigured branch and the
+  database-side quota/logging was tested through SQL, not through a delivery.
+- **`/admin/admins` and `/admin/communications` were not clicked through**: both need a
+  signed-in `system_admin`, and the role and quota functions were verified by rolled-back SQL
+  instead of the screens.
 
 Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
 claim flow, or OTP/Google sign-in; no charts under production volume.

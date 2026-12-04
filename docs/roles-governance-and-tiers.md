@@ -166,6 +166,28 @@ stale window, and the paid-tier desk invalidates it after a write) and `ProPill`
 `approved` is labelled "paid, not in search until approved" — that is the exact distinction
 between paying and being boosted, since `pro_vendor_ids()` only counts approved vendors.
 
+## 4. Administrator access (`0029`)
+
+`system_admin` is the only role that can moderate vendors, record payments or edit the platform,
+and it used to be grantable only by hand in SQL. Migration `0029` adds `user_roles.granted_at`
+and three definer functions:
+
+| Function | What it does |
+| :--- | :--- |
+| `admin_list_admins()` | admin id, email, profile name and granted date, oldest first |
+| `admin_grant_admin_role(_email)` | finds the existing account by email and inserts `system_admin`; promoting an existing admin leaves their original date alone |
+| `admin_revoke_admin_role(_user_id)` | deletes the role, refuses self-revocation and refuses an account that is not an admin |
+
+`/admin/admins` is the only UI: a list, an email field with a **Grant admin access** button and a
+**Revoke** button with a confirmation. `user_roles` is still read-only to clients — its only
+policy is the owner read — so the role cannot be granted from the browser; the functions are
+gated on `has_role(auth.uid(), 'system_admin')` and run as the definer because they read
+`auth.users`. Rows created by the signup trigger carry the migration/creation time, and the desk
+labels the date as granted when access was given, not when the account signed up.
+
+Vendor outreach (templates, Resend/Termii delivery and the daily caps) is documented in
+[outreach-and-communications.md](outreach-and-communications.md).
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -174,10 +196,12 @@ between paying and being boosted, since `pro_vendor_ids()` only counts approved 
 | `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`, `has_vendor_pro`, limit bypasses, `portfolio_images_limit`, `pro_vendor_ids` | applied |
 | `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
 | `0028_entitlement_audit.sql` | acting-admin columns (`recorded_by` / `extended_by` / `revoked_by` with email snapshots and timestamps) and the three write functions rewritten to stamp them | applied |
+| `0029_admin_outreach.sql` | `user_roles.granted_at`, admin-role functions, `client_outreach_logs`, daily caps and outreach functions, seeded RFP templates | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns, and the three new functions, plus the four admin entitlement functions
-from `0027`, and the eight audit columns from `0028`. Snapshots `meta/0025_snapshot.json`
+from `0027`, the eight audit columns from `0028`, and the three admin-role functions plus the
+outreach functions and `user_roles.granted_at` from `0029`. Snapshots `meta/0025_snapshot.json`
 through `meta/0028_snapshot.json` chain onto `0024`; `npx drizzle-kit check` stays clean with
 28 migrations.
 

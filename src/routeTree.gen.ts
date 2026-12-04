@@ -33,8 +33,10 @@ import { Route as RegisterVendorRouteImport } from './routes/register.vendor'
 import { Route as VendorsIndexRouteImport } from './routes/vendors.index'
 import { Route as VendorsVendorIdRouteImport } from './routes/vendors.$vendorId'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAdminsRouteImport } from './routes/_authenticated/admin.admins'
 import { Route as AuthenticatedAdminBookingsRouteImport } from './routes/_authenticated/admin.bookings'
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
+import { Route as AuthenticatedAdminCommunicationsRouteImport } from './routes/_authenticated/admin.communications'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
 import { Route as AuthenticatedAdminEntitlementsRouteImport } from './routes/_authenticated/admin.entitlements'
 import { Route as AuthenticatedAdminPlannersRouteImport } from './routes/_authenticated/admin.planners'
@@ -177,6 +179,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminAdminsRoute =
+  AuthenticatedAdminAdminsRouteImport.update({
+    id: '/admins',
+    path: '/admins',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminBookingsRoute =
   AuthenticatedAdminBookingsRouteImport.update({
     id: '/bookings',
@@ -187,6 +195,12 @@ const AuthenticatedAdminCategoriesRoute =
   AuthenticatedAdminCategoriesRouteImport.update({
     id: '/categories',
     path: '/categories',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminCommunicationsRoute =
+  AuthenticatedAdminCommunicationsRouteImport.update({
+    id: '/communications',
+    path: '/communications',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminContentRoute =
@@ -343,8 +357,10 @@ export interface FileRoutesByFullPath {
   '/legal/': typeof LegalIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
+  '/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/admin/bookings': typeof AuthenticatedAdminBookingsRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/admin/communications': typeof AuthenticatedAdminCommunicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/entitlements': typeof AuthenticatedAdminEntitlementsRoute
   '/admin/planners': typeof AuthenticatedAdminPlannersRoute
@@ -391,8 +407,10 @@ export interface FileRoutesByTo {
   '/legal': typeof LegalIndexRoute
   '/register': typeof RegisterIndexRoute
   '/vendors': typeof VendorsIndexRoute
+  '/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/admin/bookings': typeof AuthenticatedAdminBookingsRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/admin/communications': typeof AuthenticatedAdminCommunicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/entitlements': typeof AuthenticatedAdminEntitlementsRoute
   '/admin/planners': typeof AuthenticatedAdminPlannersRoute
@@ -441,8 +459,10 @@ export interface FileRoutesById {
   '/legal/': typeof LegalIndexRoute
   '/register/': typeof RegisterIndexRoute
   '/vendors/': typeof VendorsIndexRoute
+  '/_authenticated/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/_authenticated/admin/bookings': typeof AuthenticatedAdminBookingsRoute
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
+  '/_authenticated/admin/communications': typeof AuthenticatedAdminCommunicationsRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/entitlements': typeof AuthenticatedAdminEntitlementsRoute
   '/_authenticated/admin/planners': typeof AuthenticatedAdminPlannersRoute
@@ -492,8 +512,10 @@ export interface FileRouteTypes {
     | '/legal/'
     | '/register/'
     | '/vendors/'
+    | '/admin/admins'
     | '/admin/bookings'
     | '/admin/categories'
+    | '/admin/communications'
     | '/admin/content'
     | '/admin/entitlements'
     | '/admin/planners'
@@ -540,8 +562,10 @@ export interface FileRouteTypes {
     | '/legal'
     | '/register'
     | '/vendors'
+    | '/admin/admins'
     | '/admin/bookings'
     | '/admin/categories'
+    | '/admin/communications'
     | '/admin/content'
     | '/admin/entitlements'
     | '/admin/planners'
@@ -589,8 +613,10 @@ export interface FileRouteTypes {
     | '/legal/'
     | '/register/'
     | '/vendors/'
+    | '/_authenticated/admin/admins'
     | '/_authenticated/admin/bookings'
     | '/_authenticated/admin/categories'
+    | '/_authenticated/admin/communications'
     | '/_authenticated/admin/content'
     | '/_authenticated/admin/entitlements'
     | '/_authenticated/admin/planners'
@@ -809,6 +835,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/admins': {
+      id: '/_authenticated/admin/admins'
+      path: '/admins'
+      fullPath: '/admin/admins'
+      preLoaderRoute: typeof AuthenticatedAdminAdminsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/bookings': {
       id: '/_authenticated/admin/bookings'
       path: '/bookings'
@@ -821,6 +854,13 @@ declare module '@tanstack/react-router' {
       path: '/categories'
       fullPath: '/admin/categories'
       preLoaderRoute: typeof AuthenticatedAdminCategoriesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/communications': {
+      id: '/_authenticated/admin/communications'
+      path: '/communications'
+      fullPath: '/admin/communications'
+      preLoaderRoute: typeof AuthenticatedAdminCommunicationsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/content': {
@@ -981,8 +1021,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAdminsRoute: typeof AuthenticatedAdminAdminsRoute
   AuthenticatedAdminBookingsRoute: typeof AuthenticatedAdminBookingsRoute
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
+  AuthenticatedAdminCommunicationsRoute: typeof AuthenticatedAdminCommunicationsRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
   AuthenticatedAdminEntitlementsRoute: typeof AuthenticatedAdminEntitlementsRoute
   AuthenticatedAdminPlannersRoute: typeof AuthenticatedAdminPlannersRoute
@@ -993,8 +1035,10 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAdminsRoute: AuthenticatedAdminAdminsRoute,
   AuthenticatedAdminBookingsRoute: AuthenticatedAdminBookingsRoute,
   AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
+  AuthenticatedAdminCommunicationsRoute: AuthenticatedAdminCommunicationsRoute,
   AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
   AuthenticatedAdminEntitlementsRoute: AuthenticatedAdminEntitlementsRoute,
   AuthenticatedAdminPlannersRoute: AuthenticatedAdminPlannersRoute,

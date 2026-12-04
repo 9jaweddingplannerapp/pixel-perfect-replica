@@ -34,7 +34,7 @@ const FALLBACK_HERO = {
   eyebrow: "Traditional · White · Both",
   heading: "Plan Your Nigerian Wedding Smarter.",
   body: "Plan your wedding, manage your budget, discover the right vendors, and organize your big day from one intelligent platform.",
-  cta_label: "PLAN MY WEDDING",
+  cta_label: "Plan My Wedding",
   cta_href: "/register/couple",
 };
 
@@ -69,8 +69,15 @@ function Hero({ eyebrow, heading, body, cta }: { eyebrow: string; heading: strin
           <p className="mt-5 max-w-md text-base opacity-85">{body}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button asChild variant="gold" size="lg"><a href={cta.href}>{cta.label}</a></Button>
-            <Button asChild variant="outline" size="lg" className="border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10">
-              <a href="/register/vendor">LIST YOUR BUSINESS</a>
+            {/* `outline` paints a solid light background, which made white-on-white text over the
+                emerald hero. `ivory` is translucent; the border and text stay legible. */}
+            <Button
+              asChild
+              variant="ivory"
+              size="lg"
+              className="border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+            >
+              <a href="/register/vendor">Join as a Vendor</a>
             </Button>
           </div>
         </div>
