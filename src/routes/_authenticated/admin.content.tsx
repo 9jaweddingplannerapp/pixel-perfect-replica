@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
+import { BrandPill } from "@/components/social-brand";
+import { SOCIAL_NETWORKS, normaliseSocialUrl, socialEnabledKey, socialSettingKey } from "@/lib/contact";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { AdminPage } from "@/components/admin-shell";
@@ -304,6 +306,110 @@ function AddPage() {
   );
 }
 
+/**
+ * Friendly editor for the `social.*` settings: a branded row per network, a URL field with
+ * inline validation and a shown/hidden toggle that keeps the URL for later.
+ */
+function SocialChannels() {
+  const settings = usePlatformSettings();
+  const values = settings.data?.values;
+
+  return (
+    <section className="mt-6 rounded-2xl border border-border bg-card p-4">
+      <h2 className="font-semibold">Social channels</h2>
+      <p className="text-xs text-muted-foreground">
+        Shown in the footer and on the contact page. A channel with no URL is left out; switching one off keeps the URL so you
+        can bring it back. Eloity sits alongside Instagram, TikTok and Facebook for Nigerian vendors.
+      </p>
+      {settings.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading channels…</p>}
+      <div className="mt-2 divide-y divide-border">
+        {SOCIAL_NETWORKS.map((meta) => {
+          const url = values?.[socialSettingKey(meta.network)];
+          const enabled = values?.[socialEnabledKey(meta.network)] !== false;
+          return (
+            <SocialChannelRow
+              key={`${meta.network}:${typeof url === "string" ? url : ""}:${enabled}`}
+              meta={meta}
+              url={typeof url === "string" ? url : ""}
+              enabled={enabled}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function SocialChannelRow({
+  meta,
+  url,
+  enabled,
+}: {
+  meta: (typeof SOCIAL_NETWORKS)[number];
+  url: string;
+  enabled: boolean;
+}) {
+  const qc = useQueryClient();
+  const [value, setValue] = useState(url);
+  const [on, setOn] = useState(enabled);
+  const [busy, setBusy] = useState(false);
+  const clean = value.trim();
+  const valid = clean === "" || normaliseSocialUrl(clean) !== null;
+
+  async function persist(next: { url?: string; enabled?: boolean }) {
+    const nextUrl = (next.url ?? value).trim();
+    const nextOn = next.enabled ?? on;
+    if (nextUrl && !normaliseSocialUrl(nextUrl)) {
+      return toast.error(`Enter a full URL for ${meta.label}, e.g. ${meta.hint}`);
+    }
+    setBusy(true);
+    const { error } = await supabase.from("platform_settings").upsert(
+      [
+        { key: socialSettingKey(meta.network), value: nextUrl, label: meta.label, group_name: "Social" },
+        { key: socialEnabledKey(meta.network), value: nextOn, label: `${meta.label} shown`, group_name: "Social" },
+      ],
+      { onConflict: "key" },
+    );
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success(nextOn ? `${meta.label} saved` : `${meta.label} hidden`);
+    qc.invalidateQueries({ queryKey: ["platform-settings"] });
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 py-3">
+      <BrandPill network={meta.network} label={meta.label} />
+      <div className="min-w-56 flex-1">
+        <Input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={meta.hint}
+          aria-label={`${meta.label} URL`}
+          aria-invalid={!valid}
+        />
+        {!valid && <p className="mt-1 text-[11px] text-destructive">Enter a full URL, e.g. {meta.hint}</p>}
+      </div>
+      <Button type="button" size="sm" variant="outline" onClick={() => persist({ url: value })} disabled={busy || !valid}>
+        {busy ? "Saving…" : "Save"}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={on ? "default" : "ghost"}
+        aria-pressed={on}
+        onClick={() => {
+          const next = !on;
+          setOn(next);
+          persist({ enabled: next });
+        }}
+        disabled={busy}
+      >
+        {on ? "Shown" : "Hidden"}
+      </Button>
+    </div>
+  );
+}
+
 function SettingRow({ row }: { row: { key: string; label: string; group_name: string; value: unknown } }) {
   const qc = useQueryClient();
   const [text, setText] = useState(JSON.stringify(row.value));
@@ -417,14 +523,18 @@ function ContentAdmin() {
         </div>
       </div>
 
+      <SocialChannels />
+
       <section className="mt-6 rounded-2xl border border-border bg-card p-4">
         <h2 className="font-semibold">Platform settings</h2>
         <p className="text-xs text-muted-foreground">
           Site-wide values used by the footer and the legal pages. Values are JSON: wrap text in quotes, use true/false for
-          toggles.
+          toggles. Social channels are edited above, not as raw values here.
         </p>
         <div className="mt-2">
-          {(settings.data?.rows ?? []).map((row) => <SettingRow key={row.key} row={row} />)}
+          {(settings.data?.rows ?? [])
+            .filter((row) => !row.key.startsWith("social."))
+            .map((row) => <SettingRow key={row.key} row={row} />)}
           {settings.isLoading && <p className="text-sm text-muted-foreground">Loading settings…</p>}
         </div>
       </section>

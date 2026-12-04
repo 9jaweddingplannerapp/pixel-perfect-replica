@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth, homePathFor } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
-import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, SOCIAL_LINKS, SUPPORT_HOURS } from "@/lib/contact";
+import { HOTLINE_PLACEHOLDER, OFFICIAL_EMAIL, SUPPORT_HOURS, getPlatformSocials } from "@/lib/contact";
+import { BrandPill } from "@/components/social-brand";
 import { groupPages, headerNavPages, isReservedSlug, navPages, settingText, useContentNav, usePlatformSettings } from "@/lib/content";
 
 const links = [
@@ -171,6 +172,7 @@ export function SiteFooter() {
   const supportHours = settingText(values, "site.support_hours", SUPPORT_HOURS);
   const footerPages = navPages(nav.data ?? [], "footer");
   const legalGroups = groupPages(footerPages);
+  const socials = getPlatformSocials(values);
 
   return (
     <footer className="mt-20 bg-gradient-emerald text-primary-foreground">
@@ -178,13 +180,13 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-2xl">9Ja Wedding Planner</p>
           <p className="mt-2 text-sm opacity-80">{tagline}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SOCIAL_LINKS.map((s) => (
-              <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-primary-foreground/25 px-3 py-1 text-xs opacity-90 hover:border-gold hover:text-gold">
-                {s.label}
-              </a>
-            ))}
-          </div>
+          {socials.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {socials.map((s) => (
+                <BrandPill key={s.network} network={s.network} label={s.label} href={s.url} />
+              ))}
+            </div>
+          )}
         </div>
         <div className="text-sm">
           <p className="mb-2 font-semibold text-gold">Explore</p>

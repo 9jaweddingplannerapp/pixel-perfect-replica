@@ -234,7 +234,7 @@ did, and no other client path changes a vendor's status.
 
 The `0025` and `0026` migrations were applied to the live project. Sent in parallel they
 collide on the same migration timestamp (`schema_migrations_pkey`), so they must be applied one
-at a time; `0027` through `0030` were applied one at a time too.
+at a time; `0027` through `0031` were applied one at a time too.
 
 ## 22. Hero CTA, admin money, admin team and vendor outreach (`0027`–`0029`)
 
@@ -277,6 +277,33 @@ directly: the deal link only exists after the brief is saved, so both the email 
 message need that step first. The mailbox itself carries the email button plus the WhatsApp and
 SMS one-tap actions, and attempts the Termii SMS/WhatsApp alert automatically on save.
 
+## 23. Social channels and Eloity branding (`0031`)
+
+The header, contact page and footer used a hard-coded `SOCIAL_LINKS` array. `0031` seeds one
+`platform_settings` row per network under `group_name = 'Social'` — `social.eloity`,
+`social.instagram`, `social.tiktok`, `social.facebook`, `social.x`, `social.youtube` — plus a
+`social.<network>.enabled` boolean, all `ON CONFLICT DO NOTHING` so admin edits survive a replay.
+Eloity is seeded alongside Instagram, TikTok and Facebook with the platform profile, and X and
+YouTube start blank so they are omitted until a profile exists.
+
+`/admin/content` gained a **Social channels** card: a branded row per network, a URL field that
+validates inline, a Save button and a Shown/Hidden toggle that keeps the URL so a channel can
+come back. It upserts both keys and invalidates `platform-settings`, so the header, contact page
+and footer update immediately; the raw JSON list below it now hides the `social.*` keys.
+
+`src/lib/contact.ts` owns the resolution: `getPlatformSocials(values)` normalises each URL
+(bare domains accepted, `http(s)` only), drops blank or switched-off channels, and uses built-in
+fallbacks only while the settings are still loading, so a deliberately blank row is respected.
+`src/components/social-brand.tsx` renders a `BrandPill` with `BrandIcon`; the Eloity mark is a
+hand-drawn 24px SVG (gradient chat bubble with circuit traces) because Lucide has no Eloity
+icon — replacing that one component swaps in the official logo when it is available.
+
+Vendor links are branded too: `detectSocialBrand()` in `src/lib/vendor-verification.ts` maps a
+link to Eloity, Instagram, TikTok, Facebook, X, YouTube or the plain website domain (with the
+same tailwind tone), and the public storefront prints those pills instead of underline URLs.
+Registration and the vendor Profile tab now lead with Eloity in their placeholder and helper
+copy, alongside the existing 40-second verification sentence.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -288,6 +315,7 @@ SMS one-tap actions, and attempts the Termii SMS/WhatsApp alert automatically on
 | `0028_entitlement_audit.sql` | acting-admin columns on `user_entitlements` (recorder, extender, revoker with email snapshots and timestamps) and the three write functions restamped | applied |
 | `0029_admin_outreach.sql` | `user_roles.granted_at`, admin role functions, `client_outreach_logs` + caps + `outreach_quota`/`log_outreach`, seeded RFP templates | applied |
 | `0030_admin_grant_tracking.sql` | `user_roles.granted_before_tracking`, backfilled for pre-tracking admin grants, `admin_list_admins` returning the flag | applied |
+| `0031_platform_social_settings.sql` | `social.*` URLs and show/hide flags under `group_name = 'Social'` | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
@@ -329,7 +357,11 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
   `/register/vendor?category=Event+Planner`, that URL → 200.
 - Section 22: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 116/116,
   `npx drizzle-kit check` → clean with 27 migrations (28 with `0028`, 29 with `0029`, 30 with
-  `0030`).
+  `0030`, 31 with `0031`).
+- Section 23: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 136/136 (8 new
+  social tests: URL normalisation, blank/disabled omission, loading fallbacks, brand detection),
+  `npx drizzle-kit check` clean with 31 migrations. Live read-back: all 12 `Social` rows with the
+  seeded URLs, the blank X/YouTube URLs and their `enabled` flags.
 - Section 22, grant tracking (`0030`): both live `system_admin` rows came back flagged
   `granted_before_tracking = true`; in a rolled-back transaction a fresh grant to a client was
   `false` while re-granting an existing pre-tracking admin left theirs `true`.
@@ -389,6 +421,9 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
 - **`/admin/admins` and `/admin/communications` were not clicked through**: both need a
   signed-in `system_admin`, and the role and quota functions were verified by rolled-back SQL
   instead of the screens.
+- **The Social channels editor and the branded pills were not seen**: no admin session opened
+  `/admin/content`, and the storefront pills were not looked at in a browser. The Eloity mark is
+  a hand-drawn approximation, not the supplied asset (no file was available in the workspace).
 
 Unchanged from the earlier record below: no signed-in click-through of the admin desks, the
 claim flow, or OTP/Google sign-in; no charts under production volume.

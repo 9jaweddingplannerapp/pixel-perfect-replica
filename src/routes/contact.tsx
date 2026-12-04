@@ -8,14 +8,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { selectClass } from "@/components/vendor-filters";
-import { enabledSections, parseCards, sectionOf, useContentPage, type ContentCard } from "@/lib/content";
+import { enabledSections, parseCards, sectionOf, useContentPage, usePlatformSettings, type ContentCard } from "@/lib/content";
+import { BrandPill } from "@/components/social-brand";
 import {
   HOTLINE_PLACEHOLDER,
   OFFICE,
   OFFICIAL_EMAIL,
   OFFICIAL_EMAIL_HREF,
-  SOCIAL_LINKS,
   SUPPORT_HOURS,
+  getPlatformSocials,
   inquiryMailto,
 } from "@/lib/contact";
 
@@ -81,6 +82,8 @@ function Contact() {
     sectionOf(sections, "channels") ?? sections.find((section) => section.kind === "cards" || section.kind === "features");
   const parsed = parseCards(channelsSection?.body);
   const channels = parsed.length > 0 ? parsed : FALLBACK_CHANNELS;
+  const settings = usePlatformSettings();
+  const socials = getPlatformSocials(settings.data?.values);
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [key]: e.target.value });
@@ -105,16 +108,16 @@ function Contact() {
           {channels.map((channel, index) => (
             <Channel key={`${channel.title}-${index}`} channel={channel} index={index} />
           ))}
-          <div className="rounded-2xl bg-secondary/60 p-5">
-            <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Follow us</p>
-            <div className="flex flex-wrap gap-2">
-              {SOCIAL_LINKS.map((s) => (
-                <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-border bg-card px-3 py-1 text-xs hover:border-gold">
-                  {s.label}
-                </a>
-              ))}
+          {socials.length > 0 && (
+            <div className="rounded-2xl bg-secondary/60 p-5">
+              <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Follow our journey</p>
+              <div className="flex flex-wrap gap-2">
+                {socials.map((s) => (
+                  <BrandPill key={s.network} network={s.network} label={s.label} href={s.url} />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <form onSubmit={submit} className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-elegant">

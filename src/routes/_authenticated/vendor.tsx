@@ -481,10 +481,15 @@ function VendorDash() {
             <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={5} value={form.description} onChange={set("description")} /></div>
             <div className="sm:col-span-2">
               <Label>Social links</Label>
-              <Input value={form.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness, https://eloity.com/store/yourbusiness" />
+              <Input
+                value={form.social}
+                onChange={set("social")}
+                placeholder="https://eloity.com/yourbrand, https://instagram.com/yourbrand"
+              />
               <p className="mt-1 text-xs text-muted-foreground">
-                Instagram, TikTok, Facebook, Eloity or a website. Saving a valid link starts the 40-second automatic
-                verification for pending profiles. Your phone number stays private and is used for booking alerts only.
+                Eloity, Instagram, TikTok, Facebook or your website. Saving a valid link starts the 40-second automatic
+                verification for pending profiles, and each link shows as a branded pill on your public storefront. Your
+                phone number stays private and is used for booking alerts only.
               </p>
             </div>
             <p className="text-xs text-muted-foreground sm:col-span-2">Categories: {v.categories.join(", ")}</p>

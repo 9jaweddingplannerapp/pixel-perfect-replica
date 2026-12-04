@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { MapPin, ExternalLink } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PublicPage } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
 import { ReviewsList } from "@/components/vendor-reviews";
 import { PUBLIC_VENDOR_COLUMNS } from "@/lib/vendor-search";
 import { OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF } from "@/lib/contact";
+import { BrandPill } from "@/components/social-brand";
+import { detectSocialBrand } from "@/lib/vendor-verification";
 import type { Database } from "@/integrations/supabase/types";
 
 type VendorRow = Database["public"]["Tables"]["vendors"]["Row"];
@@ -75,9 +77,19 @@ function VendorProfile() {
                 {v.social_links.length > 0 && (
                   <div>
                     <p className="text-sm font-semibold">Online</p>
-                    {v.social_links.map((s) => (
-                      <a key={s} href={s} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1 truncate text-sm text-primary underline"><ExternalLink className="h-3 w-3" />{s.replace(/^https?:\/\//, "")}</a>
-                    ))}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {v.social_links.map((s) => {
+                        const brand = detectSocialBrand(s);
+                        return (
+                          <BrandPill
+                            key={s}
+                            network={brand.key}
+                            label={brand.key === "website" ? s.replace(/^https?:\/\//, "").replace(/\/$/, "") : brand.brand}
+                            href={s}
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
                 {user && isClient ? (

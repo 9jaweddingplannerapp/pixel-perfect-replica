@@ -43,6 +43,61 @@ export function validateSocialLinks(input: string): { valid: string[]; invalid: 
   return { valid, invalid };
 }
 
+export type SocialBrandKey = "eloity" | "instagram" | "tiktok" | "facebook" | "x" | "youtube" | "website";
+
+export type SocialBrand = { key: SocialBrandKey; brand: string; tone: string };
+
+const BRAND_LABEL: Record<SocialBrandKey, string> = {
+  eloity: "Eloity",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  facebook: "Facebook",
+  x: "X",
+  youtube: "YouTube",
+  website: "Website",
+};
+
+/** Tailwind classes for the branded pill. The icon itself lives in `social-brand.tsx`. */
+export function brandTone(key: SocialBrandKey): string {
+  switch (key) {
+    case "eloity":
+      return "border-transparent bg-gradient-to-r from-fuchsia-600 via-violet-600 to-sky-500 text-white";
+    case "instagram":
+      return "border-transparent bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 text-white";
+    case "tiktok":
+      return "border-transparent bg-foreground text-background";
+    case "facebook":
+      return "border-transparent bg-[#1877F2] text-white";
+    case "x":
+      return "border-transparent bg-foreground text-background";
+    case "youtube":
+      return "border-transparent bg-[#FF0000] text-white";
+    default:
+      return "border-border bg-secondary text-foreground";
+  }
+}
+
+/** Which network a vendor link belongs to, so the storefront can show a brand pill. */
+export function detectSocialBrand(raw: string | null | undefined): SocialBrand {
+  const normalized = normalizeSocialLink(raw ?? "");
+  if (!normalized) return { key: "website", brand: BRAND_LABEL.website, tone: brandTone("website") };
+  const host = new URL(normalized).hostname.replace(/^www\./i, "").toLowerCase();
+  const key: SocialBrandKey = host === "eloity.com" || host.endsWith(".eloity.com")
+    ? "eloity"
+    : host === "instagram.com"
+      ? "instagram"
+      : host === "tiktok.com"
+        ? "tiktok"
+        : host === "facebook.com" || host === "fb.com"
+          ? "facebook"
+          : host === "x.com" || host === "twitter.com"
+            ? "x"
+            : host === "youtube.com" || host === "youtu.be"
+              ? "youtube"
+              : "website";
+  return { key, brand: BRAND_LABEL[key], tone: brandTone(key) };
+}
+
 // A profile enters the pipeline when at least one link is a social profile or a website.
 export function hasVerifiableSocial(links: string[]): boolean {
   return links.some((link) => normalizeSocialLink(link) !== null);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isKnownSocialHost, normalizeSocialLink, validateSocialLinks, AUTO_APPROVAL_SECONDS, autoApprovalDeadline, secondsUntil } from "./vendor-verification";
+import { isKnownSocialHost, normalizeSocialLink, validateSocialLinks, AUTO_APPROVAL_SECONDS, autoApprovalDeadline, secondsUntil, detectSocialBrand } from "./vendor-verification";
 
 describe("social hosts", () => {
   it("recognises Instagram, TikTok, Facebook and Eloity", () => {
@@ -18,6 +18,24 @@ describe("social hosts", () => {
   it("still accepts any valid website as a link", () => {
     expect(normalizeSocialLink("asoandco.ng")).toBe("https://asoandco.ng/");
     expect(validateSocialLinks("eloity.com/aso, nonsense, https://asoandco.ng").invalid).toEqual(["nonsense"]);
+  });
+});
+
+describe("brand detection", () => {
+  it("labels Eloity, Instagram, TikTok, Facebook, X and YouTube links", () => {
+    expect(detectSocialBrand("https://eloity.com/asoandco").brand).toBe("Eloity");
+    expect(detectSocialBrand("https://www.eloity.com/store/aso").key).toBe("eloity");
+    expect(detectSocialBrand("instagram.com/asoandco").key).toBe("instagram");
+    expect(detectSocialBrand("https://tiktok.com/@aso").key).toBe("tiktok");
+    expect(detectSocialBrand("https://facebook.com/aso").key).toBe("facebook");
+    expect(detectSocialBrand("https://x.com/aso").key).toBe("x");
+    expect(detectSocialBrand("https://youtube.com/@aso").key).toBe("youtube");
+  });
+
+  it("falls back to a plain website pill for other domains and look-alikes", () => {
+    expect(detectSocialBrand("https://asoandco.ng").key).toBe("website");
+    expect(detectSocialBrand("https://noteloity.com/store").key).toBe("website");
+    expect(detectSocialBrand("").key).toBe("website");
   });
 });
 

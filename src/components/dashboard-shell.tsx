@@ -32,7 +32,9 @@ import { WorkspaceActivation } from "@/components/workspace-activation";
 import { WORKSPACE_LABEL, workspaceForPath } from "@/lib/workspaces";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF, HOTLINE_PLACEHOLDER, SUPPORT_HOURS } from "@/lib/contact";
+import { OFFICIAL_EMAIL, OFFICIAL_EMAIL_HREF, HOTLINE_PLACEHOLDER, SUPPORT_HOURS, getPlatformSocials } from "@/lib/contact";
+import { usePlatformSettings } from "@/lib/content";
+import { BrandPill } from "@/components/social-brand";
 import { daysUntil, niceDate } from "@/lib/ng";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -203,6 +205,7 @@ function DrawerNav({ onNavigate }: { onNavigate: () => void }) {
   const planId = useActivePlanId();
   const pathname = useLocation({ select: (l) => l.pathname });
   const workspace = workspaceForPath(pathname);
+  const socials = getPlatformSocials(usePlatformSettings().data?.values);
   return (
     <div className="space-y-5 pb-8">
       <div className="rounded-2xl border border-gold/40 bg-gold/10 p-3">
@@ -248,6 +251,13 @@ function DrawerNav({ onNavigate }: { onNavigate: () => void }) {
         <a href={OFFICIAL_EMAIL_HREF} className="mt-1 block break-all underline">{OFFICIAL_EMAIL}</a>
         <p>{SUPPORT_HOURS}</p>
         <p>{HOTLINE_PLACEHOLDER}</p>
+        {socials.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {socials.map((s) => (
+              <BrandPill key={s.network} network={s.network} label={s.label} href={s.url} />
+            ))}
+          </div>
+        )}
         <p className="mt-2 capitalize">{roles.join(", ") || "couple"} workspace</p>
       </div>
     </div>

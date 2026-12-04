@@ -161,8 +161,16 @@ function VendorRegister() {
         <div><Label>Business description</Label><Textarea value={f.description} onChange={set("description")} required /></div>
         <div>
           <Label>Social media link(s)</Label>
-          <Input value={f.social} onChange={set("social")} placeholder="https://instagram.com/yourbusiness" required />
-          <p className="mt-1 text-xs text-muted-foreground">Instagram, TikTok, Facebook, Eloity or a website. These links are verified to start your 40-second approval.</p>
+          <Input
+            value={f.social}
+            onChange={set("social")}
+            placeholder="https://eloity.com/yourbrand, https://instagram.com/yourbrand"
+            required
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Eloity, Instagram, TikTok, Facebook or your website. A valid link is verified automatically for fast-track
+            40-second approval.
+          </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Password</Label><Input type="password" value={f.password} onChange={set("password")} required minLength={8} /></div>
