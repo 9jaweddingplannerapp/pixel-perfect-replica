@@ -1037,8 +1037,16 @@ export type Database = {
           amount_paid: number
           created_at: string
           expires_at: string | null
+          extended_at: string | null
+          extended_by: string | null
+          extended_by_email: string | null
           id: string
           payment_reference: string | null
+          recorded_by: string | null
+          recorded_by_email: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          revoked_by_email: string | null
           starts_at: string
           status: string
           tier: string
@@ -1048,8 +1056,16 @@ export type Database = {
           amount_paid?: number
           created_at?: string
           expires_at?: string | null
+          extended_at?: string | null
+          extended_by?: string | null
+          extended_by_email?: string | null
           id?: string
           payment_reference?: string | null
+          recorded_by?: string | null
+          recorded_by_email?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          revoked_by_email?: string | null
           starts_at?: string
           status?: string
           tier: string
@@ -1059,8 +1075,16 @@ export type Database = {
           amount_paid?: number
           created_at?: string
           expires_at?: string | null
+          extended_at?: string | null
+          extended_by?: string | null
+          extended_by_email?: string | null
           id?: string
           payment_reference?: string | null
+          recorded_by?: string | null
+          recorded_by_email?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          revoked_by_email?: string | null
           starts_at?: string
           status?: string
           tier?: string

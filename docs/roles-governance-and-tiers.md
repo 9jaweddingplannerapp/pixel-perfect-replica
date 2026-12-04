@@ -149,6 +149,15 @@ pills are derived from those ledger rows — so a grant, extension or revocation
 place instead of leaving the old pills (and a "second payment needed" impression) on screen.
 The Pro-id cache is invalidated in the same pass, so the search boost and badge follow.
 
+The ledger carries a payment's history, not just its date. `0028` adds `recorded_by` /
+`recorded_by_email`, `extended_by` / `extended_by_email` / `extended_at` and `revoked_by` /
+`revoked_by_email` / `revoked_at`; the three definer functions fill them from `auth.uid()` and
+snapshot the admin's email from `auth.users` at the moment of the write, so a later address
+change cannot rewrite who took a payment. The desk prints the trail under each row ("Recorded
+by … · Extended … by … · Revoked … by …"); rows recorded before `0028` have no actor and read
+"Recorder not recorded". These columns are not client-writable — `authenticated` still holds
+SELECT only, and every write goes through a `system_admin`-gated function.
+
 ## Migrations and types
 
 | Migration | Purpose | Live |
@@ -156,12 +165,13 @@ The Pro-id cache is invalidated in the same pass, so the search boost and badge 
 | `0025_vendor_governance.sql` | five vendor statuses, `status_reason` / `status_updated_at`, reason-enforcing `vendors_guard`, `bookings_vendor_accepting`, `bookings_guard` re-open check | applied |
 | `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`, `has_vendor_pro`, limit bypasses, `portfolio_images_limit`, `pro_vendor_ids` | applied |
 | `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
+| `0028_entitlement_audit.sql` | acting-admin columns (`recorded_by` / `extended_by` / `revoked_by` with email snapshots and timestamps) and the three write functions rewritten to stamp them | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns, and the three new functions, plus the four admin entitlement functions
-from `0027`. Snapshots `meta/0025_snapshot.json`, `meta/0026_snapshot.json` and
-`meta/0027_snapshot.json` chain onto `0024`; `npx drizzle-kit check` stays clean with 27
-migrations.
+from `0027`, and the eight audit columns from `0028`. Snapshots `meta/0025_snapshot.json`
+through `meta/0028_snapshot.json` chain onto `0024`; `npx drizzle-kit check` stays clean with
+28 migrations.
 
 The two migrations were applied as separate tracked versions. Sent in parallel they collide
 on the same migration timestamp (`schema_migrations_pkey`), so apply them one at a time.

@@ -43,6 +43,18 @@ function statusLabel(row: EntitlementRow): string {
   return row.expires_at ? `Expired · ${niceDate(row.expires_at)}` : "Expired";
 }
 
+/** Who recorded, extended and revoked a row. Rows written before `0028` have no actor. */
+function auditTrail(row: EntitlementRow): string {
+  const parts = [row.recorded_by_email ? `Recorded by ${row.recorded_by_email}` : "Recorder not recorded"];
+  if (row.extended_at) {
+    parts.push(`Extended ${niceDate(row.extended_at)}${row.extended_by_email ? ` by ${row.extended_by_email}` : ""}`);
+  }
+  if (row.revoked_at) {
+    parts.push(`Revoked ${niceDate(row.revoked_at)}${row.revoked_by_email ? ` by ${row.revoked_by_email}` : ""}`);
+  }
+  return parts.join(" · ");
+}
+
 /** The tiers that count right now, taken from the freshly loaded ledger rather than a search snapshot. */
 function liveTiers(rows: EntitlementRow[] | undefined): string[] {
   const tiers = (rows ?? []).filter((row) => isEntitlementActive(row)).map((row) => row.tier);
@@ -333,6 +345,7 @@ function EntitlementsDesk() {
                     {row.payment_reference ? ` · ref ${row.payment_reference}` : " · no reference"}
                     {` · recorded ${niceDate(row.starts_at)}`}
                   </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{auditTrail(row)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {row.tier !== "couple_wedding_pass" && row.status !== "cancelled" && (
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => extend(row)}>
@@ -362,11 +375,14 @@ function EntitlementsDesk() {
         {!!recent.data?.length && (
           <ul className="mt-2 divide-y divide-border text-sm">
             {recent.data.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>{tierLabel(row.tier)} · {naira(row.amount_paid)}</span>
-                <span className="text-xs text-muted-foreground">
-                  {statusLabel(row)} · {row.user_id.slice(0, 8)}… · {row.payment_reference ?? "no reference"}
-                </span>
+              <li key={row.id} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{tierLabel(row.tier)} · {naira(row.amount_paid)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {statusLabel(row)} · {row.user_id.slice(0, 8)}… · {row.payment_reference ?? "no reference"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">{auditTrail(row)}</p>
               </li>
             ))}
           </ul>

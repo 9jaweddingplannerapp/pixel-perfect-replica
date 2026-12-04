@@ -205,6 +205,15 @@ the search result before re-enabling the buttons, and the selected account's act
 are computed from those ledger rows, so grant/extend/revoke update the pills in place. It also
 invalidates the Pro-id cache.
 
+**Who moved the money (`0028`).** A payment row recorded the amount, reference and dates but
+not the administrator behind it. Each write now stamps the actor: `recorded_by` /
+`recorded_by_email` on grant, `extended_by` / `extended_by_email` / `extended_at` on extend and
+`revoked_by` / `revoked_by_email` / `revoked_at` on revoke, all filled from `auth.uid()` inside
+the `system_admin`-gated functions, with the email snapshotted from `auth.users` at write time
+so a later address change cannot rewrite history. The desk prints the trail under every ledger
+row and in the recent list; rows recorded before `0028` read "Recorder not recorded" because
+there is no honest way to recover who took them.
+
 **Pro lookup is cached.** `useVendorSearch` used to call `pro_vendor_ids()` inside every
 search; it now reads the shared `PRO_VENDOR_QUERY_KEY` query in `src/lib/pro-vendors.ts`
 (five-minute stale window), so changing a filter or typing a keyword no longer asks the
@@ -217,7 +226,7 @@ did, and no other client path changes a vendor's status.
 
 The `0025` and `0026` migrations were applied to the live project. Sent in parallel they
 collide on the same migration timestamp (`schema_migrations_pkey`), so they must be applied one
-at a time; `0027` was applied on its own.
+at a time; `0027` and `0028` were applied one at a time too.
 
 ## Migrations and types
 
@@ -227,11 +236,13 @@ at a time; `0027` was applied on its own.
 | `0025_vendor_governance.sql` | five vendor statuses, `status_reason`/`status_updated_at`, reason-enforcing `vendors_guard`, `bookings_vendor_accepting` | applied |
 | `0026_monetisation_entitlements.sql` | `user_entitlements` + RLS, `has_active_entitlement`/`has_vendor_pro`, limit bypasses, 20-image Pro portfolio, `pro_vendor_ids()` | applied |
 | `0027_admin_entitlements.sql` | `admin_find_accounts`, `admin_grant_entitlement`, `admin_extend_entitlement`, `admin_revoke_entitlement` (all `system_admin`-only) | applied |
+| `0028_entitlement_audit.sql` | acting-admin columns on `user_entitlements` (recorder, extender, revoker with email snapshots and timestamps) and the three write functions restamped | applied |
 
 `src/integrations/supabase/types.ts` gained `user_entitlements` (Row/Insert/Update), the two
 new `vendors` columns and the three new functions; the tables for `0023` were already there.
 Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.json` /
-`meta/0026_snapshot.json` onto `0024`; `npx drizzle-kit check` stays clean.
+`meta/0026_snapshot.json` onto `0024`, with `meta/0027_snapshot.json` and
+`meta/0028_snapshot.json` chaining on in order; `npx drizzle-kit check` stays clean.
 
 ## Verification performed — 3 December
 
@@ -266,7 +277,11 @@ Snapshot `meta/0024_snapshot.json` chains onto `0023`, and `meta/0025_snapshot.j
 - Section 21, registration probes: `/register` → 200, `/register/planner` → 307 to
   `/register/vendor?category=Event+Planner`, that URL → 200.
 - Section 22: `npm run build` → 0, `npx tsc --noEmit` → 0, `npx vitest run` → 116/116,
-  `npx drizzle-kit check` → clean with 27 migrations.
+  `npx drizzle-kit check` → clean with 27 migrations (28 with `0028`).
+- Section 22, audit (`0028`): the eight new columns are live; a rolled-back `system_admin`
+  transaction granted, extended and revoked a `vendor_pro_monthly` and each step carried the
+  acting admin (`recorded_by`, `extended_by` and `revoked_by` all the same id and
+  `brochrisjerry@gmail.com`), with `leaked_test_rows` 0 afterwards.
 - Section 22, live schema: the four admin entitlement functions exist and the only policies on
   `user_entitlements` remain the owner read and the admin read — no client write policy. A
   rolled-back transaction (as a `system_admin` JWT) granted a `vendor_pro_monthly`, extended it
