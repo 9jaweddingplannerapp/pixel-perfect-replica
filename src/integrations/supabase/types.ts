@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invite_token: string
+          invited_by: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invite_token?: string
+          invited_by: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invite_token?: string
+          invited_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ai_conversations: {
         Row: {
           created_at: string
@@ -448,6 +488,61 @@ export type Database = {
           },
         ]
       }
+      client_outreach_logs: {
+        Row: {
+          channel: string
+          client_id: string
+          created_at: string
+          detail: string | null
+          id: string
+          invite_id: string | null
+          plan_id: string | null
+          provider: string | null
+          recipient: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          client_id: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          invite_id?: string | null
+          plan_id?: string | null
+          provider?: string | null
+          recipient: string
+          status?: string
+        }
+        Update: {
+          channel?: string
+          client_id?: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          invite_id?: string | null
+          plan_id?: string | null
+          provider?: string | null
+          recipient?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_outreach_logs_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "external_vendor_invites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_outreach_logs_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_pages: {
         Row: {
           group_name: string
@@ -545,61 +640,6 @@ export type Database = {
           },
         ]
       }
-      client_outreach_logs: {
-        Row: {
-          channel: string
-          client_id: string
-          created_at: string
-          detail: string | null
-          id: string
-          invite_id: string | null
-          plan_id: string | null
-          provider: string | null
-          recipient: string
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          channel: string
-          client_id: string
-          created_at?: string
-          detail?: string | null
-          id?: string
-          invite_id?: string | null
-          plan_id?: string | null
-          provider?: string | null
-          recipient: string
-          status?: string
-        }
-        Update: {
-          channel?: string
-          client_id?: string
-          created_at?: string
-          detail?: string | null
-          id?: string
-          invite_id?: string | null
-          plan_id?: string | null
-          provider?: string | null
-          recipient?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "client_outreach_logs_invite_id_fkey"
-            columns: ["invite_id"]
-            isOneToOne: false
-            referencedRelation: "external_vendor_invites"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_outreach_logs_plan_id_fkey"
-            columns: ["plan_id"]
-            isOneToOne: false
-            referencedRelation: "wedding_plans"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       email_outbox: {
         Row: {
           body: string
@@ -653,7 +693,15 @@ export type Database = {
           subject?: string
           to_email?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       external_vendor_invites: {
         Row: {
@@ -1715,6 +1763,7 @@ export type Database = {
       }
     }
     Functions: {
+      accept_admin_invitation: { Args: { _token: string }; Returns: Json }
       activate_vendor_workspace: {
         Args: {
           _business_name: string
@@ -1726,10 +1775,12 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_account_lookup: { Args: { _email: string }; Returns: Json }
       admin_broadcast: {
         Args: { _body: string; _title: string }
         Returns: number
       }
+      admin_create_invitation: { Args: { _email: string }; Returns: Json }
       admin_extend_entitlement: {
         Args: { _id: string; _months?: number }
         Returns: string
@@ -1754,11 +1805,9 @@ export type Database = {
         }
         Returns: string
       }
-      accept_admin_invitation: { Args: { _token: string }; Returns: Json }
-      admin_create_invitation: { Args: { _email: string }; Returns: Json }
       admin_invitation_email: { Args: { _id: string }; Returns: Json }
       admin_list_admins: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           full_name: string
@@ -1768,10 +1817,10 @@ export type Database = {
         }[]
       }
       admin_list_invitations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
-          accepted_at: string | null
-          accepted_by: string | null
+          accepted_at: string
+          accepted_by: string
           accepted_email: string
           email: string
           expires_at: string
@@ -1783,40 +1832,24 @@ export type Database = {
           status: string
         }[]
       }
-      admin_account_lookup: { Args: { _email: string }; Returns: Json }
-      admin_revoke_invitation: { Args: { _id: string }; Returns: boolean }
-      get_admin_invitation_preview: { Args: { _token: string }; Returns: Json }
       admin_reset_plan_edits: { Args: { _plan: string }; Returns: number }
       admin_revoke_admin_role: { Args: { _user_id: string }; Returns: boolean }
       admin_revoke_entitlement: { Args: { _id: string }; Returns: boolean }
+      admin_revoke_invitation: { Args: { _id: string }; Returns: boolean }
       approve_verified_vendor: { Args: { _vendor: string }; Returns: string }
       attach_payment_intent_link: {
-        Args: { _access_code: string | null; _reference: string; _url: string }
+        Args: { _access_code: string; _reference: string; _url: string }
         Returns: boolean
       }
       booking_participant_contacts: {
         Args: { _booking: string }
-        Returns: { email: string; full_name: string; side: string; user_id: string }[]
+        Returns: {
+          email: string
+          full_name: string
+          side: string
+          user_id: string
+        }[]
       }
-      create_payment_intent: { Args: { _tier: string }; Returns: Json }
-      finish_lifecycle_email: {
-        Args: { _dedupe: string; _error?: string; _status: string }
-        Returns: boolean
-      }
-      log_lifecycle_email: {
-        Args: {
-          _body: string
-          _booking: string
-          _dedupe: string
-          _kind: string
-          _link: string
-          _recipient: string
-          _subject: string
-          _to: string
-        }
-        Returns: boolean
-      }
-      payment_intent_status: { Args: { _reference: string }; Returns: Json }
       booking_plan: { Args: { _booking: string }; Returns: string }
       claim_external_invite: { Args: { _token: string }; Returns: Json }
       claim_plan: { Args: { _code: string }; Returns: string }
@@ -1831,8 +1864,14 @@ export type Database = {
         }
         Returns: Json
       }
+      create_payment_intent: { Args: { _tier: string }; Returns: Json }
       create_plan_handoff: { Args: { _plan: string }; Returns: Json }
       decline_external_invite: { Args: { _token: string }; Returns: Json }
+      finish_lifecycle_email: {
+        Args: { _dedupe: string; _error?: string; _status: string }
+        Returns: boolean
+      }
+      get_admin_invitation_preview: { Args: { _token: string }; Returns: Json }
       get_external_invite: { Args: { _token: string }; Returns: Json }
       get_platform_analytics: {
         Args: Record<PropertyKey, never>
@@ -1850,25 +1889,34 @@ export type Database = {
         Returns: boolean
       }
       has_vendor_pro: { Args: { _user: string }; Returns: boolean }
+      is_booking_participant: { Args: { _booking: string }; Returns: boolean }
+      is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
+      lagos_day_start: { Args: Record<PropertyKey, never>; Returns: string }
+      log_lifecycle_email: {
+        Args: {
+          _body: string
+          _booking: string
+          _dedupe: string
+          _kind: string
+          _link: string
+          _recipient: string
+          _subject: string
+          _to: string
+        }
+        Returns: boolean
+      }
       log_outreach: {
         Args: {
           _channel: string
-          _detail?: string | null
-          _invite?: string | null
-          _plan?: string | null
-          _provider?: string | null
+          _detail?: string
+          _invite?: string
+          _plan?: string
+          _provider?: string
           _recipient: string
           _status?: string
         }
         Returns: number
       }
-      outreach_quota: {
-        Args: { _channel: string }
-        Returns: { cap: number; remaining: number; used: number }[]
-      }
-      is_booking_participant: { Args: { _booking: string }; Returns: boolean }
-      is_vendor_owner: { Args: { _vendor: string }; Returns: boolean }
-      lagos_day_start: { Args: Record<PropertyKey, never>; Returns: string }
       mark_external_invite_viewed: { Args: { _token: string }; Returns: Json }
       my_usage_today: { Args: { _plan: string }; Returns: Json }
       notify: {
@@ -1892,12 +1940,26 @@ export type Database = {
         }
         Returns: undefined
       }
+      outreach_daily_cap: { Args: { _channel: string }; Returns: number }
+      outreach_quota: {
+        Args: { _channel: string }
+        Returns: {
+          cap: number
+          remaining: number
+          used: number
+        }[]
+      }
       owns_plan: { Args: { _plan: string }; Returns: boolean }
+      payment_intent_status: { Args: { _reference: string }; Returns: Json }
       plan_handoff_preview: { Args: { _code: string }; Returns: Json }
       pro_vendor_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       seed_booking_milestones: { Args: { _booking: string }; Returns: number }
       settle_payment_intent: {
-        Args: { _gateway_message?: string; _paid_amount_kobo: number; _reference: string }
+        Args: {
+          _gateway_message?: string
+          _paid_amount_kobo: number
+          _reference: string
+        }
         Returns: Json
       }
       tier_price_kobo: { Args: { _tier: string }; Returns: number }
