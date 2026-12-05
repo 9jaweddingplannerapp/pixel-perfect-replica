@@ -174,7 +174,11 @@ function SectionBlock({ section }: { section: ContentSection }) {
 
 function Home() {
   const { data } = useContentPage("home");
-  const sections = enabledSections(data?.sections ?? []);
+  const loaderData = Route.useLoaderData();
+  // Use the route's serialized loader result during hydration. The browser query cache is
+  // separate from the server cache, so it may initially contain only the fallback state.
+  const content = data ?? loaderData;
+  const sections = enabledSections(content?.sections ?? []);
   const heroSection = sectionOf(sections, "hero");
   const rest = sections.filter((section) => section.key !== "hero");
 

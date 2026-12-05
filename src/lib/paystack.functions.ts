@@ -95,11 +95,16 @@ export const startPaystackCheckout = createServerFn({ method: "POST" })
         data?: { authorization_url?: string; access_code?: string };
       };
       const url = body.data?.authorization_url;
-      if (!response.ok || body.status !== true || !url) {
+      const accessCode = body.data?.access_code;
+      if (!response.ok || body.status !== true || !url || !accessCode) {
         return {
           ok: false,
           configured: true,
-          message: body.message ?? `Paystack refused the checkout (${response.status}). Try again, or pay by transfer.`,
+          message:
+            body.message ??
+            (response.ok
+              ? "Paystack returned an incomplete checkout response. Try again, or pay by transfer."
+              : `Paystack refused the checkout (${response.status}). Try again, or pay by transfer.`),
           reference: intent.reference,
           amountKobo: intent.amountKobo,
           offline: true,
@@ -109,7 +114,7 @@ export const startPaystackCheckout = createServerFn({ method: "POST" })
       await supabase.rpc("attach_payment_intent_link", {
         _reference: intent.reference,
         _url: url,
-        _access_code: body.data?.access_code ?? null,
+        _access_code: accessCode,
       });
 
       return {
