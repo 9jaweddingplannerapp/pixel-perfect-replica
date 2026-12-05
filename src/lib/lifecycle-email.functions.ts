@@ -6,6 +6,7 @@ import {
   isLifecycleKind,
   lifecycleEmail,
   lifecycleRecipients,
+  shouldAlertChat,
 } from "@/lib/lifecycle-email";
 
 /**
@@ -86,9 +87,38 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
     const from = process.env.RESEND_FROM ?? "9Ja Wedding Planner <hello@9jaweddingplanner.com>";
     let delivered = 0;
     let skipped = 0;
+    let throttled = 0;
     let lastError = "";
+    // Captured outside the closure: `booking` is narrowed above, the helper below is not.
+    const bookingId = booking.id;
+
+    /** How many messages this recipient has not opened, including the one just sent. */
+    async function unreadChatFor(recipientId: string): Promise<{ count: number; error: string }> {
+      const { count, error } = await supabase
+        .from("booking_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("booking_id", bookingId)
+        .neq("sender_id", recipientId)
+        .is("read_at", null);
+      return { count: count ?? 0, error: error?.message ?? "" };
+    }
 
     for (const recipient of recipients) {
+      // One chat alert per unread batch: the first message they have missed is emailed, the rest
+      // wait in the app. Without this a live conversation would mail a person on every line.
+      if (data.kind === "message") {
+        const unread = await unreadChatFor(recipient.user_id);
+        if (unread.error) {
+          // Read state unknown — stay quiet rather than risk mailing on every message.
+          lastError = unread.error;
+          continue;
+        }
+        if (!shouldAlertChat(unread.count)) {
+          throttled += 1;
+          continue;
+        }
+      }
+
       const link =
         recipient.side === "vendor"
           ? `${appOrigin()}/vendor`
@@ -153,7 +183,7 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
     }
 
     return {
-      ok: delivered > 0 || (configured && skipped === 0),
+      ok: delivered > 0 || throttled > 0 || (configured && skipped === 0),
       configured,
       delivered,
       skipped,
@@ -161,6 +191,8 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
         ? "Email delivery is not configured on this deployment — the in-app notification still went out."
         : delivered > 0
           ? `Alerted ${delivered} ${delivered === 1 ? "person" : "people"} by email.`
-          : lastError || "No alert was sent.",
+          : throttled > 0
+            ? "No email sent — they already have an unread message alert for this booking."
+            : lastError || "No alert was sent.",
     };
   });

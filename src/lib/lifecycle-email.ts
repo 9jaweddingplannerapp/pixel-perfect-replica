@@ -38,6 +38,18 @@ export type EmailInput = {
   link: string;
 };
 
+/**
+ * Chat is the one event a person can generate every few seconds, so it gets its own rule: the
+ * other side is emailed once per unread batch. `unread` counts the messages they have not opened
+ * (including the one just sent, which is unread by definition), so a single unread message means
+ * this is the first one they have missed and the alert is due; two or more means they already
+ * have an alert waiting and the rest stay in the app. Booking and appointment alerts are not
+ * throttled — those are rare and each one matters.
+ */
+export function shouldAlertChat(unread: number): boolean {
+  return unread <= 1;
+}
+
 /** Everyone on the booking except the account that did it. Never the actor's own inbox. */
 export function lifecycleRecipients(contacts: Participant[], actorId: string | null | undefined): Participant[] {
   return (contacts ?? [])

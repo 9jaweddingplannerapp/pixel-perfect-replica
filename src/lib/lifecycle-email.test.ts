@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isLifecycleKind, lifecycleEmail, lifecycleRecipients, lifecyclePreview } from "./lifecycle-email";
+import {
+  isLifecycleKind,
+  lifecycleEmail,
+  lifecycleRecipients,
+  lifecyclePreview,
+  shouldAlertChat,
+} from "./lifecycle-email";
 
 const base = {
   bookingId: "b1",
@@ -25,6 +31,17 @@ describe("lifecycleRecipients", () => {
       { user_id: "c", email: "not-an-email", full_name: "C", side: "couple" },
     ];
     expect(lifecycleRecipients(rows, "a")).toEqual([]);
+  });
+});
+
+describe("shouldAlertChat", () => {
+  it("emails the first message they have not read", () => {
+    expect(shouldAlertChat(1)).toBe(true);
+  });
+
+  it("stays quiet while an earlier message is still unread", () => {
+    expect(shouldAlertChat(2)).toBe(false);
+    expect(shouldAlertChat(7)).toBe(false);
   });
 });
 

@@ -406,6 +406,15 @@ scheduling an appointment, and sending a booking message. Subjects and bodies li
 moves directly between you" line, and the HTML escapes a vendor note or chat message so it cannot
 inject markup.
 
+Chat is the one event that can happen every few seconds, so it is throttled while booking and
+appointment alerts are not. Before mailing a `message` alert the sender counts the recipient's
+unread messages in that booking (including the one just sent, which is unread by definition) and
+delivers an email only when that count is one — the first message they have missed. Anything sent
+while an earlier message is still unread stays in the app, so the other side gets **one alert per
+unread batch** instead of one per line, and a busy conversation cannot drain the Resend quota. The
+rule is `shouldAlertChat()` in `src/lib/lifecycle-email.ts`; a throttled attempt writes no
+`email_outbox` row and returns "no email sent — they already have an unread message alert".
+
 ## 28. The AI planner streams (`/api/ai/chat`)
 
 `chatWithPlanner` awaited the entire completion and returned one payload, so a full Nigerian
