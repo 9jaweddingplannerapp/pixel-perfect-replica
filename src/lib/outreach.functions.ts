@@ -146,7 +146,7 @@ async function record(
     _invite: invite.id,
     _provider: provider,
     _status: status,
-    _detail: detail,
+    ...(detail === null ? {} : { _detail: detail }),
   });
   if (error) return null;
   return typeof data === "number" ? data : null;
