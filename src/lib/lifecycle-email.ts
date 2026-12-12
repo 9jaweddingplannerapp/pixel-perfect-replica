@@ -36,7 +36,42 @@ export type EmailInput = {
   detail?: string;
   /** The absolute in-app link the recipient should open. */
   link: string;
+  /** Where a reply to the alert lands: support, never the other party. */
+  replyTo?: string;
 };
+
+/** Where to point an alert so one tap opens the exact booking or appointment. */
+export type LifecycleTarget = {
+  origin: string;
+  side: "vendor" | "couple" | "planner";
+  kind: LifecycleKind;
+  planId?: string | null;
+  bookingId?: string | null;
+  appointmentId?: string | null;
+};
+
+/**
+ * A deep link into the app, never a public token. The vendor studio and the couple's plan
+ * both accept a query parameter that selects the item, and an unknown parameter is ignored,
+ * so an old link still lands on a working page.
+ */
+export function lifecycleLink(target: LifecycleTarget): string {
+  const origin = target.origin.replace(/\/$/, "");
+  const booking = target.bookingId ? `booking=${encodeURIComponent(target.bookingId)}` : "";
+  const appointment = target.appointmentId ? `appointment=${encodeURIComponent(target.appointmentId)}` : "";
+  const isAppointment = target.kind === "appointment";
+
+  if (target.side === "vendor") {
+    const tab = isAppointment ? "calendar" : target.kind === "message" ? "bookings" : "bookings";
+    const params = [appointment, booking].filter(Boolean).join("&");
+    return `${origin}/vendor?tab=${tab}${params ? `&${params}` : ""}`;
+  }
+
+  const plan = (target.planId ?? "").replace(/[^0-9a-f-]/gi, "");
+  const params = [appointment, booking].filter(Boolean).join("&");
+  if (!plan) return `${origin}/plans`;
+  return `${origin}/plans/${plan}/${isAppointment ? "calendar" : "bookings"}${params ? `?${params}` : ""}`;
+}
 
 /**
  * Chat is the one event a person can generate every few seconds, so it gets its own rule: the
@@ -82,10 +117,13 @@ export function lifecycleEmail(input: EmailInput): { subject: string; body: stri
         ? `\n\nNote: ${detail.slice(0, 400)}`
         : "";
 
+  const reply = (input.replyTo ?? "").trim();
+  const replyBlock = reply ? `\n\nQuestions? Reply to this email and it reaches ${reply}.` : "";
+
   const body = `${opener}${detailBlock}
 
 Open it here:
-${input.link}
+${input.link}${replyBlock}
 
 This is an automatic alert from 9Ja Wedding Planner because you are part of this booking. Money moves directly between you and the other party — the platform never holds or releases funds.`;
 

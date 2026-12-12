@@ -81,6 +81,7 @@ export function AppointmentsPanel({ bookingId, audience = "client" }: { bookingI
         data: {
           bookingId,
           kind: "appointment",
+          appointmentId: created.id,
           dedupeKey: `appt-new-${created.id}`,
           detail: `${v.type} · ${new Date(v.starts_at).toLocaleString()}${v.location ? ` · ${v.location}` : ""}`,
         },

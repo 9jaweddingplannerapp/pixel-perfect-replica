@@ -34,8 +34,20 @@
 - [x] Daily limit meters for plan edits and AI questions
 - [x] Vitest coverage for budget maths, external invite rules and booking transitions
 
+## Phase 3 (done, migration `0036`)
+- [x] Payment and appointment reminders on a timer (`send_due_reminders()` + `/api/public/cron`)
+- [x] Download my data and close my account (Nigeria Data Protection Act)
+- [x] Server-side rate limits on lifecycle email, the AI planner and invitation previews
+- [x] Free-tier caps enforced: 3 unanswered requests and 15 portfolio images
+- [x] Error reports plus the `/admin/emails` delivery desk
+- [x] Installable app and phone alerts (Web Push, VAPID, service worker)
+- [x] Paystack checkout reconciliation against the tier ledger
+- [x] Deep links and a support reply address in every lifecycle email
+- [x] Upload quotas on the private buckets
+- [x] Server-side vendor link checking
+
 ## Known gaps / next
 - [ ] Email delivery for external mailbox dispatches (records are stored and logged, nothing is emailed yet)
-- [ ] Server-side social link verification (links are validated for format, not fetched)
+- [x] Server-side social link verification (links are fetched and the result is stored)
 - [ ] Real hotline / WhatsApp number and office address
 - [ ] Admin review queue for external directory listings

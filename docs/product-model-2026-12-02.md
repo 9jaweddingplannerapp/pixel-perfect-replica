@@ -68,11 +68,11 @@ an OPay-style hold), KYC, webhooks and a settlement ledger — a separate projec
   a paid pass would need an entitlements table **and must not be enforced by client code**.
   Important: the call sheet and dossier are currently free — putting them behind a pass is
   a product decision that changes existing behaviour, so it is not done here.
-- **Vendors/planners:** free profile with 3 active inquiries; Pro (≈₦5,000/month or
-  ₦45,000/year) for priority placement, unlimited inquiries, 15 portfolio photos and
-  milestone invoices. Free profile and inquiry limits are **not enforced yet**; portfolio
-  has no 15-image cap. All of this needs a subscriptions/entitlements table, a provider and
-  server-side enforcement before it is advertised.
+- **Vendors/planners:** free profile with 3 active (unanswered) inquiries and 15 portfolio
+  images; Pro (≈₦5,000/month or ₦45,000/year) for priority placement, no inquiry cap and
+  20 images per post with no total cap. Both free limits are enforced in the database since
+  migration `0036` (`bookings_inquiry_cap`, `portfolio_total_limit`); tiers live in
+  `user_entitlements`.
 
 ## What this brief changed in code
 
@@ -89,4 +89,4 @@ an OPay-style hold), KYC, webhooks and a settlement ledger — a separate projec
 - Automatic wedding plan + full blueprint on couple signup.
 - Paid couple wedding pass, vendor Pro subscriptions, inquiry caps, portfolio photo caps.
 - Real escrow: fund collection, holds, releases, PSP/bank settlement.
-- Priority paid placement in search.
+- Priority paid placement in search (the Pro sort and badge from `0026` ship; fine-grained ranking does not).

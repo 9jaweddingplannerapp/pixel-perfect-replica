@@ -5,9 +5,11 @@ import {
   type Participant,
   isLifecycleKind,
   lifecycleEmail,
+  lifecycleLink,
   lifecycleRecipients,
   shouldAlertChat,
 } from "@/lib/lifecycle-email";
+import { RATE_LIMITS, retryHint } from "@/lib/rate-limit";
 
 /**
  * Transactional lifecycle email (migration `0035`).
@@ -39,20 +41,38 @@ function appOrigin(): string {
   return (configured ?? "https://9jaweddingplanner.com").replace(/\/$/, "");
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const sendLifecycleEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { bookingId: string; kind: string; dedupeKey: string; detail?: string }) => {
-    if (!data?.bookingId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.bookingId)) {
+  .inputValidator((data: { bookingId: string; kind: string; dedupeKey: string; detail?: string; appointmentId?: string }) => {
+    if (!data?.bookingId || !UUID.test(data.bookingId)) {
       throw new Error("Invalid booking");
     }
     if (!isLifecycleKind(data.kind)) throw new Error("Unknown alert type");
     if (!data.dedupeKey || data.dedupeKey.length < 4 || data.dedupeKey.length > 120) {
       throw new Error("Invalid alert key");
     }
-    return { ...data, kind: data.kind as LifecycleKind, detail: (data.detail ?? "").slice(0, 400) };
+    const appointmentId = data.appointmentId && UUID.test(data.appointmentId) ? data.appointmentId : undefined;
+    return { ...data, appointmentId, kind: data.kind as LifecycleKind, detail: (data.detail ?? "").slice(0, 400) };
   })
   .handler(async ({ data, context }): Promise<LifecycleDelivery> => {
     const { supabase, userId } = context;
+
+    // One account cannot burn the email quota with a script: 20 alerts in ten minutes.
+    const rule = RATE_LIMITS.lifecycleEmail;
+    const { data: allowed, error: limitError } = await supabase.rpc("rate_limit_hit", {
+      _bucket: rule.bucket,
+      _subject: null,
+      _max: rule.max,
+      _window_seconds: rule.windowSeconds,
+    });
+    if (limitError) {
+      return { ok: false, configured: true, delivered: 0, skipped: 0, message: limitError.message };
+    }
+    if (allowed !== true) {
+      return { ok: false, configured: true, delivered: 0, skipped: 0, message: `${rule.message} ${retryHint(rule)}` };
+    }
 
     // RLS only returns a booking the caller is part of, so this is also the access check.
     const { data: booking, error } = await supabase
@@ -85,6 +105,8 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
 
     const configured = !!process.env.RESEND_API_KEY;
     const from = process.env.RESEND_FROM ?? "9Ja Wedding Planner <hello@9jaweddingplanner.com>";
+    // A reply must reach support, never the other party on the booking.
+    const replyTo = process.env.RESEND_REPLY_TO?.trim() || "9jaweddingplanner@gmail.com";
     let delivered = 0;
     let skipped = 0;
     let throttled = 0;
@@ -119,10 +141,14 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
         }
       }
 
-      const link =
-        recipient.side === "vendor"
-          ? `${appOrigin()}/vendor`
-          : `${appOrigin()}/plans/${booking.plan_id}/bookings`;
+      const link = lifecycleLink({
+        origin: appOrigin(),
+        side: recipient.side === "vendor" ? "vendor" : recipient.side === "planner" ? "planner" : "couple",
+        kind: data.kind,
+        planId: booking.plan_id,
+        bookingId: booking.id,
+        appointmentId: data.appointmentId,
+      });
       const mail = lifecycleEmail({
         kind: data.kind,
         bookingId: booking.id,
@@ -132,6 +158,7 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
         actorName,
         detail: data.detail,
         link,
+        replyTo,
       });
       const dedupe = `${data.dedupeKey}:${recipient.user_id}`;
 
@@ -164,7 +191,14 @@ export const sendLifecycleEmail = createServerFn({ method: "POST" })
         const response = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ from, to: [recipient.email], subject: mail.subject, html: mail.html, text: mail.body }),
+          body: JSON.stringify({
+            from,
+            to: [recipient.email],
+            reply_to: replyTo,
+            subject: mail.subject,
+            html: mail.html,
+            text: mail.body,
+          }),
         });
         const body = (await response.json().catch(() => ({}))) as { message?: string };
         if (!response.ok) {

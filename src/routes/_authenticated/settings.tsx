@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, Store, Ticket } from "lucide-react";
 import { WorkspaceActivation } from "@/components/workspace-activation";
+import { AccountDataCard } from "@/components/account-data";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -174,6 +175,15 @@ function Settings() {
           )}
         </div>
       </div>
+
+      <div>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Data & alerts</p>
+        <h2 className="font-display text-2xl font-semibold">Your data, your choice</h2>
+        <p className="text-sm text-muted-foreground">
+          Download a copy of everything the platform holds, turn on phone alerts for this device, or close the account.
+        </p>
+      </div>
+      <AccountDataCard />
     </div>
   );
 }

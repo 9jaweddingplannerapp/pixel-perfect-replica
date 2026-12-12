@@ -29,8 +29,15 @@ export const COUPLE_PASS_BENEFITS = [
 export const VENDOR_PRO_BENEFITS = [
   "Top of category and state search results",
   "Pro badge on your vendor card",
-  "20 images per portfolio post instead of 10",
+  "No limit on unanswered booking requests (free profiles hold 3)",
+  "20 images per portfolio post instead of 10, with no total limit (free profiles hold 15)",
 ];
+
+/** Unanswered booking requests a free vendor may hold (enforced by `bookings_inquiry_cap`). */
+export const FREE_INQUIRY_LIMIT = 3;
+
+/** Images across a free vendor's whole portfolio (enforced by `portfolio_total_limit`). */
+export const FREE_PORTFOLIO_IMAGES = 15;
 
 export const PRICES = {
   couplePass: { amount: 5_000, label: "₦5,000", period: "once", note: "One payment for this wedding, no renewal." },

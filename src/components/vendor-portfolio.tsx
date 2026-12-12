@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PORTFOLIO_FILES_PER_VENDOR, PORTFOLIO_TOTAL_FREE, fileQuota, portfolioTotalQuota } from "@/lib/storage-limits";
 
 export const MIN_PORTFOLIO_IMAGES = 3;
 
@@ -75,7 +76,7 @@ export function PortfolioGallery({ vendorId, editable = false, categories = [], 
 
   return (
     <div>
-      {editable && <NewPost vendorId={vendorId} categories={categories} maxImages={maxImages} />}
+      {editable && <NewPost vendorId={vendorId} categories={categories} maxImages={maxImages} currentTotal={total} />}
       {editable && total < MIN_PORTFOLIO_IMAGES && (
         <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-sm">Add at least {MIN_PORTFOLIO_IMAGES} images to complete your portfolio ({total}/{MIN_PORTFOLIO_IMAGES}).</p>
       )}
@@ -116,7 +117,8 @@ export function PortfolioGallery({ vendorId, editable = false, categories = [], 
   );
 }
 
-function NewPost({ vendorId, categories, maxImages }: { vendorId: string; categories: string[]; maxImages: number }) {
+function NewPost({ vendorId, categories, maxImages, currentTotal }: { vendorId: string; categories: string[]; maxImages: number; currentTotal: number }) {
+  const pro = maxImages > 10;
   const qc = useQueryClient();
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
@@ -127,7 +129,12 @@ function NewPost({ vendorId, categories, maxImages }: { vendorId: string; catego
     e.preventDefault();
     if (!files.length) return toast.error("Choose at least one image");
     if (files.length > maxImages) return toast.error(`Up to ${maxImages} images per post`);
-    const bad = files.find((f) => !f.type.startsWith("image/") || f.size > 5 * 1024 * 1024);
+    if (files.length + currentTotal > PORTFOLIO_FILES_PER_VENDOR) {
+      return toast.error(`A portfolio holds at most ${PORTFOLIO_FILES_PER_VENDOR} files. Delete an old post first.`);
+    }
+    const totalRoom = portfolioTotalQuota(currentTotal, files.length, pro);
+    if (!totalRoom.ok) return toast.error(totalRoom.reason);
+    const bad = files.find((f) => !f.type.startsWith("image/") || !fileQuota(f.size, 5 * 1024 * 1024, f.name).ok);
     if (bad) return toast.error(`${bad.name}: images only, up to 5 MB`);
     setBusy(true);
     const paths: string[] = [];
@@ -149,7 +156,15 @@ function NewPost({ vendorId, categories, maxImages }: { vendorId: string; catego
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
       <p className="font-semibold sm:col-span-2">New portfolio post</p>
-      <div className="sm:col-span-2"><Label>Images (up to {maxImages}, 5 MB each)</Label><Input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></div>
+      <div className="sm:col-span-2">
+        <Label>Images (up to {maxImages} per post, 5 MB each)</Label>
+        <Input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+        <p className="mt-1 text-xs text-muted-foreground">
+          {pro
+            ? `${currentTotal} files in your portfolio. Vendor Pro has no total limit.`
+            : `${currentTotal} of ${PORTFOLIO_TOTAL_FREE} free portfolio images used. Vendor Pro removes the total limit.`}
+        </p>
+      </div>
       <div><Label>Caption</Label><Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="e.g. Yoruba traditional décor, Ikeja" /></div>
       <div><Label>Service category</Label>
         <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>

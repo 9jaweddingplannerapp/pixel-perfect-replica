@@ -39,6 +39,7 @@ import { Route as AuthenticatedAdminBookingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
 import { Route as AuthenticatedAdminCommunicationsRouteImport } from './routes/_authenticated/admin.communications'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
+import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenticated/admin.emails'
 import { Route as AuthenticatedAdminEntitlementsRouteImport } from './routes/_authenticated/admin.entitlements'
 import { Route as AuthenticatedAdminPlannersRouteImport } from './routes/_authenticated/admin.planners'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
@@ -48,6 +49,7 @@ import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans.$planId'
 import { Route as AuthenticatedPlansNewRouteImport } from './routes/_authenticated/plans.new'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
+import { Route as ApiPublicCronRouteImport } from './routes/api/public/cron'
 import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
 import { Route as AuthenticatedPlansPlanIdIndexRouteImport } from './routes/_authenticated/plans.$planId.index'
 import { Route as AuthenticatedPlansPlanIdAiRouteImport } from './routes/_authenticated/plans.$planId.ai'
@@ -217,6 +219,12 @@ const AuthenticatedAdminContentRoute =
     path: '/content',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminEmailsRoute =
+  AuthenticatedAdminEmailsRouteImport.update({
+    id: '/emails',
+    path: '/emails',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminEntitlementsRoute =
   AuthenticatedAdminEntitlementsRouteImport.update({
     id: '/entitlements',
@@ -266,6 +274,11 @@ const AuthenticatedPlansNewRoute = AuthenticatedPlansNewRouteImport.update({
 const ApiAiChatRoute = ApiAiChatRouteImport.update({
   id: '/api/ai/chat',
   path: '/api/ai/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCronRoute = ApiPublicCronRouteImport.update({
+  id: '/api/public/cron',
+  path: '/api/public/cron',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPaystackWebhookRoute =
@@ -382,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/communications': typeof AuthenticatedAdminCommunicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/entitlements': typeof AuthenticatedAdminEntitlementsRoute
   '/admin/planners': typeof AuthenticatedAdminPlannersRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
@@ -390,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/cron': typeof ApiPublicCronRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
@@ -435,6 +450,7 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/communications': typeof AuthenticatedAdminCommunicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/entitlements': typeof AuthenticatedAdminEntitlementsRoute
   '/admin/planners': typeof AuthenticatedAdminPlannersRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
@@ -442,6 +458,7 @@ export interface FileRoutesByTo {
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/plans/new': typeof AuthenticatedPlansNewRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/cron': typeof ApiPublicCronRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
@@ -490,6 +507,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/_authenticated/admin/communications': typeof AuthenticatedAdminCommunicationsRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
+  '/_authenticated/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/_authenticated/admin/entitlements': typeof AuthenticatedAdminEntitlementsRoute
   '/_authenticated/admin/planners': typeof AuthenticatedAdminPlannersRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
@@ -498,6 +516,7 @@ export interface FileRoutesById {
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRouteWithChildren
   '/_authenticated/plans/new': typeof AuthenticatedPlansNewRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/cron': typeof ApiPublicCronRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
@@ -546,6 +565,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/communications'
     | '/admin/content'
+    | '/admin/emails'
     | '/admin/entitlements'
     | '/admin/planners'
     | '/admin/system'
@@ -554,6 +574,7 @@ export interface FileRouteTypes {
     | '/plans/$planId'
     | '/plans/new'
     | '/api/ai/chat'
+    | '/api/public/cron'
     | '/api/public/paystack-webhook'
     | '/admin/'
     | '/plans/'
@@ -599,6 +620,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/communications'
     | '/admin/content'
+    | '/admin/emails'
     | '/admin/entitlements'
     | '/admin/planners'
     | '/admin/system'
@@ -606,6 +628,7 @@ export interface FileRouteTypes {
     | '/admin/weddings'
     | '/plans/new'
     | '/api/ai/chat'
+    | '/api/public/cron'
     | '/api/public/paystack-webhook'
     | '/admin'
     | '/plans'
@@ -653,6 +676,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/categories'
     | '/_authenticated/admin/communications'
     | '/_authenticated/admin/content'
+    | '/_authenticated/admin/emails'
     | '/_authenticated/admin/entitlements'
     | '/_authenticated/admin/planners'
     | '/_authenticated/admin/system'
@@ -661,6 +685,7 @@ export interface FileRouteTypes {
     | '/_authenticated/plans/$planId'
     | '/_authenticated/plans/new'
     | '/api/ai/chat'
+    | '/api/public/cron'
     | '/api/public/paystack-webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/plans/'
@@ -702,6 +727,7 @@ export interface RootRouteChildren {
   RegisterIndexRoute: typeof RegisterIndexRoute
   VendorsIndexRoute: typeof VendorsIndexRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
+  ApiPublicCronRoute: typeof ApiPublicCronRoute
   ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
 }
 
@@ -917,6 +943,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminContentRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/emails': {
+      id: '/_authenticated/admin/emails'
+      path: '/emails'
+      fullPath: '/admin/emails'
+      preLoaderRoute: typeof AuthenticatedAdminEmailsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/entitlements': {
       id: '/_authenticated/admin/entitlements'
       path: '/entitlements'
@@ -978,6 +1011,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ai/chat'
       fullPath: '/api/ai/chat'
       preLoaderRoute: typeof ApiAiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron': {
+      id: '/api/public/cron'
+      path: '/api/public/cron'
+      fullPath: '/api/public/cron'
+      preLoaderRoute: typeof ApiPublicCronRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/paystack-webhook': {
@@ -1087,6 +1127,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
   AuthenticatedAdminCommunicationsRoute: typeof AuthenticatedAdminCommunicationsRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
+  AuthenticatedAdminEmailsRoute: typeof AuthenticatedAdminEmailsRoute
   AuthenticatedAdminEntitlementsRoute: typeof AuthenticatedAdminEntitlementsRoute
   AuthenticatedAdminPlannersRoute: typeof AuthenticatedAdminPlannersRoute
   AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
@@ -1101,6 +1142,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
   AuthenticatedAdminCommunicationsRoute: AuthenticatedAdminCommunicationsRoute,
   AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
+  AuthenticatedAdminEmailsRoute: AuthenticatedAdminEmailsRoute,
   AuthenticatedAdminEntitlementsRoute: AuthenticatedAdminEntitlementsRoute,
   AuthenticatedAdminPlannersRoute: AuthenticatedAdminPlannersRoute,
   AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
@@ -1199,6 +1241,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterIndexRoute: RegisterIndexRoute,
   VendorsIndexRoute: VendorsIndexRoute,
   ApiAiChatRoute: ApiAiChatRoute,
+  ApiPublicCronRoute: ApiPublicCronRoute,
   ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
 }
 export const routeTree = rootRouteImport

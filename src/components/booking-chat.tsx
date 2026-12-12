@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { sendLifecycleEmail } from "@/lib/lifecycle-email.functions";
+import { CHAT_IMAGE_BYTES, MESSAGE_IMAGES_PER_BOOKING, fileQuota, folderQuota, mb } from "@/lib/storage-limits";
 
 function MsgImage({ path }: { path: string }) {
   const { data } = useQuery({
@@ -57,7 +58,12 @@ export function BookingChat({ bookingId, prefill }: { bookingId: string; prefill
     let image_path: string | null = null;
     if (image) {
       if (!image.type.startsWith("image/")) { setBusy(false); return toast.error("Only images can be attached"); }
-      if (image.size > 5 * 1024 * 1024) { setBusy(false); return toast.error("Image must be under 5MB"); }
+      const size = fileQuota(image.size, CHAT_IMAGE_BYTES, image.name);
+      if (!size.ok) { setBusy(false); return toast.error(size.reason); }
+      // The database guard enforces the same folder cap; this gives a clear message first.
+      const listed = await supabase.storage.from("message-images").list(bookingId, { limit: MESSAGE_IMAGES_PER_BOOKING });
+      const room = folderQuota(listed.data?.length ?? 0, MESSAGE_IMAGES_PER_BOOKING);
+      if (!room.ok) { setBusy(false); return toast.error(room.reason); }
       image_path = `${bookingId}/${crypto.randomUUID()}-${image.name.replace(/[^\w.-]/g, "_")}`;
       const up = await supabase.storage.from("message-images").upload(image_path, image);
       if (up.error) { setBusy(false); return toast.error(up.error.message); }
@@ -104,7 +110,7 @@ export function BookingChat({ bookingId, prefill }: { bookingId: string; prefill
         <div ref={endRef} />
       </div>
       <form className="flex gap-2 border-t border-border p-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) send(f); }} />
+        <input ref={fileRef} type="file" accept="image/*" aria-label={`Attach an image (up to ${mb(CHAT_IMAGE_BYTES)} MB)`} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) send(f); }} />
         <Button type="button" size="icon" variant="outline" aria-label="Attach image" disabled={busy} onClick={() => fileRef.current?.click()}><ImagePlus className="h-4 w-4" /></Button>
         <Input value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} placeholder="Write a message…" />
         <Button type="submit" size="icon" aria-label="Send" disabled={busy || !text.trim()}><Send className="h-4 w-4" /></Button>

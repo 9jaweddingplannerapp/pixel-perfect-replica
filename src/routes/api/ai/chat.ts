@@ -4,6 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { streamText } from "ai";
 import type { Database } from "@/integrations/supabase/types";
 import { AI_SYSTEM, aiErrorMessage, aiModel, planDetails } from "@/lib/ai";
+import { RATE_LIMITS, retryHint } from "@/lib/rate-limit";
 
 /**
  * Streaming AI planner.
@@ -60,6 +61,17 @@ export const Route = createFileRoute("/api/ai/chat")({
         const message = typeof body.message === "string" ? body.message.trim() : "";
         if (!planId) return fail("Missing wedding plan", 400);
         if (!message || message.length > 4000) return fail("Message must be 1–4000 characters", 400);
+
+        // The daily cap lives in the database; this stops a script from bursting it.
+        const rule = RATE_LIMITS.aiChat;
+        const { data: allowed, error: limitError } = await supabase.rpc("rate_limit_hit", {
+          _bucket: rule.bucket,
+          _subject: null,
+          _max: rule.max,
+          _window_seconds: rule.windowSeconds,
+        });
+        if (limitError) return fail(limitError.message, 503);
+        if (allowed !== true) return fail(`${rule.message} ${retryHint(rule)}`, 429);
 
         const { data: plan, error: planError } = await supabase
           .from("wedding_plans")

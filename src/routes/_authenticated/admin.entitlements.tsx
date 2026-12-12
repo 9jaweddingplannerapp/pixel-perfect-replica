@@ -20,6 +20,7 @@ import {
   type EntitlementTier,
 } from "@/lib/entitlements";
 import { ADMIN_PRO_QUERY_KEY, PRO_VENDOR_QUERY_KEY } from "@/lib/pro-vendors";
+import { koboToNaira, reconcilePayments, reconciliationHint } from "@/lib/reconcile";
 
 export const Route = createFileRoute("/_authenticated/admin/entitlements")({
   component: EntitlementsDesk,
@@ -113,6 +114,34 @@ function EntitlementsDesk() {
       return data;
     },
   });
+
+  const intents = useQuery({
+    queryKey: ["admin-payment-intents"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payment_intents")
+        .select("reference, user_id, tier, amount_kobo, status, paid_at, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const allEntitlements = useQuery({
+    queryKey: ["admin-entitlements-references"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_entitlements")
+        .select("payment_reference")
+        .not("payment_reference", "is", null)
+        .limit(1000);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const reconciliation = reconcilePayments(intents.data, allEntitlements.data);
 
   const recent = useQuery({
     queryKey: ["admin-entitlements-recent"],
@@ -365,6 +394,47 @@ function EntitlementsDesk() {
           </section>
         </div>
       )}
+
+      <section className="mt-6 rounded-2xl border border-border bg-card p-4">
+        <h2 className="font-semibold">Card checkouts & reconciliation</h2>
+        <p className="text-xs text-muted-foreground">
+          Every Paystack checkout, matched to a tier by its reference. A paid checkout with no tier is money in and
+          nothing granted — record the reference above or refund it.
+        </p>
+        <p className={`mt-2 text-sm ${reconciliation.paidNotGranted.length ? "text-destructive" : "text-muted-foreground"}`}>
+          {reconciliationHint(reconciliation)}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {reconciliation.paidAndGranted} granted · {reconciliation.pending} pending · {reconciliation.failed} failed ·{" "}
+          {reconciliation.abandoned} abandoned
+        </p>
+        {reconciliation.paidNotGranted.length > 0 && (
+          <ul className="mt-3 divide-y divide-border rounded-xl border border-destructive/40 text-sm">
+            {reconciliation.paidNotGranted.map((intent) => (
+              <li key={intent.reference} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{tierLabel(intent.tier)} · {naira(koboToNaira(intent.amount_kobo))}</p>
+                  <p className="text-xs text-muted-foreground">
+                    ref {intent.reference} · {intent.user_id.slice(0, 8)}… · paid {niceDate(intent.paid_at)}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setReference(intent.reference);
+                    setTier(intent.tier as EntitlementTier);
+                    setAmount(String(koboToNaira(intent.amount_kobo)));
+                    toast.message("Reference copied into the payment form. Search the account, then record it.");
+                  }}
+                >
+                  Use this reference
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-4">
         <h2 className="font-semibold">Recently recorded</h2>

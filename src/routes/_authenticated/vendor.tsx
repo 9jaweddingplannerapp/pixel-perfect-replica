@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ChatToggle } from "@/components/booking-chat";
 import { PortfolioGallery, ServicesList } from "@/components/vendor-portfolio";
+import { LinkCheckPanel } from "@/components/link-check";
 import { ReviewsList } from "@/components/vendor-reviews";
 import { AppointmentsToggle, VendorCalendar } from "@/components/appointments";
 import { PaymentBadge, PaymentTracker } from "@/components/payment-tracker";
@@ -503,6 +504,9 @@ function VendorDash() {
                 verification for pending profiles, and each link shows as a branded pill on your public storefront. Your
                 phone number stays private and is used for booking alerts only.
               </p>
+            </div>
+            <div className="sm:col-span-2">
+              <LinkCheckPanel vendorId={v.id} links={v.social_links} />
             </div>
             <p className="text-xs text-muted-foreground sm:col-span-2">Categories: {v.categories.join(", ")}</p>
             <Button type="submit" className="sm:col-span-2">Save profile</Button>

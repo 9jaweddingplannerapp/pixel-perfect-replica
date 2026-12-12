@@ -1,0 +1,15 @@
+{
+  "name": "9Ja Wedding Planner",
+  "short_name": "9Ja Wedding",
+  "description": "Plan a Nigerian wedding: budget, vendors, bookings, guests and the day-of call sheet.",
+  "start_url": "/plans",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f3b2e",
+  "theme_color": "#0f3b2e",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

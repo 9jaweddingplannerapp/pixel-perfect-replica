@@ -42,7 +42,8 @@ function AdminInvitePage() {
     queryKey: ["admin-invite", token],
     enabled: token.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_admin_invitation_preview", { _token: token });
+      // The limited wrapper counts the opens per token before it answers (`0036`).
+      const { data, error } = await supabase.rpc("admin_invitation_preview_limited", { _token: token });
       if (error) throw error;
       return readInvitePreview(data);
     },

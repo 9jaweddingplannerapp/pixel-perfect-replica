@@ -640,6 +640,130 @@ export type Database = {
           },
         ]
       }
+      error_reports: {
+        Row: {
+          boundary: string
+          context: Json
+          created_at: string
+          detail: string | null
+          id: string
+          message: string
+          url: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          boundary?: string
+          context?: Json
+          created_at?: string
+          detail?: string | null
+          id?: string
+          message: string
+          url?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          boundary?: string
+          context?: Json
+          created_at?: string
+          detail?: string | null
+          id?: string
+          message?: string
+          url?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      push_deliveries: {
+        Row: {
+          endpoint: string
+          error: string | null
+          notification_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          endpoint: string
+          error?: string | null
+          notification_id: string
+          sent_at?: string
+        }
+        Update: {
+          endpoint?: string
+          error?: string | null
+          notification_id?: string
+          sent_at?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vendor_link_checks: {
+        Row: {
+          checked_at: string
+          checked_by: string | null
+          id: string
+          reachable: boolean
+          status_code: number | null
+          url: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          checked_by?: string | null
+          id?: string
+          reachable: boolean
+          status_code?: number | null
+          url: string
+          vendor_id: string
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string | null
+          id?: string
+          reachable?: boolean
+          status_code?: number | null
+          url?: string
+          vendor_id?: string
+        }
+        Relationships: []
+      }
       email_outbox: {
         Row: {
           body: string
@@ -1764,6 +1888,15 @@ export type Database = {
     }
     Functions: {
       accept_admin_invitation: { Args: { _token: string }; Returns: Json }
+      admin_invitation_preview_limited: { Args: { _token: string }; Returns: Json }
+      delete_my_account: { Args: Record<string, never>; Returns: boolean }
+      export_my_data: { Args: Record<string, never>; Returns: Json }
+      rate_limit_hit: {
+        Args: { _bucket: string; _max: number; _subject: string | null; _window_seconds: number }
+        Returns: boolean
+      }
+      record_vendor_link_checks: { Args: { _results: Json; _vendor: string }; Returns: number }
+      send_due_reminders: { Args: Record<string, never>; Returns: number }
       activate_vendor_workspace: {
         Args: {
           _business_name: string
